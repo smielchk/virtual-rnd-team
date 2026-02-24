@@ -33,6 +33,7 @@
 ### 2. 配置密钥
 编辑 `skills/project-manager/.env` 文件，填入：
 *   `GITCODE_TOKEN`: 你的 GitCode 令牌。
+*   `GITHUB_TOKEN`: 你的 GitHub 令牌。
 *   `LLM_API_KEY`: 你的 AI 服务密钥 (用于智能分析)。
 
 ### 3. 开始你的第一个项目
