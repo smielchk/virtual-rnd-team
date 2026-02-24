@@ -51,6 +51,7 @@
 ### 4.1 环境变量 (.env)
 在 `skills/project-manager/.env` 中配置您的动力源：
 *   `GITCODE_TOKEN`: 连接 GitCode。
+*   `GITHUB_TOKEN`: 连接 GitHub。
 *   `LLM_API_KEY`: 提供思考能力（支持中文输出）。
 
 ### 4.2 团队名册 (team.json)
