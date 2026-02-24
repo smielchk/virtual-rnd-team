@@ -10,13 +10,13 @@
 graph TD
     User((大老板 / User)) -->|自然语言指令| PM[项目经理 Agent - 老K]
     
-    subgraph 决策与协调层 (Control Plane)
+    subgraph Control Plane
         PM -->|spawn| BA[需求分析 Agent]
         PM -->|spawn| SA[系统架构 Agent]
         PM -->|Issue管理| IssueTracker[(GitCode / GitHub)]
     end
     
-    subgraph 执行与质量层 (Data Plane)
+    subgraph Data Plane
         PM -->|spawn| Dev[开发工程师 Agent]
         Dev -->|提交代码| GitRepo{代码仓库}
         Dev -->|请求评审| SA
@@ -26,7 +26,7 @@ graph TD
         QA -->|反馈结果| PM
     end
     
-    subgraph 共享上下文 (Shared Context)
+    subgraph Shared Context
         Workspace[(共享工作区 / Filesystem)]
         BA -.->|写入 PRD| Workspace
         SA -.->|写入 Design| Workspace
