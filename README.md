@@ -1,23 +1,64 @@
-# Virtual R&D Team
+# 🏗️ OpenClaw 虚拟研发团队 (Virtual R&D Team)
 
-An intelligent, Multi-Agent System (MAS) for end-to-end software development.
+这是一个基于 OpenClaw 平台、由多 Agent (多智能体) 协同工作的端到端智能软件开发方案。它通过模拟真实的研发团队分工，实现从“需求想法”到“高质量代码入库”的全自动流转。
 
-## 📂 Skills (Agents)
+## 🌟 核心价值
+*   **角色专业化**：PM, BA, SA, Dev, QA 各司其职。
+*   **质量硬门禁**：内置架构师评审 (Code Review) 机制，代码不符合设计绝不入库。
+*   **文档即代码**：自动生成标准 PRD、时序图、ER 图及测试报告。
+*   **多平台支持**：原生支持 GitCode 和 GitHub。
 
-| Skill | Role | Description |
-|---|---|---|
-| **`skills/project-manager`** | **PM (Manager)** | Hub & Spoke controller. Manages repo, issues, and orchestrates other agents. |
-| **`skills/analyst-agent`** | **BA (Analyst)** | Translates raw ideas into structured PRDs, User Stories, and Specs. |
-| **`skills/architect-agent`** | **SA (Architect)** | Designs API specs, Database Schemas (ER), and Logic Flow (Sequence Diagrams). |
-| **`skills/devops-agent`** | **Dev/QA (Engineer)** | Integrated AI-IDE (`opencode`) for coding and testing. Handles Git Ops. |
+---
 
-## 🚀 Usage
+## 👪 团队角色说明
 
-This repository is designed to be loaded into **OpenClaw**. Each folder in `skills/` represents a distinct capability set.
+| 角色 (Agent) | 职责 | 核心产出 |
+| :--- | :--- | :--- |
+| **项目经理 (PM)** | 任务调度、进度跟踪、风险预警 | `REPORT.md`, 看板 Issue |
+| **需求分析师 (BA)** | 需求拆解、User Story 编写 | `docs/specs/*.md` (PRD) |
+| **系统架构师 (SA)** | 内部逻辑设计、代码评审 (CR) | `docs/design/*.md`, CR Report |
+| **开发工程师 (Dev)** | 代码实现、安全扫描 | `src/*.py`, Commit |
+| **测试工程师 (QA)** | 自动化集成测试、Bug 报告 | `tests/*.py`, Test Report |
 
-### Workflow
-1. **PM** initializes project.
-2. **PM** spawns **Analyst** to draft requirements.
-3. **PM** spawns **Architect** to design system.
-4. **PM** imports tasks to Issue Tracker (GitCode/GitHub).
-5. **PM** spawns **Dev** to implement features.
+---
+
+## 🚀 快速上手指南 (小白版)
+
+### 1. 环境安装
+请参考 [DEPLOY.md](./DEPLOY.md) 完成基础环境的搭建。简单来说：
+1. 拉取本仓库到工作区。
+2. 将 `skills/` 下的目录通过软链接挂载到 OpenClaw。
+3. 安装 Python 依赖和 Node.js 编码助手。
+
+### 2. 配置密钥
+编辑 `skills/project-manager/.env` 文件，填入：
+*   `GITCODE_TOKEN`: 你的 GitCode 令牌。
+*   `LLM_API_KEY`: 你的 AI 服务密钥 (用于智能分析)。
+
+### 3. 开始你的第一个项目
+在 OpenClaw 对话框中输入：
+> "老K，帮我初始化一个新项目 `my-demo-app`"
+
+老K 会自动创建仓库并配置好标签。随后你可以继续说：
+> "老K，我想做一个带用户注册和登录功能的 CRM 系统，安全性要高。"
+
+剩下的交给团队即可。
+
+---
+
+## 🛠️ 标准研发流水线 (SOP v3.2)
+
+本团队遵循以下严格的交付闭环：
+1.  **需求分析 (BA)**: 将老板的一句话需求变成详细的 PRD。
+2.  **系统设计 (SA)**: 基于 PRD 设计 API 接口和内部实现逻辑 (画时序图)。
+3.  **编码实现 (Dev)**: 按照设计图进行代码开发。
+4.  **架构评审 (Review)**: **[关键]** 架构师对比代码和设计图，不合格直接打回返修 Morse 机制。
+5.  **自动化测试 (QA)**: 编写并执行集成测试，全绿通过。
+6.  **成果交付 (PM)**: 将通过所有检查的代码推送到您的远程仓库。
+
+## ⚙️ 常见问题
+*   **如果评审失败怎么办？** 老K 会自动指挥 Dev 进行修复并重新提交，直到 Architect 点头为止。
+*   **我可以修改文档吗？** 可以。在任何阶段，你都可以手动编辑 `docs/` 下的文档，Agent 下次工作时会读取最新版本。
+
+---
+**由 OpenClaw & 老K 经理驱动**
