@@ -1,26 +1,33 @@
-# GitHub Manager (DevOps Mode)
-AI-powered tool for sync and deployment.
+# DevOps Agent Skill 🦉
 
-## Setup
-1. Copy `config.yaml.example` to `config.yaml`
-2. Run `pip install -r requirements.txt`
-3. Start: `python3 main.py`
+An AI-powered end-to-end DevOps automation **Skill** designed specifically for AI Agents (like OpenClaw). It acts as the "Brain" and "Hands" for managing a local software project lifecycle: from environment setup and secret scrubbing, to semantic commits and complex deployments.
 
-## 🐳 Docker Deployment
-- Build: `docker build -t github-manager .`
-- Run: `docker run --env-file .env github-manager`
+## ✨ Core Features
 
-## 🛠️ CI/CD
-- GitHub Actions automatically runs on every push to `master`.
+1. **AI-Driven Git Ops**: The Agent automatically analyzes `git diff` and generates clean, semantic commit messages based on standard conventions.
+2. **Built-in Security Scrub**: Enforces a strict pre-flight scan (`scripts/safety_scrub.py`) to detect hardcoded secrets and force them into `.env` before any commit.
+3. **AI-IDE Integration**: Seamlessly spawns `opencode` for complex code refactoring, feature implementation, and codebase analysis.
+4. **Self-Healing Environment**: Automatically detects missing dependencies (like `uv`, `pytest`, `docker`) in the target project and guides the user to fix them.
 
-## 🇨🇳 国产大模型适配 (Aliyun Bailian / Qwen)
+## 🧠 For AI Agents (The Brain)
+If you are an AI Agent, your primary instruction manual is **[`SKILL.md`](SKILL.md)**. Read it to understand your identity, boundaries, and how to execute smart sync operations.
 
-The DevOps Agent supports seamless integration with domestic LLMs like Aliyun Bailian (Qwen).
+## 🚀 How to Install (For Humans)
 
-### Configuration Example
-1. Add Aliyun credentials to your `.env`:
-   ```env
-   ALIYUN_BAILIAN_API_KEY=your_sk_here
-   OPENAI_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+Since this is purely an Agent Skill (not a standalone app), installation is just about making it accessible to your AI platform.
+
+**For OpenClaw:**
+1. Clone this repository into your workspace or skills folder.
+   ```bash
+   git clone https://github.com/smielchk/devops-agent.git
    ```
-2. Check `examples/lightrag_aliyun_demo.py` for implementation details.
+2. Link it to OpenClaw's skill registry:
+   ```bash
+   ln -s $(pwd)/devops-agent ~/.npm-global/lib/node_modules/openclaw/skills/devops-agent
+   ```
+3. That's it! There are no Python packages or Docker containers to build. The Agent executes native commands (like `git` and `python3`) directly using the `SKILL.md` instructions.
+
+## 📁 Repository Structure
+- `SKILL.md`: The core prompt and operating manual for the AI.
+- `scripts/safety_scrub.py`: Zero-dependency secret scanner.
+- `reference/`: Best practices (e.g., Git conventions, Opencode prompts) that the AI reads on demand.
