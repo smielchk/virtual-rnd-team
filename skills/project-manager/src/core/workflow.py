@@ -102,6 +102,12 @@ class WorkflowManager:
 
         artifact = self.state["artifacts"][file_name]
         
+        # MANDATORY QA GATE (Hardened)
+        if artifact["type"] in ["src", "infra"]:
+            qa_report = artifact.get("qa_report")
+            if not qa_report or qa_report["status"] != "PASS":
+                return False, f"🚨 拦截：文件 '{file_name}' 缺少 QA PASS 报告，禁止部署到基线！"
+
         # Mandatory Integrity Check
         with open(artifact["staging_path"], 'rb') as f:
             if self._generate_checksum(f.read()) != artifact["checksum"]:
