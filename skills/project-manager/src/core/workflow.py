@@ -3,12 +3,14 @@ import os
 import json
 import logging
 import datetime
+import hashlib
 from pathlib import Path
 
 class WorkflowManager:
     """
     Self-contained workflow sentinel for project-manager.
     Enforces quality gates (Approve/Reject) with Project-level physical isolation.
+    NOW WITH CHECKSUM INTEGRITY (ANTI-ASYNC-BLACKHOLE).
     """
     def __init__(self, workspace_root, skill_data_dir, project_id=None):
         # HARDENED: Root is locked to virtual-rnd-team/projects
@@ -41,15 +43,33 @@ class WorkflowManager:
         with open(self.state_file, 'w') as f:
             json.dump(self.state, f, indent=2)
 
+    def _generate_checksum(self, content):
+        """Generates a SHA-256 checksum for the content."""
+        if isinstance(content, str):
+            content = content.encode('utf-8')
+        return hashlib.sha256(content).hexdigest()
+
     def submit_artifact(self, artifact_type, file_path, creator):
-        """Moves an artifact to project-specific staging."""
+        """Moves an artifact to project-specific staging with SHA-256 fingerprinting."""
         file_path = Path(file_path)
         if not file_path.exists():
             raise FileNotFoundError(f"Artifact not found: {file_path}")
 
+        # Read content and calculate fingerpint BEFORE moving
+        with open(file_path, 'rb') as f:
+            content = f.read()
+        
+        checksum = self._generate_checksum(content)
+
+        # Physical move to staging
         staging_path = self.staging_dir / file_path.name
-        with open(file_path, 'rb') as src, open(staging_path, 'wb') as dst:
-            dst.write(src.read())
+        with open(staging_path, 'wb') as dst:
+            dst.write(content)
+
+        # Write sidecar fingerprint file for external verification
+        checksum_path = staging_path.with_suffix(staging_path.suffix + ".sha256")
+        with open(checksum_path, 'w') as f:
+            f.write(checksum)
 
         self.state["artifacts"][file_path.name] = {
             "type": artifact_type,
@@ -57,10 +77,32 @@ class WorkflowManager:
             "status": "PENDING_REVIEW",
             "submitted_at": datetime.datetime.utcnow().isoformat(),
             "staging_path": str(staging_path),
+            "checksum": checksum,
             "reject_count": 0
         }
         self._save_state()
         return staging_path
+
+    def verify_integrity(self, file_name):
+        """Verifies if the physical file matches its stored checksum. Prevents 'Async Blackholes'."""
+        if file_name not in self.state["artifacts"]:
+            return False, "Artifact not tracked."
+        
+        artifact = self.state["artifacts"][file_name]
+        physical_path = Path(artifact["staging_path"])
+        
+        if not physical_path.exists():
+            return False, "🚨 PHYSICAL DATA LOSS: File missing from staging!"
+            
+        with open(physical_path, 'rb') as f:
+            current_content = f.read()
+        
+        current_checksum = self._generate_checksum(current_content)
+        
+        if current_checksum == artifact["checksum"]:
+            return True, "Integrity Verified."
+        else:
+            return False, f"🚨 INTEGRITY BREACH: File {file_name} is corrupted or incomplete (Async Blackhole detected)!"
 
     def submit_qa_report(self, file_name, tester, status, findings):
         """Logs a QA validation result."""
@@ -78,9 +120,14 @@ class WorkflowManager:
         return True, f"QA report ({status}) logged for {file_name}."
 
     def approve_artifact(self, file_name, reviewer, comments=""):
-        """Approves an artifact and deploys to project-specific workspace."""
+        """Approves an artifact with MANDATORY integrity verification."""
         if file_name not in self.state["artifacts"]:
             return False, "Artifact not found in staging."
+
+        # MANDATORY INTEGRITY CHECK
+        is_valid, msg = self.verify_integrity(file_name)
+        if not is_valid:
+            return False, msg
 
         artifact = self.state["artifacts"][file_name]
         
