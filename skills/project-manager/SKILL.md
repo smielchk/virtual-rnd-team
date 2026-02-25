@@ -14,7 +14,7 @@ As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using
 ### 1.1 🕵️ Analyst Agent (BA)
 - **Role**: Requirement Refinement & Documentation.
 - **Trigger**: Receiving raw/vague requirements.
-- **Output**: PRD at `docs/specs/[FEATURE]_spec.md`.
+- **Output**: PRD at `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md`.
 
 ### 1.2 🏛️ Architect Agent (SA)
 - **Role**: System Design & **Code Review (CR)**.
@@ -41,7 +41,7 @@ As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using
 
 ### 2.1 质量门禁生命周期 (E2E 流程) - 强制暂存机制
 1. **子代理产出暂存 (Strict Staging)**:
-    - 任何子代理（BA/SA/Dev/QA）产出的**初次物理文件**，严禁直接写入基线目录（docs/specs, docs/design, src）。
+    - 任何子代理（BA/SA/Dev/QA）产出的**初次物理文件**，严禁直接写入基线目录（docs/specs, docs/design, src/, tests/）。
     - 必须物理写入到：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`。
 2. **PM 审核确认 (PM Verification)**:
     - PM 收到子代理汇报后，必须在 `.staging/` 目录下执行哈希校验与物理文件存在性核实。
