@@ -39,18 +39,20 @@ As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using
 
 ## 2. Standard Operating Procedure (SOP) & Quality Gates
 
-### 2.1 The PM & QA Dual-Gate (Strict)
-This skill enforces a **Dual-Gate Quality Control** for Infra and Source code.
-1.  **Project-Based Isolation (Mandatory)**:
-    - ALL project assets MUST reside in: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/`.
-    - PM Agent MUST ensure the following physical structure exists before spawning: `docs/specs/`, `docs/design/`, `docs/reviews/`, `src/`, `tests/`.
-2.  **Staging (Cross-Workspace Retrieval)**:
-    - Sub-agents run in isolated sandboxes. The PM Agent **MUST** use `sessions_history` to fetch the sub-agent's output content.
-    - The PM Agent **MUST** then use `write` to physically create the file in the project's absolute path (e.g., `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/src/`).
-    - **NEVER** assume a sub-agent's file exists in the main workspace until this physical `write` step is confirmed.
-3.  **QA Validation**: A sub-agent **MUST** run the artifact in a sandbox and log a `PASS` report at the project's `docs/reviews/` folder.
-4.  **PM Approval**: The PM reviews business alignment.
-5.  **Enforcement**: The system **REFUSES** to deploy any file that lacks a `QA_PASS` and `Architect_CR_PASS` recorded in the project's reviews directory.
+### 2.1 质量门禁生命周期 (E2E 流程) - 强制暂存机制
+1. **子代理产出暂存 (Strict Staging)**:
+    - 任何子代理（BA/SA/Dev/QA）产出的**初次物理文件**，严禁直接写入基线目录（docs/specs, docs/design, src）。
+    - 必须物理写入到：`/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/.staging/`。
+2. **PM 审核确认 (PM Verification)**:
+    - PM 收到子代理汇报后，必须在 `.staging/` 目录下执行哈希校验与物理文件存在性核实。
+3. **正式评审环节 (Peer Review)**:
+    - 如果是代码产出，PM 必须派生架构师任务，指示其阅读 `.staging/` 下的源码进行 CR。
+    - 评审报告也必须先产出在 `.staging/` 下。
+4. **部署至基线 (Promote to Baseline)**:
+    - **只有且仅有**在评审报告为 `PASS` 且经过**人类专家（段博）**明确授权后，PM 方可调用 `WorkflowManager.approve_artifact` 动作。
+    - 该动作会自动将文件从 `.staging/` 迁移至基线目录（如 `src/` 或 `docs/design/`），并清理暂存副本。
+5. **违规熔断**:
+    - 凡是直接绕过暂存区写入基线的行为，PM 必须立即执行物理回滚（mv 至 .staging/）并触发流程警告。
 
 ### 2.2 Cross-Agent Context Alignment (Path Guard)
 To prevent "Blind Design" due to workspace isolation:
