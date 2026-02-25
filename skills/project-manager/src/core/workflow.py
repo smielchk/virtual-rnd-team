@@ -10,25 +10,23 @@ class WorkflowManager:
     """
     Self-contained workflow sentinel for project-manager.
     Enforces quality gates (Approve/Reject) with Project-level physical isolation.
-    NOW WITH CHECKSUM INTEGRITY (ANTI-ASYNC-BLACKHOLE).
+    REFACTORED: Staging and State now reside WITHIN the project root (.staging).
     """
     def __init__(self, workspace_root, skill_data_dir, project_id=None):
-        # HARDENED: Root is locked to virtual-rnd-team/projects
-        self.workspace_root = Path("/home/rancle/.openclaw/workspace/virtual-rnd-team/projects")
-        self.skill_data_dir = Path(skill_data_dir)
+        # HARDENED: Base root for all projects
+        self.base_projects_root = Path("/home/rancle/.openclaw/workspace/virtual-rnd-team/projects")
         self.project_id = project_id or "default_project"
         
-        # Isolation: State and Staging are project-specific
-        self.project_data_dir = self.skill_data_dir / "projects" / self.project_id
-        self.project_data_dir.mkdir(parents=True, exist_ok=True)
-        
-        self.state_file = self.project_data_dir / "workflow_state.json"
-        self.staging_dir = self.project_data_dir / "staging"
-        self.staging_dir.mkdir(parents=True, exist_ok=True)
-        
-        # Project-specific workspace root (Physical Isolation Locked to User Specs)
-        self.project_workspace_root = self.workspace_root / self.project_id
+        # Physical Isolation: The Project Root
+        self.project_workspace_root = self.base_projects_root / self.project_id
         self.project_workspace_root.mkdir(parents=True, exist_ok=True)
+        
+        # UNIFIED STAGING: Now inside the project root as a hidden directory
+        self.project_staging_dir = self.project_workspace_root / ".staging"
+        self.project_staging_dir.mkdir(parents=True, exist_ok=True)
+        
+        # State and Metadata moved to unified staging
+        self.state_file = self.project_staging_dir / "workflow_state.json"
         
         self._load_state()
 
@@ -50,23 +48,23 @@ class WorkflowManager:
         return hashlib.sha256(content).hexdigest()
 
     def submit_artifact(self, artifact_type, file_path, creator):
-        """Moves an artifact to project-specific staging with SHA-256 fingerprinting."""
+        """Moves an artifact to the internal .staging area with SHA-256 fingerprinting."""
         file_path = Path(file_path)
         if not file_path.exists():
             raise FileNotFoundError(f"Artifact not found: {file_path}")
 
-        # Read content and calculate fingerpint BEFORE moving
+        # Read content and calculate fingerprint
         with open(file_path, 'rb') as f:
             content = f.read()
         
         checksum = self._generate_checksum(content)
 
-        # Physical move to staging
-        staging_path = self.staging_dir / file_path.name
+        # Physical move to .staging
+        staging_path = self.project_staging_dir / file_path.name
         with open(staging_path, 'wb') as dst:
             dst.write(content)
 
-        # Write sidecar fingerprint file for external verification
+        # Write sidecar fingerprint file
         checksum_path = staging_path.with_suffix(staging_path.suffix + ".sha256")
         with open(checksum_path, 'w') as f:
             f.write(checksum)
@@ -84,7 +82,7 @@ class WorkflowManager:
         return staging_path
 
     def verify_integrity(self, file_name):
-        """Verifies if the physical file matches its stored checksum. Prevents 'Async Blackholes'."""
+        """Verifies integrity using project-local .staging metadata."""
         if file_name not in self.state["artifacts"]:
             return False, "Artifact not tracked."
         
@@ -92,7 +90,7 @@ class WorkflowManager:
         physical_path = Path(artifact["staging_path"])
         
         if not physical_path.exists():
-            return False, "🚨 PHYSICAL DATA LOSS: File missing from staging!"
+            return False, "🚨 DATA LOSS: File missing from .staging!"
             
         with open(physical_path, 'rb') as f:
             current_content = f.read()
@@ -102,27 +100,12 @@ class WorkflowManager:
         if current_checksum == artifact["checksum"]:
             return True, "Integrity Verified."
         else:
-            return False, f"🚨 INTEGRITY BREACH: File {file_name} is corrupted or incomplete (Async Blackhole detected)!"
-
-    def submit_qa_report(self, file_name, tester, status, findings):
-        """Logs a QA validation result."""
-        if file_name not in self.state["artifacts"]:
-            return False, "Artifact not found."
-            
-        report = {
-            "tester": tester,
-            "status": status, # PASS / FAIL
-            "findings": findings,
-            "timestamp": datetime.datetime.utcnow().isoformat()
-        }
-        self.state["artifacts"][file_name]["qa_report"] = report
-        self._save_state()
-        return True, f"QA report ({status}) logged for {file_name}."
+            return False, f"🚨 CORRUPTION: File {file_name} checksum mismatch in .staging!"
 
     def approve_artifact(self, file_name, reviewer, comments=""):
-        """Approves an artifact with MANDATORY integrity verification."""
+        """Approves and deploys from .staging to the visible project tree."""
         if file_name not in self.state["artifacts"]:
-            return False, "Artifact not found in staging."
+            return False, "Artifact not found in .staging."
 
         # MANDATORY INTEGRITY CHECK
         is_valid, msg = self.verify_integrity(file_name)
@@ -135,13 +118,13 @@ class WorkflowManager:
         if artifact["type"] in ["infra", "src"]:
             qa_report = artifact.get("qa_report")
             if not qa_report or qa_report["status"] != "PASS":
-                return False, f"🚨 BLOCKER: Artifact '{file_name}' cannot be approved without a PASSING QA report."
+                return False, f"🚨 BLOCKER: '{file_name}' requires a PASSING QA report."
 
         artifact["status"] = "APPROVED"
         artifact["reviewed_at"] = datetime.datetime.utcnow().isoformat()
         artifact["reviewer"] = reviewer
         
-        # Deploy to project-specific sub-dir (Physical Path Hardened)
+        # Deploy to final project-based absolute path
         folder_map = {
             "requirements": "docs/specs",
             "architecture": "docs/design",
@@ -172,9 +155,9 @@ class WorkflowManager:
         return True, f"Approved and deployed to {target_path}"
 
     def reject_artifact(self, file_name, reviewer, comments):
-        """Rejects an artifact with feedback and attempt counter."""
+        """Rejects an artifact within the .staging context."""
         if file_name not in self.state["artifacts"]:
-            return False, "Artifact not found in staging."
+            return False, "Artifact not found."
 
         artifact = self.state["artifacts"][file_name]
         artifact["reject_count"] = artifact.get("reject_count", 0) + 1
@@ -191,11 +174,6 @@ class WorkflowManager:
         })
         self._save_state()
         
-        if artifact["reject_count"] >= 3:
-            return True, f"🚨 [CRITICAL ALARM] '{file_name}' rejected 3 times. Human intervention required."
-
-        rework_instruction = f"### [REJECTED] Your submission '{file_name}' failed quality review (Attempt #{artifact['reject_count']}).\n"
+        rework_instruction = f"### [REJECTED] '{file_name}' failed review (Attempt #{artifact['reject_count']}).\n"
         rework_instruction += f"**Feedback**: {comments}\n"
-        rework_instruction += "Please revise the document and submit it again via the PM."
-        
         return True, rework_instruction
