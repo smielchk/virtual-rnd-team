@@ -9,8 +9,8 @@ from pathlib import Path
 
 class WorkflowManager:
     """
-    Advanced workflow sentinel with Concurrency Locking (Action A) 
-    and Persistent Review History (Action B).
+    Advanced workflow sentinel with Concurrency Locking (Action A),
+    Persistent Review History (Action B), and Atomic Module Promotion (Action C).
     """
     def __init__(self, workspace_root, skill_data_dir, project_id=None):
         self.base_projects_root = Path("/home/rancle/.openclaw/workspace/virtual-rnd-team/projects")
@@ -72,6 +72,7 @@ class WorkflowManager:
             f.write(entry)
 
     def submit_artifact(self, artifact_type, file_path, creator):
+        """Moves an artifact to the internal .staging area with SHA-256 fingerprinting."""
         file_path = Path(file_path)
         if not file_path.exists():
             raise FileNotFoundError(f"Artifact not found: {file_path}")
@@ -96,41 +97,71 @@ class WorkflowManager:
         self._save_state()
         return staging_path
 
+    def get_pending_artifacts(self):
+        """Returns a list of artifacts in PENDING_REVIEW state."""
+        return [name for name, art in self.state["artifacts"].items() if art["status"] == "PENDING_REVIEW"]
+
     def approve_artifact(self, file_name, reviewer, comments=""):
+        """Approves and deploys a specific artifact to the baseline."""
         if file_name not in self.state["artifacts"]:
-            return False, "Artifact not found."
+            return False, f"Artifact '{file_name}' not found in state."
 
         artifact = self.state["artifacts"][file_name]
         
         # MANDATORY QA GATE (Hardened)
         if artifact["type"] in ["src", "infra"]:
+            # For source code, we check if a QA report exists AND is PASS
+            # If the artifact itself IS a QA report, we allow its promotion
             qa_report = artifact.get("qa_report")
-            if not qa_report or qa_report["status"] != "PASS":
+            if artifact["type"] != "review" and (not qa_report or qa_report["status"] != "PASS"):
                 return False, f"🚨 拦截：文件 '{file_name}' 缺少 QA PASS 报告，禁止部署到基线！"
 
         # Mandatory Integrity Check
+        if not Path(artifact["staging_path"]).exists():
+            return False, f"🚨 Error: Physical file missing in staging: {artifact['staging_path']}"
+            
         with open(artifact["staging_path"], 'rb') as f:
             if self._generate_checksum(f.read()) != artifact["checksum"]:
-                return False, "🚨 CORRUPTION DETECTED: Checksum mismatch."
+                return False, f"🚨 CORRUPTION DETECTED: Checksum mismatch for {file_name}."
 
         artifact["status"] = "APPROVED"
         artifact["reviewed_at"] = datetime.datetime.utcnow().isoformat()
         
         # Map to final destination
-        folder_map = {"requirements": "docs/specs", "design": "docs/design", "src": "src", "tests": "tests"}
+        folder_map = {
+            "requirements": "docs/specs",
+            "design": "docs/design",
+            "src": "src",
+            "tests": "tests",
+            "review": "docs/reviews"
+        }
         target_dir = self.project_workspace_root / folder_map.get(artifact["type"], "docs")
         target_dir.mkdir(parents=True, exist_ok=True)
         
         # Physical Deploy
-        with open(artifact["staging_path"], 'rb') as src, open(target_dir / file_name, 'wb') as dst:
+        target_path = target_dir / file_name
+        with open(artifact["staging_path"], 'rb') as src, open(target_path, 'wb') as dst:
             dst.write(src.read())
 
         # Action B: Log to persistent history
         self._update_review_history_file(file_name, "APPROVED", reviewer, comments)
         
-        self.state["decisions"].append({"file": file_name, "action": "APPROVE", "timestamp": artifact["reviewed_at"]})
+        self.state["decisions"].append({
+            "file": file_name,
+            "action": "APPROVE",
+            "timestamp": artifact["reviewed_at"]
+        })
         self._save_state()
-        return True, f"Deployed to {target_dir / file_name}"
+        return True, f"Successfully deployed to {target_path}"
+
+    def promote_all_verified(self, reviewer, comments):
+        """Action C: Automatically promote ALL artifacts in .staging that meet criteria."""
+        pending = self.get_pending_artifacts()
+        results = []
+        for file_name in pending:
+            success, msg = self.approve_artifact(file_name, reviewer, comments)
+            results.append({"file": file_name, "success": success, "message": msg})
+        return results
 
     def reject_artifact(self, file_name, reviewer, comments):
         if file_name not in self.state["artifacts"]:

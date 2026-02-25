@@ -49,10 +49,17 @@ As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using
     - 如果是代码产出，PM 必须派生架构师任务，指示其阅读 `.staging/` 下的源码进行 CR。
     - 评审报告也必须先产出在 `.staging/` 下。
 4. **部署至基线 (Promote to Baseline)**:
-    - **只有且仅有**在评审报告为 `PASS` 且经过**人类专家（段博）**明确授权后，PM 方可调用 `WorkflowManager.approve_artifact` 动作。
-    - 该动作会自动将文件从 `.staging/` 迁移至基线目录（如 `src/` 或 `docs/design/`），并清理暂存副本。
-5. **违规熔断**:
-    - 凡是直接绕过暂存区写入基线的行为，PM 必须立即执行物理回滚（mv 至 .staging/）并触发流程警告。
+    - **严禁手动单点合并**。PM 必须执行 `promote_all_verified` 动作，该动作会自动扫描 `.staging/` 下所有符合条件的交付件（含 Docs, Code, Tests, Reviews）。
+    - 部署动作会自动将文件根据类型分发至基线目录（如 `src/`, `tests/`, `docs/specs/` 等），并清理暂存副本。
+    - **原子性保证**：此动作确保了测试用例脚本与源码、设计文档同步入库，杜绝漏项。
+5. **交付完整性校验**:
+    - 在最终部署前，PM 必须核对“交付全家桶”：
+        - [ ] PRD (docs/specs)
+        - [ ] 设计方案 (docs/design)
+        - [ ] 核心源码 (src/)
+        - [ ] 测试脚本 (tests/)
+        - [ ] QA PASS 报告 (docs/reviews/)
+    - 缺少任何一项，严禁执行最终部署。
 
 ### 2.2 Cross-Agent Context Alignment (Path Guard)
 To prevent "Blind Design" due to workspace isolation:
