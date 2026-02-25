@@ -1,5 +1,9 @@
-.env
-__pycache__/
+# Ignore project assets and archives
+projects/
+archive/
+
+# Ignore local config/data
+skills/project-manager/data/
+skills/project-manager/.env
+**/__pycache__/
 *.pyc
-.DS_Store
-reports/
