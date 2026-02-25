@@ -26,6 +26,8 @@ from src.core.sync import SyncManager
 from src.reports.report import ReportGenerator
 from src.core.intelligence import IntelligenceEngine
 
+from src.core.healer import SelfHealer
+
 # Setup Logger
 logging.basicConfig(
     level=logging.INFO,
@@ -45,6 +47,12 @@ def load_config(path):
     return {}
 
 def main():
+    # 1. Self-Healing Sequence (Environment Resilience)
+    # Ensure all directories and minimal configs exist BEFORE anything else
+    workspace_root = os.getenv("OPENCLAW_WORKSPACE", "/home/rancle/.openclaw/workspace")
+    healer = SelfHealer(workspace_root)
+    healer.heal()
+
     parser = argparse.ArgumentParser(description="Project Control Center 2.0")
     subparsers = parser.add_subparsers(dest="command")
 
