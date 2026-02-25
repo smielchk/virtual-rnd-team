@@ -144,6 +144,14 @@ def main():
 
     # Dispatch Commands
     if args.command == "init":
+        # 0. Collision Check (Requirement: Alert on project name reuse)
+        project_id = args.repo.split('/')[-1] # Simple ID from repo name
+        project_path = os.path.join(workspace_root, "virtual-rnd-team", "projects", project_id)
+        if os.path.exists(project_path):
+            logger.error(f"🚨 PROJECT COLLISION DETECTED: Project '{project_id}' already exists at {project_path}")
+            print(f"\n[CRITICAL ALERT] 项目名称冲突：项目 '{project_id}' 已在本地物理目录中存在。\n为了防止数据覆盖，请更换项目名或手动清理旧项目目录后再试。")
+            sys.exit(1)
+
         # Init Logic
         logger.info(f"Initializing project: {args.repo}...")
         try:
