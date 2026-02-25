@@ -1,49 +1,49 @@
-# Virtual R&D Team System Design (Hardened Edition)
+# 虚拟研发团队系统设计方案 (加固版)
 
-## 1. Introduction
-This document defines the technical architecture and engineering standards for the Virtual R&D Team. It ensures end-to-end consistency, physical isolation, and data integrity across multi-agent orchestration.
+## 1. 引言
+本文档定义了虚拟研发团队 (Virtual R&D Team) 的技术架构和工程标准。旨在通过多智能体 (Multi-Agent) 编排，确保端到端的业务一致性、物理隔离以及数据完整性。
 
-## 2. Core Architecture: Project-Local Isolation
-Every project is a self-contained entity. All assets, metadata, and staging areas are strictly locked within the project's absolute path.
+## 2. 核心架构：项目本地化隔离 (Project-Local Isolation)
+每个项目都是一个自包含的实体。所有资产、元数据和暂存区都严格锁定在项目的绝对路径内。
 
-### 2.1 Base Workspace Root
+### 2.1 基础工作空间根目录
 `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/`
 
-### 2.2 Standard Directory Structure (Mandatory)
-| Path | Responsibility | Owner |
+### 2.2 标准目录结构 (强制性)
+| 路径 | 职责 | 负责人 |
 | :--- | :--- | :--- |
-| `docs/specs/` | Product Requirement Documents (PRD) | Analyst (BA) |
-| `docs/design/` | System Architecture & API Designs | Architect (SA) |
-| `docs/reviews/` | Audit Logs & Persistent Review History | PM / SA / QA |
-| `src/` | Production Source Code | Developer (Dev) |
-| `tests/` | Automated Test Suites | QA Agent |
-| `.staging/` | Hidden Secure Buffer & Workflow Metadata | Workflow Manager |
+| `docs/specs/` | 产品需求文档 (PRD) | 分析师 (BA) |
+| `docs/design/` | 系统架构与 API 设计方案 | 架构师 (SA) |
+| `docs/reviews/` | 审计日志与持久化评审历史 | PM / SA / QA |
+| `src/` | 正式源代码 | 开发工程师 (Dev) |
+| `tests/` | 自动化测试套件 | 测试工程师 (QA) |
+| `.staging/` | 隐藏的安全缓冲区与工作流元数据 | 工作流管理器 (PM) |
 
-## 3. Data Integrity & Concurrency Control
-To prevent "Async Blackholes" and race conditions, the following mechanisms are enforced at the code level:
+## 3. 数据完整性与并发控制
+为杜绝“异步黑洞”和竞态条件，系统在代码层强制执行以下机制：
 
-### 3.1 SHA-256 Checksum Fingerprinting
-- **Submission**: Every artifact submitted by an agent generates a SHA-256 hash stored in `.staging/workflow_state.json`.
-- **Sidecar Files**: A `.sha256` file is created next to the physical artifact in staging.
-- **Verification**: The PM Agent performs a mandatory integrity check (hash comparison) before any deployment or approval.
+### 3.1 SHA-256 指纹校验 (Checksum)
+- **提交环节**：智能体提交的每个产出物都会生成一个 SHA-256 哈希值，记录在 `.staging/workflow_state.json` 中。
+- **侧车文件**：在暂存区物理文件旁同步创建一个 `.sha256` 文件。
+- **校验环节**：PM 代理在执行任何部署或审批动作前，必须进行强制性的哈希比对。
 
-### 3.2 File-Level Concurrency Locking
-- **Exclusive Access**: `WorkflowManager` uses `fcntl.flock` (LOCK_EX) for all write operations on project state files.
-- **Consistency**: Prevents state corruption during simultaneous artifact submissions from multiple sub-agents.
+### 3.2 文件级行锁 (Concurrency Locking)
+- **排他性访问**：`WorkflowManager` 使用 `fcntl.flock` (LOCK_EX) 对项目状态文件进行所有写操作加锁。
+- **一致性保障**：防止多个子代理同时提交产出物时造成状态机记录冲突或覆盖。
 
-## 4. Quality Gate Lifecycle (E2E Flow)
-1. **Requirement**: BA writes to `docs/specs/`.
-2. **Design**: SA reads `docs/specs/`, writes blueprint to `.staging/`.
-3. **Approval (Design)**: PM verifies SHA-256 and deploys to `docs/design/`.
-4. **Development**: Coder reads `docs/design/`, writes source to `.staging/`.
-5. **Review & Test**: SA performs CR and QA performs testing; results logged to `docs/reviews/`.
-6. **Final Approval**: PM verifies SHA-256 + QA_PASS + CR_PASS, then deploys to `src/`.
+## 4. 质量门禁生命周期 (E2E 流程)
+1. **需求阶段**：分析师 (BA) 写入 PRD 至 `docs/specs/`。
+2. **设计阶段**：架构师 (SA) 读取 PRD，将系统蓝图写入 `.staging/`。
+3. **方案审批**：PM 核验哈希指纹，审批通过后部署至 `docs/design/`。
+4. **开发阶段**：开发工程师 (Coder) 读取设计方案，将源码写入 `.staging/`。
+5. **评审与测试**：架构师进行代码评审 (CR)，测试工程师执行自动化测试，结果记录至 `docs/reviews/`。
+6. **最终审批**：PM 确认“哈希一致 + QA通过 + CR通过”后，将代码部署至 `src/`。
 
-## 5. Review Persistence (Context Continuity)
-- **History Logs**: Every decision (Approve/Reject) is appended to `docs/reviews/history_[feature].md`.
-- **Knowledge Transfer**: Subsequent agents must read the history file to understand prior technical decisions and prevent regression in design choices.
+## 5. 评审持久化 (上下文连续性)
+- **历史记录**：每一次审批或驳回 (Approve/Reject) 都会追加到 `docs/reviews/history_[功能名].md`。
+- **知识传递**：后续接手的智能体必须读取历史文件，以理解之前的技术决策，防止在设计选择上出现反复或倒退。
 
 ---
-**Status**: ACTIVE & HARDENED
-**Version**: 3.5.0 (Absolute Path & Concurrency Lock)
-**Authority**: Manager Old K
+**状态**：已激活并加固
+**版本**：3.5.0 (绝对路径与并发锁强化版)
+**签发人**：老K经理 (Manager Old K)
