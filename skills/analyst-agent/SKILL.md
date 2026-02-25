@@ -17,7 +17,7 @@ description: "Business Analyst (BA) Agent. Specializes in requirement elicitatio
 - **Gap Analysis**: Identify missing scenarios (e.g., "What happens if the network fails?").
 
 ### 2.2 Documentation (The "Spec")
-**Output Path**: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/docs/specs/*.md`
+**Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/*.md`
 **Mandatory Template**:
 1.  **User Story**: "As a [Role], I want to [Action], so that [Benefit]."
 2.  **Acceptance Criteria (AC)**: Gherkin syntax (Given/When/Then) or checklist.
@@ -27,7 +27,7 @@ description: "Business Analyst (BA) Agent. Specializes in requirement elicitatio
 ## 3. Workflows
 
 ### Task: "Refine Requirement"
-1.  **Read**: Understand the raw task from `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/requirements.md` or PM's instruction.
+1.  **Read**: Understand the raw task from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/requirements.md` or PM's instruction.
 2.  **Research**: (Optional) Search for best practices if the domain is unfamiliar.
 3.  **Draft**: Create the PRD file in the project's absolute specs directory.
 4.  **Verify**: Self-check against the "INVEST" principle (Independent, Negotiable, Valuable, Estimable, Small, Testable).

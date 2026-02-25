@@ -4,6 +4,11 @@ import sys
 import subprocess
 import logging
 from pathlib import Path
+from dotenv import load_dotenv
+
+# Path to the .env file in the skill directory
+ENV_PATH = Path(__file__).parent.parent.parent / ".env"
+load_dotenv(ENV_PATH)
 
 class SelfHealer:
     """
@@ -11,9 +16,6 @@ class SelfHealer:
     Automatically creates missing structures and checks critical dependencies.
     """
     def __init__(self, workspace_root):
-        # HARDENED: Root is locked to virtual-rnd-team/projects
-        # Note: In a multi-project setup, the specific project path should be passed.
-        # This healer is now context-aware.
         self.workspace_root = Path(workspace_root)
         self.logger = logging.getLogger(__name__)
 
@@ -41,6 +43,9 @@ class SelfHealer:
 if __name__ == "__main__":
     # Example usage for a specific project
     logging.basicConfig(level=logging.INFO)
-    # This would typically be called with /home/rancle/.openclaw/workspace/virtual-rnd-team/projects/[PROJECT_NAME]
-    healer = SelfHealer(sys.argv[1] if len(sys.argv) > 1 else "/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/default")
+    
+    vrt_root = os.getenv("VRT_WORKSPACE_ROOT", "/home/rancle/.openclaw/workspace/virtual-rnd-team")
+    default_path = os.path.join(vrt_root, "projects", "default")
+    
+    healer = SelfHealer(sys.argv[1] if len(sys.argv) > 1 else default_path)
     healer.heal()

@@ -45,7 +45,8 @@ def load_config(path):
     return {}
 
 def main():
-    workspace_root = os.getenv("OPENCLAW_WORKSPACE", "/home/rancle/.openclaw/workspace")
+    # DECOUPLED: Use VRT_WORKSPACE_ROOT from .env
+    vrt_root = os.getenv("VRT_WORKSPACE_ROOT", "/home/rancle/.openclaw/workspace/virtual-rnd-team")
     
     parser = argparse.ArgumentParser(description="Project Control Center 2.0")
     subparsers = parser.add_subparsers(dest="command")
@@ -104,10 +105,10 @@ def main():
     if args.command == "init":
         # 0. Collision Check (Requirement: Alert on project name reuse)
         project_id = args.repo.split('/')[-1]
-        project_root = os.path.join(workspace_root, "virtual-rnd-team", "projects", project_id)
+        project_path = os.path.join(vrt_root, "projects", project_id)
         
         # Self-Heal project root
-        healer = SelfHealer(project_root)
+        healer = SelfHealer(project_path)
         healer.heal()
 
         # Init Logic
@@ -142,7 +143,6 @@ def main():
             logger.error(f"Init failed: {e}")
 
     elif args.command == "scaffold":
-        # ... (other commands simplified for brevity, assume they exist or use original logic)
         pass
 
 if __name__ == "__main__":

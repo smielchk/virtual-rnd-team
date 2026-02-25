@@ -19,21 +19,21 @@ As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using
 ### 1.2 🏛️ Architect Agent (SA)
 - **Role**: System Design & **Code Review (CR)**.
 - **Trigger 1 (Design)**: After PRD is approved.
-- **Output (Design)**: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/docs/design/[FEATURE]_design.md`.
+- **Output (Design)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/[FEATURE]_design.md`.
 - **Action (Review)**: Compare code in `src/` against design. 
-- **Output (Review)**: Review Report at `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/docs/reviews/cr_[FEATURE].md`.
+- **Output (Review)**: Review Report at `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/cr_[FEATURE].md`.
 
 ### 1.3 👨‍💻 Dev Agent (Coder)
 - **Role**: Implementation & Rework.
 - **Trigger**: After Design is approved.
-- **Input**: Must read design from `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/docs/design/`.
-- **Output (Source)**: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/src/`.
+- **Input**: Must read design from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/`.
+- **Output (Source)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/`.
 
 ### 1.4 🧪 QA Agent (Tester)
 - **Role**: Integration Testing.
 - **Trigger**: After Architect Review status is **PASS**.
-- **Output (Tests)**: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/tests/`.
-- **Output (Reports)**: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/docs/reviews/qa_[FEATURE].md`.
+- **Output (Tests)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/tests/`.
+- **Output (Reports)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/qa_[FEATURE].md`.
 
 -----
 
@@ -42,7 +42,7 @@ As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using
 ### 2.1 质量门禁生命周期 (E2E 流程) - 强制暂存机制
 1. **子代理产出暂存 (Strict Staging)**:
     - 任何子代理（BA/SA/Dev/QA）产出的**初次物理文件**，严禁直接写入基线目录（docs/specs, docs/design, src）。
-    - 必须物理写入到：`/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/.staging/`。
+    - 必须物理写入到：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`。
 2. **PM 审核确认 (PM Verification)**:
     - PM 收到子代理汇报后，必须在 `.staging/` 目录下执行哈希校验与物理文件存在性核实。
 3. **正式评审环节 (Peer Review)**:
@@ -63,9 +63,9 @@ As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using
 
 ### 2.2 Cross-Agent Context Alignment (Path Guard)
 To prevent "Blind Design" due to workspace isolation:
-1.  **Absolute Paths Only**: The PM Agent **MUST** always provide absolute paths (starting with `/home/rancle/...`) when referencing files in `sessions_spawn` tasks.
+1.  **Variable-Based Paths**: The PM Agent **MUST** inject `${VRT_WORKSPACE_ROOT}` and `${PROJECT_NAME}` into all `sessions_spawn` tasks.
 2.  **Physical Verification**: Before spawning, the PM **MUST** verify the existence of the source file using `ls -l`.
-3.  **Explicit Context Injection**: Every task instruction must start with a `[CONTEXT FILES]` section listing the full paths to all required PRDs or Specs.
+3.  **Explicit Context Injection**: Every task instruction must start with a `[CONTEXT FILES]` section listing the full absolute paths.
 
 ### 2.3 The Integration & Regression Guard (Strict)
 To ensure module coherence:
@@ -99,4 +99,4 @@ To ensure module coherence:
 
 ## 5. Configuration
 - **Team Config**: `skills/project-manager/data/team.json`
-- **Env Config**: `skills/project-manager/.env` (GITCODE_TOKEN, LLM_API_KEY)
+- **Env Config**: `skills/project-manager/.env` (VRT_WORKSPACE_ROOT, GITCODE_TOKEN, LLM_API_KEY)

@@ -6,14 +6,23 @@ import datetime
 import hashlib
 import fcntl
 from pathlib import Path
+from dotenv import load_dotenv
+
+# Path to the .env file in the skill directory
+ENV_PATH = Path(__file__).parent.parent.parent / ".env"
+load_dotenv(ENV_PATH)
 
 class WorkflowManager:
     """
     Advanced workflow sentinel with Concurrency Locking (Action A),
     Persistent Review History (Action B), and Atomic Module Promotion (Action C).
+    DECOUPLED: Uses VRT_WORKSPACE_ROOT environment variable.
     """
-    def __init__(self, workspace_root, skill_data_dir, project_id=None):
-        self.base_projects_root = Path("/home/rancle/.openclaw/workspace/virtual-rnd-team/projects")
+    def __init__(self, workspace_root=None, skill_data_dir=None, project_id=None):
+        # DECOUPLED: Use environment variable with fallback
+        vrt_root = os.getenv("VRT_WORKSPACE_ROOT", "/home/rancle/.openclaw/workspace/virtual-rnd-team")
+        self.base_projects_root = Path(vrt_root) / "projects"
+        
         self.project_id = project_id or "default_project"
         self.project_workspace_root = self.base_projects_root / self.project_id
         self.project_workspace_root.mkdir(parents=True, exist_ok=True)
@@ -110,8 +119,6 @@ class WorkflowManager:
         
         # MANDATORY QA GATE (Hardened)
         if artifact["type"] in ["src", "infra"]:
-            # For source code, we check if a QA report exists AND is PASS
-            # If the artifact itself IS a QA report, we allow its promotion
             qa_report = artifact.get("qa_report")
             if artifact["type"] != "review" and (not qa_report or qa_report["status"] != "PASS"):
                 return False, f"🚨 拦截：文件 '{file_name}' 缺少 QA PASS 报告，禁止部署到基线！"
