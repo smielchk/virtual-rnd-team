@@ -1,69 +1,61 @@
-# Virtual R&D Team - User Manual (用户指南)
+# Virtual R&D Team - User Manual (用户指南 v3.2+)
 
 ## 1. 简介
 
-欢迎使用 **Virtual R&D Team (虚拟研发团队)**。这是一套让您通过自然语言对话，指挥一整支“数字软件团队”完成从想法到交付全过程的解决方案。
+欢迎使用 **Virtual R&D Team (虚拟研发团队)**。这是一套基于 OpenClaw 平台、遵循 **SOP v3.2+** 规范的端到端智能软件开发方案。
 
-您只需要负责“出主意”和“验收结果”，剩下的琐碎工作交给 Agent 团队。
-
----
-
-## 2. 团队编制与分工
-
-| 角色 | 昵称 | 您在什么时候找他？ |
-| :--- | :--- | :--- |
-| **项目经理** | **老K** | 您对话的唯一窗口。立项、查看进度、汇报风险。 |
-| **需求分析师** | **Analyst** | 细化需求，写 PRD，把模糊的想法变清。 |
-| **系统架构师** | **Architect** | 画时序图、设计数据库、检查开发代码写的对不对。 |
-| **开发工程师** | **Coder** | 撸代码、修 Bug、保证代码安全。 |
-| **测试工程师** | **Tester** | 跑测试用例、找茬、保障质量。 |
+本系统的核心逻辑是：**文档驱动设计，物理核验交付**。
 
 ---
 
-## 3. 快速上手 (NLI 场景实战)
+## 2. 团队编制与核心原则
 
-### Step 1: 项目点火 (Initiation)
-**User**: "老K，初始化一个新项目 `open-crm-v1`，描述为企业级开源CRM。"
-> **老K 的动作**: 创建 GitCode/GitHub 仓库，初始化标签。
+### 2.1 角色分工
+*   **项目经理 (老K)**: 您对话的唯一窗口。负责调度、核验产出、风险预警。
+*   **分析师 (Analyst)**: 负责 PRD 编写。
+*   **架构师 (Architect)**: 负责 API 规格、DDL 设计、代码评审。
+*   **开发与测试**: 负责工程落地与质量闭环。
 
-### Step 2: 需求脑暴 (Analysis)
-**User**: "我想做一个支持 JWT 鉴权和 RBAC 权限的客户管理系统。"
-> **老K 的动作**: 唤醒 Analyst。
-> **产出**: `docs/specs/auth_spec.md`。
-
-### Step 3: 蓝图绘制 (Design)
-**User**: "需求没问题，开始设计吧。"
-> **老K 的动作**: 唤醒 Architect。
-> **产出**: `docs/design/auth_design.md`（含时序图和建表 SQL）。
-
-### Step 4: 自动化交付 (Coding & Testing)
-**User**: "开始开发并测通它。"
-> **老K 的动作**:
-> 1.  指挥 **Coder** 写代码。
-> 2.  指挥 **Architect** 评审代码（不合格自动打回）。
-> 3.  指挥 **Tester** 执行自动化测试。
-> 4.  **交付**: 代码推送至您的远程仓库。
+### 2.2 核心协作协议 (SOP v3.2+)
+*   **物理核验**: 所有任务完成后，老K 会强制执行 `ls` 或 `read` 核验文件。
+*   **API 韧性**: 系统内置 `healer` 机制，自动处理 `429` 等 API 频率限制，确保任务不因模型波动而静默失败。
 
 ---
 
-## 4. 关键配置项
+## 3. 快速上手实战
 
-### 4.1 环境变量 (.env)
-在 `skills/project-manager/.env` 中配置您的动力源：
-*   `GITCODE_TOKEN`: 连接 GitCode。
-*   `GITHUB_TOKEN`: 连接 GitHub。
-*   `LLM_API_KEY`: 提供思考能力（支持中文输出）。
+### Step 1: 项目立项 (Initiation)
+**User**: "老K，初始化一个新项目 `open-crm-v2`。"
+> **老K 动作**: 创建 `projects/open-crm-v2/` 目录树及 `MASTER_PRD.md`。
 
-### 4.2 团队名册 (team.json)
-您可以修改 `data/team.json` 来调整您的 ID（GitHub Handle），确保任务指派正确。
+### Step 2: 需求确认 (PRD Stage)
+**User**: "我想做一个支持 JWT 和 RBAC 的系统。"
+> **产出核验**: 老K 唤醒 Analyst 并在任务结束时反馈：`[Verified] 需求规格书已入库至 docs/requirements/`。
+
+### Step 3: 架构输出 (Design Stage)
+**User**: "开始设计数据库和 API。"
+> **产出核验**: 老K 调度 Architect 输出 DDL 和 OpenAPI 规范。您可以要求老K：“老K，检查一下 DDL 文件是否存在”。
+
+---
+
+## 4. 异常处理与自愈 (Resilience)
+
+### 4.1 API 频率限制 (429 Error)
+当底层模型达到调用限额时，系统会：
+1.  自动切换至轻量级模型（如 Flash）。
+2.  由 `healer.py` 捕获异常并尝试断点重连。
+3.  如果重试失败，老K 会显式向您报告 **“任务阻塞”**，绝不进行虚假汇报。
+
+### 4.2 交付物核验失败
+如果子代理声称完成但老K 物理核验未找到文件，老K 会自动判定任务为 **“FAILED”** 并重新下发，或向您申请人工干预。
 
 ---
 
-## 5. 常见异常处理
+## 5. 存储规范 (Storage)
 
-*   **“评审未通过 (Review FAIL)”**: 这是正常现象。老K 会自动让开发重修。通常是因为代码没按设计图写。
-*   **“三振出局”**: 如果同一个功能失败 3 次，老K 会弹窗求助，请您亲自看一眼 `docs/reviews/` 下的报告。
-*   **“404 错误”**: 检查 `.env` 里的 Token 是否有权限，或者仓库名是否写错。
+*   **活跃项目**: `projects/<project_name>/`
+*   **已关停项目**: `archive/projects/<project_name>/`
+*   **技能配置**: `skills/<agent_role>/.env`
 
 ---
-**由 OpenClaw & 老K 经理为您保驾护航**
+**由 OpenClaw & 老K 经理 (SOP v3.2+) 为您保驾护航**
