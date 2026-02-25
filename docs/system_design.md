@@ -10,13 +10,13 @@
 graph TD
     User((大老板 / User)) -->|自然语言指令| PM[项目经理 Agent - 老K]
     
-    subgraph Control Plane
+    subgraph 决策与协调层 (Control Plane)
         PM -->|spawn| BA[需求分析 Agent]
         PM -->|spawn| SA[系统架构 Agent]
         PM -->|Issue管理| IssueTracker[(GitCode / GitHub)]
     end
     
-    subgraph Data Plane
+    subgraph 执行与质量层 (Data Plane)
         PM -->|spawn| Dev[开发工程师 Agent]
         Dev -->|提交代码| GitRepo{代码仓库}
         Dev -->|请求评审| SA
@@ -26,7 +26,7 @@ graph TD
         QA -->|反馈结果| PM
     end
     
-    subgraph Shared Context
+    subgraph 共享上下文 (Shared Context)
         Workspace[(共享工作区 / Filesystem)]
         BA -.->|写入 PRD| Workspace
         SA -.->|写入 Design| Workspace
@@ -70,22 +70,28 @@ graph TD
 
 ---
 
-## 3. 目录与文件设计 (Filesystem Design)
+## 3. 目录与文件设计 (Filesystem Design v3.2+)
+
+为了实现资产隔离与产研一体化，系统采用以下物理结构：
 
 ```text
 virtual-rnd-team/
-├── skills/                  # 技能原子库 (软链接至主目录)
-│   ├── project-manager/     # PM 控制中心
+├── skills/                  # 【核心框架】Agent 技能原子库
+│   ├── project-manager/     # PM 引擎 (含 healer.py, workflow.py)
 │   ├── analyst-agent/       # BA 需求专家
 │   ├── architect-agent/     # SA 架构专家
 │   └── devops-agent/        # 工程底座 (Coder/Tester)
-├── docs/                    # 研发产物总库
-│   ├── specs/               # BA 产出的 PRD 文档
-│   ├── design/              # SA 产出的技术设计 (时序图/ER/SQL)
-│   ├── reviews/             # SA 产出的 CR 评审报告
-│   └── reports/             # PM 产出的项目进度周报
-├── src/                     # Dev 产出的业务源码
-└── tests/                   # QA 产出的自动化测试用例
+├── docs/                    # 【核心框架】团队制度、SOP 与用户手册
+├── projects/                # 【业务资产】活跃研发项目 (已设为 .gitignore)
+│   └── <project_name>/
+│       ├── docs/
+│       │   ├── requirements/# PRD 存放处
+│       │   ├── architecture/# DDL, API 规格, 系统设计
+│       │   └── meetings/    # 评审纪要
+│       ├── src/             # 业务源码
+│       └── tests/           # 自动化测试用例
+├── archive/                 # 【业务资产】历史项目归档 (已设为 .gitignore)
+└── README.md                # 团队门户与快速上手指引
 ```
 
 ---
