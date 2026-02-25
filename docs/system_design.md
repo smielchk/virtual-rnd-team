@@ -45,7 +45,7 @@ graph TD
 
 ### 2.1 物理路径硬化逻辑
 系统拒绝使用相对路径，所有文件操作必须锚定在以下绝对根目录下：
-- **项目根目录**: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/`
+- **项目根目录**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`
 
 ### 2.2 质量闸门与原子提交 (Anti-Blackhole) - 强制暂存机制
 为解决异步协作中的“文档失踪”或“内容残缺”问题，强制执行以下全链路暂存流程：
