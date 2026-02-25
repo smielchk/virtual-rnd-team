@@ -48,15 +48,19 @@ graph TD
 
 ## 2. 详细设计 (Detailed Design)
 
-### 2.1 多 Agent 协同协议 (SOP v3.2)
+### 2.1 多 Agent 协同协议 (SOP v3.2+)
 
-系统采用 **“星型拓扑”** 通信，所有子 Agent 通过主会话（PM）进行任务挂载：
+系统采用 **“星型拓扑”** 通信，并遵循以下韧性与核验标准：
 
-1.  **Context Injection**: PM 在 `spawn` 子 Agent 时，会强制注入当前项目的根上下文（如 `DEPLOY.md`, `requirements.md`）。
-2.  **Asynchronous Handover**: Agent 之间不建立长连接，通过 **文件系统**（docs/ 目录）进行异步产物交付。
-3.  **State Persistence**: 项目状态实时固化在 Git Issues 中，确保即便会话中断，进度依然可追溯。
+1.  **Context Injection**: PM 在 `spawn` 子 Agent 时，强制注入项目根上下文（如 `DEPLOY.md`, `requirements.md`）。
+2.  **Asynchronous Handover & Physical Handshake**: Agent 之间通过文件系统进行交付。任务返回前必须声明产出的物理文件路径清单。
+3.  **Resilience (API Failover)**: 遇到 `429 (Quota Exhausted)` 错误时，Agent 必须自动执行模型降级策略（如切换至轻量级模型），并在重试失败后主动抛出异常信号，严禁静默结束。
+4.  **The Old K Rule (Verification)**: 主代理作为最终质量门槛，在接收子代理汇报后，必须物理核验文件是否存在且内容非空，确保产出物真实入库。
+5.  **State Persistence**: 项目状态实时固化在 Git Issues 中，确保即便会话中断，进度依然可追溯。
 
-### 2.2 质量门禁 (Quality Gates) 设计
+---
+
+## 2.2 质量门禁 (Quality Gates) 设计
 
 这是本系统的核心亮点：
 *   **BA-SA 门禁**: Architect 必须校验 PRD 中的 Acceptance Criteria 完备性。
