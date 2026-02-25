@@ -20,26 +20,44 @@ ln -s /path/to/virtual-rnd-team/skills/project-manager ~/.openclaw/workspace/ski
 ---
 
 ## 3. OpenClaw 平台配置 (Critical!)
-必须修改您的 `openclaw.json` (或通过 `openclaw gateway config` 补丁) 以允许 Agent 间协作。
 
-### 3.1 Agent 准入 (Allowlist)
-在 `agents` 配置块中，确保以下 ID 被激活并授权：
+要实现多 Agent 协同，必须在 `openclaw.json` 中配置正确的 Agent 列表及其协作关系。以下是当前环境的基准配置参考：
+
+### 3.1 核心配置结构 (`openclaw.json`)
 ```json
 {
   "agents": {
-    "allow": [
-      "project-manager",
-      "analyst-agent",
-      "architect-agent",
-      "devops-agent"
+    "defaults": {
+      "model": { "primary": "google/gemini-3-pro-preview" },
+      "subagents": { "maxConcurrent": 8 }
+    },
+    "list": [
+      {
+        "id": "main",
+        "name": "Project Manager (Old K)",
+        "subagents": {
+          "allowAgents": [
+            "analyst-agent",
+            "architect-agent",
+            "devops-agent"
+          ]
+        }
+      },
+      { "id": "analyst-agent", "name": "Analyst Agent" },
+      { "id": "architect-agent", "name": "Architect Agent" },
+      { "id": "devops-agent", "name": "DevOps Agent (Dev & QA)" }
     ]
+  },
+  "tools": {
+    "agentToAgent": { "enabled": true }
   }
 }
 ```
 
-### 3.2 权限授予 (Capabilities)
-*   **project-manager**: 需要 `sessions:spawn`, `sessions:history`, `exec`, `files` 权限以进行任务调度与物理核验。
-*   **devops-agent / architect-agent**: 需要 `files`, `exec` 权限以进行代码编写与 DDL 执行。
+### 3.2 关键要点说明
+1.  **`allowAgents`**: 在主代理 (`main`) 的配置下，必须显式列出允许派生（spawn）的子代理 ID。
+2.  **`agentToAgent`**: 必须设置为 `true`，以允许不同 Agent 之间的通信。
+3.  **模型别名**: 推荐在 `defaults.models` 中配置 `gemini` 和 `gemini-flash` 别名，以便触发 `healer` 机制时的自动模型降级。
 
 ---
 
