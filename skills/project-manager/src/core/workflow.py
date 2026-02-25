@@ -11,11 +11,12 @@ class WorkflowManager:
     Enforces quality gates (Approve/Reject) with Project-level physical isolation.
     """
     def __init__(self, workspace_root, skill_data_dir, project_id=None):
-        self.workspace_root = Path(workspace_root)
+        # HARDENED: Root is locked to virtual-rnd-team/projects
+        self.workspace_root = Path("/home/rancle/.openclaw/workspace/virtual-rnd-team/projects")
         self.skill_data_dir = Path(skill_data_dir)
         self.project_id = project_id or "default_project"
         
-        # Isolation: State and Staging are now project-specific
+        # Isolation: State and Staging are project-specific
         self.project_data_dir = self.skill_data_dir / "projects" / self.project_id
         self.project_data_dir.mkdir(parents=True, exist_ok=True)
         
@@ -23,8 +24,8 @@ class WorkflowManager:
         self.staging_dir = self.project_data_dir / "staging"
         self.staging_dir.mkdir(parents=True, exist_ok=True)
         
-        # Project-specific workspace root (Physical Isolation)
-        self.project_workspace_root = self.workspace_root / "projects" / self.project_id
+        # Project-specific workspace root (Physical Isolation Locked to User Specs)
+        self.project_workspace_root = self.workspace_root / self.project_id
         self.project_workspace_root.mkdir(parents=True, exist_ok=True)
         
         self._load_state()
@@ -93,12 +94,14 @@ class WorkflowManager:
         artifact["reviewed_at"] = datetime.datetime.utcnow().isoformat()
         artifact["reviewer"] = reviewer
         
-        # Deploy to project-specific sub-dir (e.g., projects/v4/docs/requirements/)
-        # Mapping infra type to 'db' or root as per standard practices
+        # Deploy to project-specific sub-dir (Physical Path Hardened)
         folder_map = {
-            "requirements": "docs/requirements",
-            "architecture": "docs/architecture",
+            "requirements": "docs/specs",
+            "architecture": "docs/design",
+            "design": "docs/design",
             "src": "src",
+            "tests": "tests",
+            "review": "docs/reviews",
             "infra": "db" if file_name.endswith(".sql") else "."
         }
         sub_dir = folder_map.get(artifact["type"], "docs")

@@ -50,7 +50,14 @@ def main():
     # 1. Self-Healing Sequence (Environment Resilience)
     # Ensure all directories and minimal configs exist BEFORE anything else
     workspace_root = os.getenv("OPENCLAW_WORKSPACE", "/home/rancle/.openclaw/workspace")
-    healer = SelfHealer(workspace_root)
+    
+    # HARDENED: For multi-agent orchestration, we lock to the project-specific workspace
+    # if it's running in the context of a project.
+    # Defaulting to open-crm-v2 if not specified (current active project)
+    project_id = os.getenv("PROJECT_ID", "open-crm-v2")
+    project_root = os.path.join(workspace_root, "virtual-rnd-team", "projects", project_id)
+    
+    healer = SelfHealer(project_root)
     healer.heal()
 
     parser = argparse.ArgumentParser(description="Project Control Center 2.0")

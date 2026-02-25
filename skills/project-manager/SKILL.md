@@ -19,20 +19,21 @@ As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using
 ### 1.2 🏛️ Architect Agent (SA)
 - **Role**: System Design & **Code Review (CR)**.
 - **Trigger 1 (Design)**: After PRD is approved.
-- **Trigger 2 (Review)**: After Coder submits code.
-- **Action (Review)**: Compare code in `src/` against `docs/design/`. 
-- **Output (Review)**: Review Report at `docs/reviews/cr_[FEATURE].md` (Status: PASS/FAIL).
+- **Output (Design)**: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/docs/design/[FEATURE]_design.md`.
+- **Action (Review)**: Compare code in `src/` against design. 
+- **Output (Review)**: Review Report at `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/docs/reviews/cr_[FEATURE].md`.
 
 ### 1.3 👨‍💻 Dev Agent (Coder)
 - **Role**: Implementation & Rework.
-- **Trigger 1 (Initial)**: After Design is approved.
-- **Trigger 2 (Rework)**: If Architect Review status is **FAIL**.
-- **Instruction Template (Rework)**: "Your code failed review. Fix issues listed in `docs/reviews/cr_[FEATURE].md` and resubmit."
+- **Trigger**: After Design is approved.
+- **Input**: Must read design from `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/docs/design/`.
+- **Output (Source)**: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/src/`.
 
 ### 1.4 🧪 QA Agent (Tester)
 - **Role**: Integration Testing.
-- **Trigger**: ONLY after Architect Review status is **PASS**.
-- **Action**: Verify functionality and security. Report results.
+- **Trigger**: After Architect Review status is **PASS**.
+- **Output (Tests)**: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/tests/`.
+- **Output (Reports)**: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/docs/reviews/qa_[FEATURE].md`.
 
 -----
 
@@ -40,14 +41,16 @@ As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using
 
 ### 2.1 The PM & QA Dual-Gate (Strict)
 This skill enforces a **Dual-Gate Quality Control** for Infra and Source code.
-1.  **Staging (Cross-Workspace Retrieval)**:
-    - Sub-agents run in isolated sandboxes. They cannot write to the main workspace directly.
-    - The PM Agent **MUST** use `sessions_history` to fetch the sub-agent's output content.
-    - The PM Agent **MUST** then use `write` to physically create the file in the project's staging area (e.g., `projects/{id}/staging/`).
-    - **NEVER** assume a sub-agent's file exists in the main workspace until this retrieval step is done.
-2.  **QA Validation**: A sub-agent or script **MUST** run the artifact in a sandbox and log a `PASS` report via `submit_qa_report`.
-3.  **PM Approval**: The PM reviews business alignment.
-4.  **Enforcement**: The system **REFUSES** to deploy any `infra` or `src` file that lacks a `QA_PASS` status.
+1.  **Project-Based Isolation (Mandatory)**:
+    - ALL project assets MUST reside in: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/`.
+    - PM Agent MUST ensure the following physical structure exists before spawning: `docs/specs/`, `docs/design/`, `docs/reviews/`, `src/`, `tests/`.
+2.  **Staging (Cross-Workspace Retrieval)**:
+    - Sub-agents run in isolated sandboxes. The PM Agent **MUST** use `sessions_history` to fetch the sub-agent's output content.
+    - The PM Agent **MUST** then use `write` to physically create the file in the project's absolute path (e.g., `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/${PROJECT_NAME}/src/`).
+    - **NEVER** assume a sub-agent's file exists in the main workspace until this physical `write` step is confirmed.
+3.  **QA Validation**: A sub-agent **MUST** run the artifact in a sandbox and log a `PASS` report at the project's `docs/reviews/` folder.
+4.  **PM Approval**: The PM reviews business alignment.
+5.  **Enforcement**: The system **REFUSES** to deploy any file that lacks a `QA_PASS` and `Architect_CR_PASS` recorded in the project's reviews directory.
 
 ### 2.2 Cross-Agent Context Alignment (Path Guard)
 To prevent "Blind Design" due to workspace isolation:
