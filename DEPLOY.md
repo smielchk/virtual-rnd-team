@@ -3,11 +3,42 @@
 ## 1. 基础环境
 *   **OpenClaw**: v1.4.0+ (需支持 `sessions_spawn`)
 *   **OS**: Linux / macOS (推荐 Linux，以支持 `fcntl` 文件锁)
-*   **Tools**: `git`, `python 3.11+`, `gh` CLI (可选)
+*   **Tools**:
+    *   `git`: 核心版本控制
+    *   `python 3.11+`: 驱动工作流脚本
+    *   `gh` CLI: **必须安装**。用于自动化创建 GitHub 仓库、管理 Labels 及 PR（安装指引见下文）。
 
 ---
 
-## 2. 技能挂载 (Skills Setup)
+## 2. 核心工具安装指引
+
+### 2.1 安装 GitHub CLI (`gh`)
+系统深度依赖 `gh` 执行跨仓库自动化操作，请确保其已正确安装并认证。
+
+**Linux (Debian/Ubuntu):**
+```bash
+type -p curl >/dev/null || (sudo apt update && sudo apt install curl -y)
+curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
+sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
+sudo apt update
+sudo apt install gh -y
+```
+
+**macOS:**
+```bash
+brew install gh
+```
+
+**认证登录:**
+```bash
+gh auth login
+# 按照提示选择 github.com -> HTTPS -> Login with a web browser 进行授权
+```
+
+---
+
+## 3. 技能挂载 (Skills Setup)
 将本项目 `skills/` 下的 Agent 目录挂载到 OpenClaw 的工作区。
 建议使用软链接：
 ```bash
