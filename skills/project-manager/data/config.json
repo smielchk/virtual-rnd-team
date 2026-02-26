@@ -1,15 +1,14 @@
 {
   "source_control": {
-    "provider": "gitcode",
-    "namespace": "edward-duan",
+    "provider": "github",
+    "namespace": null,
     "gitcode_token_env": "GITCODE_TOKEN",
     "github_token_env": "GITHUB_TOKEN"
   },
   "intelligence": {
     "mode": "llm",
-    "provider": "google",
-    "model": "gemini-3-pro-preview",
-    "api_base": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "model": "gpt-3.5-turbo",
+    "api_base": "https://api.openai.com/v1",
     "api_key_env": "LLM_API_KEY",
     "temperature": 0.7
   },
