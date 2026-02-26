@@ -159,7 +159,17 @@ def main():
         # (Rest of launch logic...)
 
     elif args.command == "scaffold":
-        pass
+        engine = IntelligenceEngine(logger=logger, config_path=config_path)
+        logger.info(f"Generating requirements for: {args.req}")
+        tasks = engine.analyze_requirement(args.req)
+        
+        # Save to markdown
+        with open(args.out, "w") as f:
+            f.write(f"# Requirements: {args.req}\n\n")
+            for i, task in enumerate(tasks):
+                f.write(f"## [REQ_{i+1:03}] {task['title']}\n")
+                f.write(f"Labels: {', '.join(task.get('labels', []))}\n\n")
+        logger.info(f"Scaffold complete. Requirements saved to {args.out}")
 
 if __name__ == "__main__":
     main()
