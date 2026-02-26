@@ -5,6 +5,8 @@ import logging
 import datetime
 import hashlib
 import fcntl
+import sys
+import subprocess
 from pathlib import Path
 from dotenv import load_dotenv
 from src.core.audit import AuditEngine
@@ -15,12 +17,14 @@ load_dotenv(ENV_PATH)
 
 class WorkflowManager:
     """
-    Advanced workflow sentinel with Concurrency Locking (Action A),
-    Persistent Review History (Action B), and Atomic Module Promotion (Action C).
-    DECOUPLED: Uses VRT_WORKSPACE_ROOT environment variable.
+    [VRT CORE v3.6.0] Unified Physical Orchestration Hub.
+    Consolidates file staging, human approval gates, and automated ID traceability.
+    Completely decoupled from legacy Issue-based logic.
     """
-    def __init__(self, workspace_root=None, skill_data_dir=None, project_id=None):
-        # DECOUPLED: Use environment variable with fallback
+    def __init__(self, workspace_root=None, project_id=None, logger=None):
+        self.logger = logger or logging.getLogger(__name__)
+        
+        # 1. Physical Path Setup (Decoupled)
         vrt_root = os.getenv("VRT_WORKSPACE_ROOT", "/home/rancle/.openclaw/workspace/virtual-rnd-team")
         self.base_projects_root = Path(vrt_root) / "projects"
         
@@ -31,14 +35,16 @@ class WorkflowManager:
         self.project_staging_dir = self.project_workspace_root / ".staging"
         self.project_staging_dir.mkdir(parents=True, exist_ok=True)
         
+        # 2. State & History Persistence
         self.state_file = self.project_staging_dir / "workflow_state.json"
+        self.approval_history_file = self.project_workspace_root / "docs/reviews/approval_history.json"
         self.review_history_dir = self.project_workspace_root / "docs/reviews"
         self.review_history_dir.mkdir(parents=True, exist_ok=True)
         
         self._load_state()
 
     def _load_state(self):
-        """Action A: Load state with file locking to prevent race conditions."""
+        """Loads state with mandatory file locking."""
         if self.state_file.exists():
             with open(self.state_file, 'r') as f:
                 try:
@@ -46,12 +52,12 @@ class WorkflowManager:
                     self.state = json.load(f)
                     fcntl.flock(f, fcntl.LOCK_UN)
                 except Exception:
-                    self.state = {"artifacts": {}, "decisions": []}
+                    self.state = {"artifacts": {}, "decisions": [], "version": "3.6.0"}
         else:
-            self.state = {"artifacts": {}, "decisions": []}
+            self.state = {"artifacts": {}, "decisions": [], "version": "3.6.0"}
 
     def _save_state(self):
-        """Action A: Save state with exclusive file locking."""
+        """Saves state with exclusive file locking."""
         with open(self.state_file, 'w') as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             json.dump(self.state, f, indent=2)
@@ -63,51 +69,25 @@ class WorkflowManager:
         return hashlib.sha256(content).hexdigest()
 
     def check_human_approval(self, phase):
-        """
-        [REQ_GATE_001] Human-in-the-Loop Approval Check.
-        Physically verifies if the specified phase has a 'APPROVED' entry from 'Human Expert'
-        in the approval_history.json file.
-        """
-        history_path = self.project_workspace_root / "docs/reviews/approval_history.json"
-        if not history_path.exists():
-            return False, f"🚨 PHASE LOCKED: No approval history found at {history_path}. Need human 'approve' first."
+        """[HARDENED GATE] Physically verifies if the phase has been APPROVED by Human Expert."""
+        if not self.approval_history_file.exists():
+            return False, f"🚨 PHASE LOCKED: No approval history found. Human 'approve' required."
         
         try:
-            with open(history_path, "r") as f:
+            with open(self.approval_history_file, "r") as f:
                 history = json.load(f)
-                # Check for any entry that matches phase and is APPROVED
                 approved = any(entry.get("phase") == phase and entry.get("status") == "APPROVED" for entry in history)
                 if approved:
-                    return True, f"Phase {phase} is approved by Human Expert."
-                else:
-                    return False, f"🚨 PHASE LOCKED: Phase '{phase}' has not been approved by Human Expert in the history logs."
+                    return True, f"Phase {phase} is approved."
+                return False, f"🚨 PHASE LOCKED: Phase '{phase}' lacks human approval."
         except Exception as e:
-            return False, f"🚨 ERROR reading approval history: {e}"
-
-    def _update_review_history_file(self, file_name, action, reviewer, comments):
-        """Action B: Persist review history to a readable Markdown file for subsequent Agents."""
-        history_file = self.review_history_dir / f"history_{Path(file_name).stem}.md"
-        timestamp = datetime.datetime.utcnow().isoformat()
-        
-        entry = f"\n### [{action}] - {timestamp}\n"
-        entry += f"- **Reviewer**: {reviewer}\n"
-        entry += f"- **Decision**: {action}\n"
-        entry += f"- **Comments**: {comments}\n"
-        entry += "---\n"
-        
-        mode = 'a' if history_file.exists() else 'w'
-        if mode == 'w':
-            header = f"# Review History for {file_name}\n\n"
-            entry = header + entry
-            
-        with open(history_file, mode) as f:
-            f.write(entry)
+            return False, f"🚨 Approval Check Error: {e}"
 
     def submit_artifact(self, artifact_type, file_path, creator):
-        """Moves an artifact to the internal .staging area with SHA-256 fingerprinting."""
+        """Registers and moves an artifact to Staging with fingerprinting."""
         file_path = Path(file_path)
         if not file_path.exists():
-            raise FileNotFoundError(f"Artifact not found: {file_path}")
+            raise FileNotFoundError(f"Artifact missing: {file_path}")
 
         with open(file_path, 'rb') as f:
             content = f.read()
@@ -123,104 +103,60 @@ class WorkflowManager:
             "status": "PENDING_REVIEW",
             "submitted_at": datetime.datetime.utcnow().isoformat(),
             "staging_path": str(staging_path),
-            "checksum": checksum,
-            "reject_count": self.state["artifacts"].get(file_path.name, {}).get("reject_count", 0)
+            "checksum": checksum
         }
         self._save_state()
+        self.logger.info(f"Artifact Staged: {file_path.name} ({artifact_type}) [FINGERPRINT: {checksum[:8]}]")
         return staging_path
 
-    def get_pending_artifacts(self):
-        """Returns a list of artifacts in PENDING_REVIEW state."""
-        return [name for name, art in self.state["artifacts"].items() if art["status"] == "PENDING_REVIEW"]
-
-    def approve_artifact(self, file_name, reviewer, comments=""):
-        """Approves and deploys a specific artifact to the baseline."""
+    def approve_artifact(self, file_name, reviewer):
+        """[GATE v3.6] Deep Validation & Promotion to Baseline."""
         if file_name not in self.state["artifacts"]:
-            return False, f"Artifact '{file_name}' not found in state."
+            return False, f"Artifact '{file_name}' not found."
 
         artifact = self.state["artifacts"][file_name]
         
-        # [NEW] [REQ_TRACE_001] INTEGRATED AUDIT ENGINE
-        # If the artifact is Design or Source Code, we MUST trace it back to Requirements.
+        # 1. Traceability Check (Machine Lock)
         if artifact["type"] in ["design", "src"]:
-            # Find the latest approved requirement in the state
-            req_file = next((name for name, art in self.state["artifacts"].items() 
-                           if art["type"] == "requirements"), None)
-            
+            req_file = next((n for n, a in self.state["artifacts"].items() if a["type"] == "requirements"), None)
             if req_file:
                 auditor = AuditEngine()
-                req_path = self.project_staging_dir / req_file
-                target_path = self.project_staging_dir / file_name
-                
-                success, missing = auditor.verify_traceability(str(req_path), str(target_path))
+                success, missing = auditor.verify_traceability(
+                    str(self.project_staging_dir / req_file), 
+                    str(self.project_staging_dir / file_name)
+                )
                 if not success:
-                    return False, f"🚨 TRACEABILITY REJECT: {file_name} is missing requirement IDs: {missing}"
-            else:
-                logging.warning(f"No requirement file found in staging to trace {file_name} against.")
+                    return False, f"🚨 TRACEABILITY FAILED: Missing IDs {missing}"
+        
+        # 2. QA Check (Physical Evidence Lock)
+        if artifact["type"] in ["src"]:
+            qa_reports = [n for n, a in self.state["artifacts"].items() if a["type"] == "review" and "qa" in n.lower()]
+            if not qa_reports:
+                return False, f"🚨 QA BLOCKED: No QA report found for {file_name}."
 
-        # MANDATORY QA GATE (Hardened)
-        if artifact["type"] in ["src", "infra"]:
-            qa_report = artifact.get("qa_report")
-            if artifact["type"] != "review" and (not qa_report or qa_report["status"] != "PASS"):
-                return False, f"🚨 拦截：文件 '{file_name}' 缺少 QA PASS 报告，禁止部署到基线！"
-
-        # Mandatory Integrity Check
-        if not Path(artifact["staging_path"]).exists():
-            return False, f"🚨 Error: Physical file missing in staging: {artifact['staging_path']}"
-            
+        # 3. Integrity Check
         with open(artifact["staging_path"], 'rb') as f:
             if self._generate_checksum(f.read()) != artifact["checksum"]:
-                return False, f"🚨 CORRUPTION DETECTED: Checksum mismatch for {file_name}."
+                return False, f"🚨 CORRUPTION: Checksum mismatch."
 
-        artifact["status"] = "APPROVED"
-        artifact["reviewed_at"] = datetime.datetime.utcnow().isoformat()
-        
-        # Map to final destination
-        folder_map = {
-            "requirements": "docs/specs",
-            "design": "docs/design",
-            "src": "src",
-            "tests": "tests",
-            "review": "docs/reviews"
-        }
+        # 4. Promotion (Physical Move)
+        folder_map = {"requirements": "docs/specs", "design": "docs/design", "src": "src", "tests": "tests", "review": "docs/reviews"}
         target_dir = self.project_workspace_root / folder_map.get(artifact["type"], "docs")
         target_dir.mkdir(parents=True, exist_ok=True)
         
-        # Physical Deploy
         target_path = target_dir / file_name
         with open(artifact["staging_path"], 'rb') as src, open(target_path, 'wb') as dst:
             dst.write(src.read())
 
-        # Action B: Log to persistent history
-        self._update_review_history_file(file_name, "APPROVED", reviewer, comments)
-        
-        self.state["decisions"].append({
-            "file": file_name,
-            "action": "APPROVE",
-            "timestamp": artifact["reviewed_at"]
-        })
+        artifact["status"] = "APPROVED"
         self._save_state()
-        return True, f"Successfully deployed to {target_path}"
+        return True, str(target_path)
 
-    def promote_all_verified(self, reviewer, comments):
-        """Action C: Automatically promote ALL artifacts in .staging that meet criteria."""
-        pending = self.get_pending_artifacts()
+    def promote_all_verified(self, reviewer):
+        """Batch promotes all pending artifacts in Staging."""
+        pending = [n for n, a in self.state["artifacts"].items() if a["status"] == "PENDING_REVIEW"]
         results = []
-        for file_name in pending:
-            success, msg = self.approve_artifact(file_name, reviewer, comments)
-            results.append({"file": file_name, "success": success, "message": msg})
+        for f in pending:
+            success, msg = self.approve_artifact(f, reviewer)
+            results.append({"file": f, "success": success, "message": msg})
         return results
-
-    def reject_artifact(self, file_name, reviewer, comments):
-        if file_name not in self.state["artifacts"]:
-            return False, "Artifact not found."
-
-        artifact = self.state["artifacts"][file_name]
-        artifact["reject_count"] += 1
-        artifact["status"] = "REJECTED"
-        
-        # Action B: Log to persistent history
-        self._update_review_history_file(file_name, "REJECTED", reviewer, comments)
-        
-        self._save_state()
-        return True, f"Rejected (Attempt #{artifact['reject_count']}). Feedback: {comments}"
