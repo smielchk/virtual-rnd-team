@@ -7,6 +7,7 @@ import hashlib
 import fcntl
 from pathlib import Path
 from dotenv import load_dotenv
+from src.core.audit import AuditEngine
 
 # Path to the .env file in the skill directory
 ENV_PATH = Path(__file__).parent.parent.parent / ".env"
@@ -139,6 +140,24 @@ class WorkflowManager:
 
         artifact = self.state["artifacts"][file_name]
         
+        # [NEW] [REQ_TRACE_001] INTEGRATED AUDIT ENGINE
+        # If the artifact is Design or Source Code, we MUST trace it back to Requirements.
+        if artifact["type"] in ["design", "src"]:
+            # Find the latest approved requirement in the state
+            req_file = next((name for name, art in self.state["artifacts"].items() 
+                           if art["type"] == "requirements"), None)
+            
+            if req_file:
+                auditor = AuditEngine()
+                req_path = self.project_staging_dir / req_file
+                target_path = self.project_staging_dir / file_name
+                
+                success, missing = auditor.verify_traceability(str(req_path), str(target_path))
+                if not success:
+                    return False, f"🚨 TRACEABILITY REJECT: {file_name} is missing requirement IDs: {missing}"
+            else:
+                logging.warning(f"No requirement file found in staging to trace {file_name} against.")
+
         # MANDATORY QA GATE (Hardened)
         if artifact["type"] in ["src", "infra"]:
             qa_report = artifact.get("qa_report")
