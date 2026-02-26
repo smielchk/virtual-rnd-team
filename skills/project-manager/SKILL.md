@@ -66,6 +66,9 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
      - [ ] 测试脚本 (tests/)
      - [ ] QA PASS 报告 (docs/reviews/)
    - 缺少任何一项，严禁执行最终部署
+6. **用户效果验收 (Demo & Approval)**:
+    - 在执行最终的 `promote_all_verified` 之前，必须先让 DevOps/Coder 在后台运行代码，并将效果（如预览截图或服务URL）展示给人类用户。
+    - **只有人类用户确认“功能和页面效果符合预期”后，才能执行原子部署入库。**
 
 ### 2.2 沟通与反馈协议 (Communication & Feedback Protocol) - 强制执行
 为了消除“反馈真空期”并确保人类专家对研发状态的实时掌控，PM **必须** 遵守以下协议：
@@ -103,7 +106,17 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 2.  **上下文指令**: 在针对 BA、SA 或 Dev 的每个任务中，PM **必须**在 `[CONTEXT FILES]` 部分包含 `baseline_architecture.md` 的路径和现有的 `src/` 目录。
 3.  **差异化晋升**: `promote_all_verified` 动作会自动处理文件覆盖。确保 Dev Agent 在 `.staging/` 中提供完整的更新文件以替换基线版本。
 
-### 2.7 质量门禁循环 (Strict)
+### 2.7 代码仓库隔离规则 (Repository Isolation Policy)
+1. **全新项目立项 (New Projects)**:
+   - **绝对禁止**将新项目代码直接 commit/push 到 `virtual-rnd-team` 等基础框架仓库内。
+   - PM 必须在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/` 目录下执行 `git init`。
+   - 必须通过 GitHub API 或 `gh repo create` 在用户的远程账户中创建一个**全新的、同名的独立代码仓库**（例如 `github.com/username/${PROJECT_NAME}`）。
+   - 将本地代码关联到该新远程仓库并推送。
+2. **存量项目迭代 (Existing Projects)**:
+   - PM 必须使用 `git clone` 将现有的远程仓库克隆或拉取到 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/` 目录。
+   - 所有的新功能代码、测试和文档更新，在通过网关校验后，必须 `commit` 并 `push` 到该项目对应的原始远程仓库中。
+
+### 2.8 质量门禁循环 (Strict)
 1.  **开发者**实现功能并通知 PM
 2.  **PM** 派生**架构师**进行代码评审 (CR)
 3.  **如果 CR == 通过**:
