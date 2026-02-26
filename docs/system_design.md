@@ -62,26 +62,28 @@ graph TD
 
 ## 3. 目录与文件设计
 
-系统采用层级化的物理结构，以 `virtual-rnd-team/` 作为逻辑起点进行管理。
+系统以 `virtual-rnd-team/` 作为物理与逻辑管理的起点。
 
-### 3.1 核心项目结构
+### 3.1 顶层目录大图
+| 目录/文件 | 展开一级说明 | 职责描述 |
+| :--- | :--- | :--- |
+| `virtual-rnd-team/projects/` | `[project-id]/` | **核心生产区**。存放各个研发项目的物理隔离资产（详见 3.2 节）。 |
+| `virtual-rnd-team/skills/` | `analyst-agent/`, `architect-agent/`, `project-manager/`, `devops-agent/` | **智能体中枢**。存放各 Agent 的逻辑定义、执行脚本及私有配置文件。 |
+| `virtual-rnd-team/docs/` | `system_design.md`, `user_manual.md` | **系统文档区**。存放虚拟团队的架构宪法、操作手册及技术标准。 |
+| `virtual-rnd-team/archive/` | `[closed-project].zip` | **历史归档区**。存放已结项或清理后的项目快照数据。 |
+| `virtual-rnd-team/README.md` | - | **项目总纲**。包含团队愿景、核心协议及快速上手实战指令。 |
+| `virtual-rnd-team/DEPLOY.md` | - | **部署指南**。定义环境依赖、密钥管理及环境变量配置规范。 |
+
+### 3.2 项目内部精细结构 (Anatomy)
 | 目录/文件 | 相对物理路径 (基于项目根目录) | 详细职责描述 |
 | :--- | :--- | :--- |
-| **项目根目录** | `virtual-rnd-team/projects/${PROJECT_NAME}/` | 所有研发资产的物理隔离存放点。 |
-| **需求规格** | `.../docs/specs/` | 存储经评审通过的正式 PRD (`*_spec.md`)，是研发的唯一需求来源。 |
-| **方案设计** | `.../docs/design/` | 存储架构设计、API 规格以及基线架构图 (`baseline_architecture.md`)。 |
-| **评审历史** | `.../docs/reviews/` | 质量审计点。存储 `history_*.md` 及正式的 CR/QA 报告，记录技术决策流。 |
-| **生产源码** | `.../src/` | 存储正式业务代码。严禁任何未经原子化部署的文件进入。 |
-| **测试套件** | `.../tests/` | 包含自动化测试脚本。增量开发时强制包含回归测试用例。 |
-| **暂存区** | `.../.staging/` | **隐藏隔离区**。存放待审资产、指纹文件及状态机 `workflow_state.json`。 |
-| **自述文档** | `.../README.md` | 项目总纲。描述本项目遵守的规范及运行指引。 |
-
-### 3.2 框架管理结构 (Framework)
-| 目录/文件 | 物理路径 | 职责 |
-| :--- | :--- | :--- |
-| **管理技能** | `virtual-rnd-team/skills/` | 存储 BA、SA、PM、DevOps 代理的逻辑定义与驱动脚本。 |
-| **核心宪法** | `virtual-rnd-team/docs/` | 存储系统级设计方案 (`system_design.md`) 和用户操作手册。 |
-| **部署指南** | `virtual-rnd-team/DEPLOY.md` | 环境部署与密钥管理规范。 |
+| **需求规格** | `.../docs/specs/` | 存储经评审通过的正式 PRD (`*_spec.md`)。 |
+| **方案设计** | `.../docs/design/` | 存储正式的架构设计、API 规格以及基线架构图。 |
+| **评审历史** | `.../docs/reviews/` | 质量审计点。存储 `history_*.md` 及正式的 CR/QA 报告。 |
+| **生产源码** | `.../src/` | 存储正式业务逻辑代码，仅存放经原子化部署后的受控资产。 |
+| **测试套件** | `.../tests/` | 存储自动化测试脚本及回归用例。 |
+| **暂存区** | `.../.staging/` | **隔离核心**。隐藏目录，存放待审资产、指纹文件及状态机文件。 |
+| **自述文档** | `.../README.md` | 项目级 README，描述本项目模块功能及运行/测试指引。 |
 
 ---
 
@@ -92,5 +94,5 @@ graph TD
 - **知识留存**：评审历史随档化，解决 Agent 长期记忆断档问题。
 
 ---
-**版本**: 3.7.2 (增量开发与全量部署增强版)
+**版本**: 3.7.2 (路径对齐增强版)
 **签发人**: 老K经理 (Manager Old K)
