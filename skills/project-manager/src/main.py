@@ -163,13 +163,35 @@ def main():
         logger.info(f"Generating requirements for: {args.req}")
         tasks = engine.analyze_requirement(args.req)
         
-        # Save to markdown
+        if not tasks:
+            logger.error("❌ Failed to generate tasks. Please check your LLM config or raw requirement text.")
+            sys.exit(1)
+
+        # Save to markdown with full requirement detail (RTM-Ready)
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
         with open(args.out, "w") as f:
-            f.write(f"# Requirements: {args.req}\n\n")
+            f.write(f"# Requirements: {args.req}\n")
+            f.write(f"Status: PENDING_APPROVAL\n")
+            f.write(f"Generated at: {datetime.datetime.utcnow().isoformat()}\n\n")
+            
             for i, task in enumerate(tasks):
-                f.write(f"## [REQ_{i+1:03}] {task['title']}\n")
-                f.write(f"Labels: {', '.join(task.get('labels', []))}\n\n")
-        logger.info(f"Scaffold complete. Requirements saved to {args.out}")
+                req_id = f"REQ_{i+1:03}"
+                f.write(f"## [{req_id}] {task.get('title', 'Untitled Task')}\n")
+                
+                # Render Body / Details
+                body = task.get('body', 'No details provided.')
+                f.write(f"{body}\n\n")
+                
+                # Render Metadata
+                f.write(f"- **Estimation**: {task.get('estimation', 'N/A')} SP\n")
+                f.write(f"- **Labels**: {', '.join(task.get('labels', []))}\n")
+                f.write("\n---\n")
+            
+            f.write(f"\n\n> ### 🛡️ PM 门禁提示\n")
+            f.write(f"> 本需求文档已完成锚点化。请专家审阅后执行：\n")
+            f.write(f"> `openclaw pm approve --repo {project_id} --phase requirement` 以解锁架构设计阶段。\n")
+            
+        logger.info(f"✅ Scaffold complete. Anchored requirements saved to {args.out}")
 
 if __name__ == "__main__":
     main()
