@@ -40,6 +40,12 @@ description: "End-to-end project management: environment setup, AI-powered smart
 - **Atomic Changes**: Prefer minimal changes that achieve the goal without destabilizing legacy logic.
 - **Staging Requirement**: Modified files MUST be saved to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` as complete, ready-to-run files. Do not submit partial diffs.
 
+## 7. Demo & User Acceptance Preview (效果展示与验收)
+- **Local Service Start**: After code passes automated tests in `.staging/`, spin up the local service (e.g., `npm run dev`, `python -m http.server`, or `docker-compose up -d`) in the background.
+- **Effect Display**: Provide the user with the local access URL (e.g., `http://localhost:3000`) and visually verify the functionality.
+- **Automated Evidence**: If applicable, use OpenClaw's `browser` or `canvas` tools to capture UI screenshots or render the output directly in the chat.
+- **User Confirmation Gate**: Explicitly ask the user "Is the visual effect and functionality as expected?" (功能和页面效果是否符合预期？). Only after the user's explicit approval should the PM be signaled to execute `promote_all_verified`.
+
 ## Bundled Resources
 - **Scripts**:
   - `scripts/safety_scrub.py`: Scans for leaked secrets.
