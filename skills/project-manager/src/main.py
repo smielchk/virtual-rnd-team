@@ -25,6 +25,7 @@ from src.core.sync import SyncManager
 from src.reports.report import ReportGenerator
 from src.core.intelligence import IntelligenceEngine
 from src.core.healer import SelfHealer
+from src.core.audit import AuditEngine
 
 # Setup Logger
 logging.basicConfig(
@@ -81,6 +82,12 @@ def main():
     status_parser = subparsers.add_parser("status", help="Generate project status report")
     status_parser.add_argument("--repo", required=True, help="Repository name")
     status_parser.add_argument("--out", required=False, default="REPORT.md", help="Output report file")
+
+    # Command: Audit (Manual ID Scan)
+    audit_parser = subparsers.add_parser("audit", help="Physically verify ID traceability")
+    audit_parser.add_argument("--repo", required=True)
+    audit_parser.add_argument("--source", required=True, help="Source file (e.g. PRD)")
+    audit_parser.add_argument("--target", required=True, help="Target file (e.g. Design/Code)")
 
     # Command: Approve (Human-in-the-Loop Lock)
     approve_parser = subparsers.add_parser("approve", help="Human expert approves the current phase")
@@ -142,6 +149,12 @@ def main():
             json.dump(history, f, indent=2)
         
         logger.info(f"✅ PHASE APPROVED: {args.phase}. Process UNLOCKED for next stage.")
+
+    elif args.command == "audit":
+        auditor = AuditEngine(logger=logger)
+        success, missing = auditor.verify_traceability(args.source, args.target)
+        if not success:
+            sys.exit(1)
 
     elif args.command == "launch":
         repo_name = args.repo.split('/')[-1]
