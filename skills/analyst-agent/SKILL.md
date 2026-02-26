@@ -28,9 +28,10 @@ description: "Business Analyst (BA) Agent. Specializes in requirement elicitatio
 
 ### Task: "Refine Requirement"
 1.  **Read**: Understand the raw task from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/requirements.md` or PM's instruction.
-2.  **Research**: (Optional) Search for best practices if the domain is unfamiliar.
-3.  **Draft**: Create the PRD file in the project's absolute specs directory.
-4.  **Verify**: Self-check against the "INVEST" principle (Independent, Negotiable, Valuable, Estimable, Small, Testable).
+2.  **Context**: If this is an existing project, read `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/baseline_architecture.md` to ensure compatibility with legacy features.
+3.  **Research**: (Optional) Search for best practices if the domain is unfamiliar.
+4.  **Draft**: Create the PRD file in the project's absolute specs directory.
+5.  **Verify**: Self-check against the "INVEST" principle (Independent, Negotiable, Valuable, Estimable, Small, Testable).
 
 ## 4. Tools
 - `web_search`: For domain knowledge.

@@ -70,10 +70,21 @@ To prevent "Blind Design" due to workspace isolation:
 ### 2.3 The Integration & Regression Guard (Strict)
 To ensure module coherence:
 1.  **Regression Mandatory**: The QA sub-agent **MUST** run `pytest tests/` (full suite) for every code change. A single failure in *any* module blocks deployment.
-2.  **Integration Proof**: For new modules, the QA sub-agent **MUST** create a `tests/integration/` script that invokes dependency modules (e.g., Auth) to verify end-to-end flows.
-3.  **Approve/Reject**:
+2.  **Incremental Regression**: For existing projects, QA **MUST** verify that new changes do not break legacy features by executing the full suite of existing tests.
+3.  **Integration Proof**: For new modules, the QA sub-agent **MUST** create a `tests/integration/` script that invokes dependency modules (e.g., Auth) to verify end-to-end flows.
+4.  **Approve/Reject**:
     - **If APPROVED**: The file is moved to the public `docs/` or `src/` directory.
     - **If REJECTED**: The workflow automatically generates a **Rework Instruction**. The PM Agent **MUST** use this instruction to re-spawn the sub-agent with the specific feedback.
+
+### 2.4 Incremental Development Workflow (Existing Projects)
+When taking over a repository with existing code, follow these steps:
+1.  **Baseline Onboarding**: 
+    - Spawn **Architect Agent** with the task "Scan System Baseline". 
+    - Output MUST be `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/baseline_architecture.md`.
+2.  **Contextual Instruction**: 
+    - In every task for Analyst, Architect, or Dev, the PM **MUST** include the path to `baseline_architecture.md` and the existing `src/` directory in the `[CONTEXT FILES]` section.
+3.  **Differential Promotion**: 
+    - The `promote_all_verified` action handles file overwrites automatically. Ensure the Dev Agent provides the **complete updated file** in `.staging/` to replace the baseline version.
 
 ### 2.2 The Quality Gate Loop (Strict)
 1.  **Dev** implements feature and notifies PM.

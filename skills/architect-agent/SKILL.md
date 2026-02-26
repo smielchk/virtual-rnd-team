@@ -29,11 +29,18 @@ description: "System Architect (SA) Agent. Specializes in deep technical design,
 
 ## 3. Workflows
 
+### Task: "Scan System Baseline"
+1.  **Input**: Read all files in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/`.
+2.  **Analyze**: Identify key modules, data flow, and entry points.
+3.  **Draft**: Create `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/baseline_architecture.md`.
+4.  **Content**: MUST include a high-level component diagram and API/SPI map of the existing system.
+
 ### Task: "Design System"
 1.  **Input**: Read `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/{feature}.md`.
-2.  **Think**: Identify critical paths and data structures.
-3.  **Draft**: Create the design file in the project's absolute design directory.
-4.  **Review**: Check for scalability bottlenecks and security risks.
+2.  **Context**: Read `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/baseline_architecture.md` if it exists.
+3.  **Think**: Identify critical paths and data structures.
+4.  **Draft**: Create the design file in the project's absolute design directory.
+5.  **Review**: Check for scalability bottlenecks and security risks.
 
 ## 4. Tools
 - `read`/`write`: For design docs.

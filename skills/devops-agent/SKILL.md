@@ -32,7 +32,13 @@ description: "End-to-end project management: environment setup, AI-powered smart
 
 ## 5. Quality & Knowledge
 - **Pre-flight**: Run `uv run pytest` before pushing.
+- **Incremental Regression**: In existing projects, always run existing tests in `tests/` to ensure no regressions before submitting new code to `.staging/`.
 - **Doc Maintenance**: After fixing environment issues or adding deployment methods, update the project's `README.md` to save the knowledge.
+
+## 6. Incremental Development Guidelines
+- **Context First**: Before modifying any code, read the existing implementation in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/`.
+- **Atomic Changes**: Prefer minimal changes that achieve the goal without destabilizing legacy logic.
+- **Staging Requirement**: Modified files MUST be saved to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` as complete, ready-to-run files. Do not submit partial diffs.
 
 ## Bundled Resources
 - **Scripts**:
