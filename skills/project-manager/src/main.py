@@ -137,6 +137,12 @@ def main():
                         connector.create_label(args.repo, label_name, colors.get(key, "CCCCCC"), description=f"{key.title()} Phase Task")
                     else:
                         subprocess.run(["gh", "label", "create", label_name, "--repo", args.repo, "--color", colors.get(key, "CCCCCC")], check=False)
+            
+            # 3. Create .gitignore to filter out local-only metadata (Staging)
+            gitignore_path = os.path.join(project_path, ".gitignore")
+            with open(gitignore_path, "w") as f:
+                f.write(".staging/\n__pycache__/\n*.pyc\n.env\n")
+            logger.info(f".gitignore created at {gitignore_path} to exclude non-baseline assets.")
                 
             logger.info("Project init complete.")
         except Exception as e:
