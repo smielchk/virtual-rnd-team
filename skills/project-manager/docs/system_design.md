@@ -28,6 +28,7 @@ graph TD
         SA --> CR[代码评审协议 (Code Review)]
         QA --> Regression[回归测试协议 (Regression)]
         VRTMgr --> CommProtocol[沟通与反馈协议 (Communication)]
+        VRTMgr --> Audit[双向锚点审计引擎 (Audit Engine)]
     end
     
     subgraph 连接器层 (Connectors)
@@ -51,9 +52,7 @@ skills/project-manager/
 │   ├── core/                # 核心业务逻辑
 │   │   ├── workflow.py      # VRT 多智能体编排工作流
 │   │   ├── collector.py     # 产出物指纹校验与全家桶晋升
-│   │   └── audit.py         # 需求锚点 ID 完整性自动化扫描
-│   ├── connectors/          # 外部接口适配
-│   │   └── gitcode.py       # GitCode API 封装 (v5 兼容)
+│   │   └── audit.py         # 需求锚点 ID 完整性自动化扫描 (v3.4 增强)
 ├── docs/                    # 系统文档
 │   ├── system_design.md     # 系统设计 (本文档)
 │   └── user_manual.md       # 用户手册 (v3.4)
@@ -67,21 +66,23 @@ skills/project-manager/
 ## 2. 核心机制设计 (Core Mechanisms)
 
 ### 2.1 需求锚点化与全链路追溯 (Requirement Anchoring & Traceability)
-这是 V3.4 的核心硬化特性，确保需求在流转中不丢失。
-*   **锚点生成 (REQ_ID)**：BA 在编写 PRD 时，必须为每个逻辑点分配唯一 ID（如 `[REQ_CUST_001]`）。
+这是 V3.4 的核心硬化特性，确保需求在流转中不丢失，实现 **“需求 -> 设计 -> 代码 -> 测试”** 的物理对齐。
+*   **需求锚点 (REQ_ID)**：BA 在编写 PRD 时，必须为每个逻辑点分配唯一 ID（如 `[REQ_CUST_001]`）。
 *   **引证式设计 (Design Citation)**：SA 在 SQL 字段和 API 逻辑中必须显式标注引证的 `REQ_ID`。
-*   **引证式代码 (Code Citation)**：Dev 在实现函数时必须在注释中同步 ID。
-*   **自动化审计 (Audit)**：PM 执行 `audit.py` 脚本，物理扫描 PRD、设计与源码之间的 ID 匹配率。**漏项自动拦截。**
+*   **引证式代码 (Code Citation)**：Dev 在实现函数时必须在注释中同步 ID（如 `# [REQ_CUST_001]`）。
+*   **引证式测试 (Anchored Testing)**：QA 在编写集成测试用例时，需针对关键 REQ_ID 进行断言。
+*   **自动化审计 (Audit Engine)**：PM 执行 `audit.py` 脚本，物理扫描 PRD、设计与源码中的 ID 覆盖率。**漏项自动拦截。**
 
 ### 2.2 沟通与反馈协议 (Communication & Feedback Protocol)
-消除“黑盒”研发，实现过程透明化。
-*   **结论先行**：PM 接收子代理回执后，必须在 10s 内同步核心结论及物理路径。
-*   **过程播报**：长时核查（如 CR）必须每 2-3 分钟同步一次进度百分比。
+消除“黑盒”研发，实现过程透明化，解决“PM 静默核查”导致的反馈断档。
+*   **结论先行 (Conclusion First)**：PM 接收子代理回执后，必须在 10s 内同步核心结论（Pass/Fail）及物理路径。
+*   **核查透明化 (Audit Transparency)**：长时核查（如 CR）必须公开核查逻辑点，并保持状态刷新。
 *   **拒绝暗盒**：拦截原因必须公开，并附带明确的重工 (Rework) 指令。
 
 ### 2.3 强制暂存与全家桶晋升 (Staging & Promotion)
 *   **暂存隔离 (.staging/)**：所有初始产出严禁进入基线，必须首先物理落盘于 `.staging/` 目录。
-*   **原子化晋升 (Promote All)**：只有当 Docs、Design、Src、Tests、Review 报告全部 [PASS] 后，PM 才执行一键晋升，确保基线版本的完整性。
+*   **全家桶核对**：晋升前强制核对“PRD + 设计 + 源码 + 测试 + 评审报告”完整性。
+*   **原子化晋升 (Promote All)**：只有当上述全量资产 [PASS] 后，PM 才执行一键晋升，确保基线版本的原子性。
 
 ---
 
@@ -91,11 +92,12 @@ skills/project-manager/
 
 1.  **Requirement (BA)**: 产出 `v2_prd_anchored.md` -> 存入 `.staging/specs/`。
 2.  **Design (SA)**: 读 PRD -> 产出 `v2_design_patched.md` (带引证) -> 存入 `.staging/design/`。
-3.  **Audit (PM)**: 运行 `audit.py` 检查 ID 覆盖率 -> [PASS]。
-4.  **Dev (Coder)**: 读设计 -> 实现 `src/` (带 ID 注释) -> 存入 `.staging/src/`。
-5.  **Review (SA)**: 执行 CR -> 产出 `cr_report.md` -> 存入 `.staging/reviews/`。
-6.  **Test (QA)**: 编写 `tests/` (引证式) -> 运行 `pytest` -> 产出 `qa_report.md` -> [PASS]。
-7.  **Promotion (PM)**: 执行 `promote_all_verified` -> 物理移动至基线 -> `git push`。
+3.  **Audit (PM)**: 运行 `audit.py` 检查设计对需求的 ID 覆盖率 -> [PASS]。
+4.  **Dev (Coder)**: 读设计 -> 实现 `src/` (带 ID 引证注释) -> 存入 `.staging/src/`。
+5.  **Audit (PM)**: 执行代码级 ID 扫描，拦截需求漏项（如逻辑删除、审计追踪等）。
+6.  **Review (SA)**: 执行 CR -> 产出 `cr_report.md` -> 存入 `.staging/reviews/`。
+7.  **Test (QA)**: 编写 `tests/` (引证式断言) -> 运行 `pytest` -> 产出 `qa_report.md` -> [PASS]。
+8.  **Promotion (PM)**: 执行 `promote_all_verified` -> 物理移动至基线 -> `git push`。
 
 ---
 
@@ -106,11 +108,11 @@ skills/project-manager/
 *   注入 `${VRT_WORKSPACE_ROOT}` 绝对路径。
 *   派生前执行 `ls -l` 物理校验上下文文件是否存在。
 
-### 4.2 GitCode V5 兼容连接器
-针对 GitCode 平台的权限与接口波动，连接器实现了：
-*   **OAuth2 令牌静默注入**。
-*   **Namespace 自动纠偏**。
-*   **本地优先策略**：当远程同步波动时，优先保证本地物理基线的完备性，定时重试同步。
+### 4.2 需求完整性扫描器 (Traceability Scanner)
+基于正则表达式实现的自动化审计引擎：
+*   **Regex**: `\[REQ_[A-Z]+_[0-9]{3}\]`。
+*   **逻辑**: 提取各阶段文件中的 ID 集合，执行差集运算。
+*   **集成**: 挂载于 `promote` 动作的前置钩子中，实现“漏项禁推”。
 
 ---
 
@@ -119,7 +121,7 @@ skills/project-manager/
 | 指令 | 描述 | v3.4 增强点 |
 | :--- | :--- | :--- |
 | `init` | 初始化项目空间 | 自动创建 `.staging/` 及 `.gitignore` 保护。 |
-| `spawn` | 派生子代理任务 | 支持绝对路径注入与上下文锁定。 |
-| `audit` | 需求 ID 完整性扫描 | 物理对比 PRD、设计、代码中的 ID 覆盖率。 |
-| `promote` | 全家桶晋升 | 原子化移动暂存区文件至基线。 |
-| `status` | 团队与项目状态 | 增加“引证进度”与“沟通心跳”展示。 |
+| `spawn` | 派生子代理任务 | 支持绝对路径注入、上下文锁定及模型强制覆盖。 |
+| `audit` | 需求 ID 完整性扫描 | 物理对比 PRD、设计、代码中的 ID 覆盖率，输出差异报告。 |
+| `promote` | 全家桶晋升 | 增加 RTM (需求追踪) 强制校验。 |
+| `status` | 团队与项目状态 | 增加“需求引证进度”与“沟通协议心跳”展示。 |
