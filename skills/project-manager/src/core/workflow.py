@@ -61,6 +61,28 @@ class WorkflowManager:
             content = content.encode('utf-8')
         return hashlib.sha256(content).hexdigest()
 
+    def check_human_approval(self, phase):
+        """
+        [REQ_GATE_001] Human-in-the-Loop Approval Check.
+        Physically verifies if the specified phase has a 'APPROVED' entry from 'Human Expert'
+        in the approval_history.json file.
+        """
+        history_path = self.project_workspace_root / "docs/reviews/approval_history.json"
+        if not history_path.exists():
+            return False, f"🚨 PHASE LOCKED: No approval history found at {history_path}. Need human 'approve' first."
+        
+        try:
+            with open(history_path, "r") as f:
+                history = json.load(f)
+                # Check for any entry that matches phase and is APPROVED
+                approved = any(entry.get("phase") == phase and entry.get("status") == "APPROVED" for entry in history)
+                if approved:
+                    return True, f"Phase {phase} is approved by Human Expert."
+                else:
+                    return False, f"🚨 PHASE LOCKED: Phase '{phase}' has not been approved by Human Expert in the history logs."
+        except Exception as e:
+            return False, f"🚨 ERROR reading approval history: {e}"
+
     def _update_review_history_file(self, file_name, action, reviewer, comments):
         """Action B: Persist review history to a readable Markdown file for subsequent Agents."""
         history_file = self.review_history_dir / f"history_{Path(file_name).stem}.md"

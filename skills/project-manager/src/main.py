@@ -114,9 +114,13 @@ def main():
         pass
 
     elif args.command == "approve":
-        project_id = args.repo.split('/')[-1]
-        project_path = os.path.join(vrt_root, "projects", project_id)
-        history_path = os.path.join(project_path, "docs", "reviews", "approval_history.json")
+        # Use WorkflowManager to handle project path logic
+        repo_name = args.repo.split('/')[-1]
+        from src.core.workflow import WorkflowManager
+        wf = WorkflowManager(project_id=repo_name)
+        
+        project_path = wf.project_workspace_root
+        history_path = project_path / "docs/reviews/approval_history.json"
         
         os.makedirs(os.path.dirname(history_path), exist_ok=True)
         
@@ -137,6 +141,21 @@ def main():
             json.dump(history, f, indent=2)
         
         logger.info(f"✅ PHASE APPROVED: {args.phase}. Process UNLOCKED for next stage.")
+
+    elif args.command == "launch":
+        repo_name = args.repo.split('/')[-1]
+        from src.core.workflow import WorkflowManager
+        wf = WorkflowManager(project_id=repo_name)
+        
+        # [HARDENED GATE] Check if the FROM phase has human approval
+        # If we are launching FROM requirement TO design, the requirement must be approved.
+        is_approved, msg = wf.check_human_approval(args.from_phase)
+        if not is_approved:
+            logger.error(f"❌ Launch Denied: {msg}")
+            sys.exit(1)
+            
+        logger.info(f"🚀 Launching from {args.from_phase} to {args.to_phase}...")
+        # (Rest of launch logic...)
 
     elif args.command == "scaffold":
         pass
