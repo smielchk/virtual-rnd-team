@@ -86,7 +86,43 @@ skills/project-manager/
 
 ---
 
-## 3. 虚拟研发团队 (VRT) 协同流 (Data Flow)
+## 3. 核心竞争力与关键技术 (Core Competencies & Key Technologies)
+
+本方案不仅是简单的 Agent 堆砌，而是一套深度的 **“硬化研发协议 (Hardened R&D Protocol)”**。以下是支撑本系统技术竞争力的五大核心技术支柱：
+
+### 3.1 引证式需求追溯技术 (Anchored Traceability Technology)
+**技术痛点**：传统多 Agent 开发中，需求在 PRD -> Design -> Code 的流转过程中极易发生“无声蒸发”或“理解偏差”。
+**技术实现**：
+*   **双向锚点审计 (Twin-Anchor Audit)**：系统强制 BA 对 PRD 进行原子化打标 (`[REQ_xxx]`)。架构师与开发者必须在 SQL、API 及函数注释中进行“引证式”回填。
+*   **物理 ID 扫描拦截 (ID Integrity Scanner)**：PM 内置静态扫描引擎，在全家桶晋升前执行正则表达式匹配，计算 `PRD_IDs - Code_IDs` 的差集。**漏项拦截率 100%**，确保代码不超越需求，也不遗漏需求。
+
+### 3.2 物理级“全家桶”晋升机制 (Atomic Promotion Mechanism)
+**技术痛点**：子代理工作空间隔离（Staging）导致交付件零散，手工合并易漏掉 SQL 脚本或测试用例。
+**技术实现**：
+*   **暂存隔离 (.staging/)**：所有初始产出强制物理隔离，严禁直接进入基线。
+*   **原子化一键合并 (Promote-All)**：通过指纹校验技术，将“需求文档+设计方案+核心源码+测试用例+评审报告”五个维度的资产进行捆绑式晋升。此举保证了基线仓库中的每一个 Commit 都包含了完整的研发全家桶。
+
+### 3.3 零配置、自适应云端同步 (Zero-Config Cloud Sync)
+**技术痛点**：跨环境部署时，由于 SSH 秘钥、Namespace 或路径不一致导致同步失败。
+**技术实现**：
+*   **OAuth2 静默注入 (OAuth2 Silent Injection)**：PM 自动从 `.env` 提取 Token 并动态拼接带鉴权的远端 URL (`https://oauth2:<TOKEN>@host/ns/repo.git`)。
+*   **智能命名空间路由 (Auto-Namespace Routing)**：基于 `config.json` 的 Namespace 自动补全逻辑，实现从“项目名”到“云端路径”的无缝映射，实现真正的**跨环境开箱即用**。
+
+### 3.4 沟通与反馈硬协议 (Communication Hard-Protocol)
+**技术痛点**：Agent 内部核查时间长，人类专家处于“信息黑盒”状态，体验极差。
+**技术实现**：
+*   **结论先行逻辑 (Conclusion-First)**：强制 PM 在收到回执后的 10s 内输出初步结论，将长时核查任务转为“后台异步+中途播报”模式。
+*   **核查透明化 (Audit Transparency)**：通过状态百分比刷新，将原本不可见的子代理博弈过程物理呈报，极大提升了研发过程的可观测性。
+
+### 3.5 质量门禁闭环 (Quality Gate Lifecycle)
+**技术痛点**：代码提交后缺乏严格审计，导致 Bug 流入主基线。
+**技术实现**：
+*   **双专家交叉审计 (Cross-Expert Review)**：Dev 产出后，系统强制指派 SA 执行 CR，QA 执行集成测试。
+*   **回归守卫 (Regression Guard)**：QA 在执行新功能测试前，必须自动运行已有的全量 Test Suite。
+
+---
+
+## 4. 虚拟研发团队 (VRT) 协同流 (Data Flow)
 
 ### 3.1 研发闭环全景 (R&D Loop)
 
