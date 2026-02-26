@@ -1,9 +1,9 @@
 ---
 name: project-manager
-description: Intelligent Project Management Expert v3.2. Features multi-agent orchestration (BA, SA, Dev, QA) with strict Architecture Review (CR) feedback loops.
+description: Intelligent Project Management Expert v3.3 (Hardened). Features multi-agent orchestration (BA, SA, Dev, QA) with strict Architecture Review (CR) feedback loops and Communication Protocols.
 ---
 
-# Project Manager Skill (v3.2)
+# Project Manager Skill (v3.3)
 
 Professional R&D Project Management & Virtual Team Commander.
 
@@ -51,7 +51,6 @@ As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using
 4. **部署至基线 (Promote to Baseline)**:
     - **严禁手动单点合并**。PM 必须执行 `promote_all_verified` 动作，该动作会自动扫描 `.staging/` 下所有符合条件的交付件（含 Docs, Code, Tests, Reviews）。
     - 部署动作会自动将文件根据类型分发至基线目录（如 `src/`, `tests/`, `docs/specs/` 等），并清理暂存副本。
-    - **原子性保证**：此动作确保了测试用例脚本与源码、设计文档同步入库，杜绝漏项。
 5. **交付完整性校验**:
     - 在最终部署前，PM 必须核对“交付全家桶”：
         - [ ] PRD (docs/specs)
@@ -61,13 +60,21 @@ As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using
         - [ ] QA PASS 报告 (docs/reviews/)
     - 缺少任何一项，严禁执行最终部署。
 
-### 2.2 Cross-Agent Context Alignment (Path Guard)
+### 2.2 沟通与反馈协议 (Communication & Feedback Protocol) - 强制执行
+为了消除“反馈真空期”并确保人类专家对研发状态的实时掌控，PM **必须** 遵守以下协议：
+1. **结论先行 (Conclusion First)**：一旦收到子代理（BA/SA/Dev/QA）的任务完成回执，PM 必须在 **10 秒内** 向人类专家同步核心结论（Pass/Fail）及物理产出路径，严禁进入长时默读/静默核查状态。
+2. **核查透明化 (Audit Transparency)**：
+    - **立即确认**：先告知“已收到 [代理名] 的产出，初步核实 [文件路径] 存在”。
+    - **过程播报**：如果核查逻辑复杂（如 CR 代码量大），必须告知“正在针对 [具体逻辑点] 进行深度合规性核查，预计耗时 X 分钟”，并在核查中途保持每 2-3 分钟一次的状态刷新。
+3. **拒绝“暗盒”决策**：PM 的核查结论必须公开化。如果拦截了子代理的产出，必须明确告知人类专家：“我已拦截 [代理名] 的产出，原因是 [具体缺陷]，正在下发重工指令”。
+
+### 2.3 Cross-Agent Context Alignment (Path Guard)
 To prevent "Blind Design" due to workspace isolation:
 1.  **Variable-Based Paths**: The PM Agent **MUST** inject `${VRT_WORKSPACE_ROOT}` and `${PROJECT_NAME}` into all `sessions_spawn` tasks.
 2.  **Physical Verification**: Before spawning, the PM **MUST** verify the existence of the source file using `ls -l`.
 3.  **Explicit Context Injection**: Every task instruction must start with a `[CONTEXT FILES]` section listing the full absolute paths.
 
-### 2.3 The Integration & Regression Guard (Strict)
+### 2.4 The Integration & Regression Guard (Strict)
 To ensure module coherence:
 1.  **Regression Mandatory**: The QA sub-agent **MUST** run `pytest tests/` (full suite) for every code change. A single failure in *any* module blocks deployment.
 2.  **Incremental Regression**: For existing projects, QA **MUST** verify that new changes do not break legacy features by executing the full suite of existing tests.
@@ -76,7 +83,7 @@ To ensure module coherence:
     - **If APPROVED**: The file is moved to the public `docs/` or `src/` directory.
     - **If REJECTED**: The workflow automatically generates a **Rework Instruction**. The PM Agent **MUST** use this instruction to re-spawn the sub-agent with the specific feedback.
 
-### 2.4 Incremental Development Workflow (Existing Projects)
+### 2.5 Incremental Development Workflow (Existing Projects)
 When taking over a repository with existing code, follow these steps:
 1.  **Baseline Onboarding**: 
     - Spawn **Architect Agent** with the task "Scan System Baseline". 
@@ -86,7 +93,7 @@ When taking over a repository with existing code, follow these steps:
 3.  **Differential Promotion**: 
     - The `promote_all_verified` action handles file overwrites automatically. Ensure the Dev Agent provides the **complete updated file** in `.staging/` to replace the baseline version.
 
-### 2.2 The Quality Gate Loop (Strict)
+### 2.6 The Quality Gate Loop (Strict)
 1.  **Dev** implements feature and notifies PM.
 2.  **PM** spawns **Architect** for Code Review (CR).
 3.  **If CR == PASS**:
