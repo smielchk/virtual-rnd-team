@@ -50,11 +50,21 @@ class WorkflowManager:
                 try:
                     fcntl.flock(f, fcntl.LOCK_SH)
                     self.state = json.load(f)
+                    # [V3.6.1] Self-heal project mode if missing
+                    if "project_mode" not in self.state:
+                        self.state["project_mode"] = "standard"
                     fcntl.flock(f, fcntl.LOCK_UN)
                 except Exception:
-                    self.state = {"artifacts": {}, "decisions": [], "version": "3.6.0"}
+                    self.state = {"artifacts": {}, "decisions": [], "version": "3.6.1", "project_mode": "standard"}
         else:
-            self.state = {"artifacts": {}, "decisions": [], "version": "3.6.0"}
+            self.state = {"artifacts": {}, "decisions": [], "version": "3.6.1", "project_mode": "standard"}
+
+    def set_project_mode(self, mode):
+        """[MODE_SENSITIVE] Sets the project to 'standard' or 'incremental'."""
+        if mode in ["standard", "incremental"]:
+            self.state["project_mode"] = mode
+            self._save_state()
+            self.logger.info(f"Project mode set to: {mode}")
 
     def _save_state(self):
         """Saves state with exclusive file locking."""
@@ -110,20 +120,31 @@ class WorkflowManager:
         return staging_path
 
     def approve_artifact(self, file_name, reviewer):
-        """[GATE v3.6] Deep Validation & Promotion to Baseline."""
+        """[GATE v3.6.1] Deep Validation & Promotion to Baseline."""
         if file_name not in self.state["artifacts"]:
             return False, f"Artifact '{file_name}' not found."
 
         artifact = self.state["artifacts"][file_name]
         
-        # 1. Traceability Check (Machine Lock)
+        # 1. [MODE_SENSITIVE] Traceability Check (Machine Lock)
         if artifact["type"] in ["design", "src"]:
+            # Find the latest requirement
             req_file = next((n for n, a in self.state["artifacts"].items() if a["type"] == "requirements"), None)
+            
             if req_file:
+                # Determine Audit Target (Manifest for Incremental, Source for Standard)
+                audit_target_path = self.project_staging_dir / file_name
+                
+                if self.state.get("project_mode") == "incremental" and artifact["type"] == "src":
+                    manifest_file = next((n for n, a in self.state["artifacts"].items() if a["type"] == "manifest"), None)
+                    if manifest_file:
+                        audit_target_path = self.project_staging_dir / manifest_file
+                        self.logger.info(f"Using Manifest for ID Audit: {manifest_file}")
+                
                 auditor = AuditEngine()
                 success, missing = auditor.verify_traceability(
                     str(self.project_staging_dir / req_file), 
-                    str(self.project_staging_dir / file_name)
+                    str(audit_target_path)
                 )
                 if not success:
                     return False, f"🚨 TRACEABILITY FAILED: Missing IDs {missing}"
@@ -140,7 +161,14 @@ class WorkflowManager:
                 return False, f"🚨 CORRUPTION: Checksum mismatch."
 
         # 4. Promotion (Physical Move)
-        folder_map = {"requirements": "docs/specs", "design": "docs/design", "src": "src", "tests": "tests", "review": "docs/reviews"}
+        folder_map = {
+            "requirements": "docs/specs", 
+            "design": "docs/design", 
+            "src": "src", 
+            "tests": "tests", 
+            "review": "docs/reviews",
+            "manifest": "docs/reviews"
+        }
         target_dir = self.project_workspace_root / folder_map.get(artifact["type"], "docs")
         target_dir.mkdir(parents=True, exist_ok=True)
         

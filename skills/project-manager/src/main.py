@@ -51,6 +51,7 @@ def main():
     init_parser = subparsers.add_parser("init", help="Initialize project workspace")
     init_parser.add_argument("--repo", required=True)
     init_parser.add_argument("--desc", required=False)
+    init_parser.add_argument("--mode", choices=["standard", "incremental"], default="standard", help="Project mode")
 
     # scaffold
     scaffold_parser = subparsers.add_parser("scaffold", help="Generate anchored requirements")
@@ -93,13 +94,16 @@ def main():
     if args.command == "init":
         # Determine Path
         full_repo_path = f"{namespace}/{repo_id}" if namespace and '/' not in args.repo else args.repo
-        logger.info(f"🚀 Initializing VRT Project: {full_repo_path}...")
+        logger.info(f"🚀 Initializing VRT Project: {full_repo_path} (Mode: {args.mode})...")
         
         # 1. Physical Healing
         healer = SelfHealer(wf.project_workspace_root)
         healer.heal()
         
-        # 2. Remote Repo Creation
+        # 2. Set Mode
+        wf.set_project_mode(args.mode)
+        
+        # 3. Remote Repo Creation
         try:
             if provider == "gitcode":
                 connector = GitCodeConnector(logger=logger)
