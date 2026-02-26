@@ -93,6 +93,10 @@ class IntelligenceEngine:
         if env_var_name:
             api_key = os.getenv(env_var_name)
             
+        # [DECOUPLING] Prioritize Environment Variables for Model and Base URL
+        model = os.getenv("LLM_MODEL", conf.get("model", "gpt-3.5-turbo"))
+        api_base = os.getenv("LLM_API_BASE", conf.get("api_base", "https://api.openai.com/v1"))
+
         # 2. Fallback to direct api_key in config
         if not api_key:
             api_key = conf.get("api_key")
@@ -137,12 +141,12 @@ class IntelligenceEngine:
         """
         
         payload = {
-            "model": conf.get("model", "gpt-3.5-turbo"),
+            "model": model,
             "messages": [{"role": "user", "content": prompt}],
             "temperature": conf.get("temperature", 0.7)
         }
         
-        url = f"{conf.get('api_base', 'https://api.openai.com/v1')}/chat/completions"
+        url = f"{api_base.rstrip('/')}/chat/completions"
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}"

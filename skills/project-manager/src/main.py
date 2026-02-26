@@ -98,8 +98,9 @@ def main():
     config = load_config(config_path)
 
     sc_config = config.get("source_control", {})
-    provider = sc_config.get("provider", "github")
-    default_namespace = sc_config.get("namespace")
+    # [DECOUPLING] Prioritize Environment Variables over config.json
+    provider = os.getenv("VRT_SC_PROVIDER", sc_config.get("provider", "github"))
+    default_namespace = os.getenv("VRT_SC_NAMESPACE", sc_config.get("namespace"))
     
     if provider == "gitcode":
         connector = GitCodeConnector(logger=logger)
