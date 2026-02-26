@@ -1,64 +1,71 @@
 ---
 name: project-manager
-description: Intelligent Project Management Expert v3.3 (Hardened). Features multi-agent orchestration (BA, SA, Dev, QA) with strict Architecture Review (CR) feedback loops and Communication Protocols.
+description: "智能项目管理专家 v3.4 (Hardened)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR) 反馈循环与沟通协议。"
 ---
 
-# Project Manager Skill (v3.3)
+# 项目经理 Skill (v3.4)
 
-Professional R&D Project Management & Virtual Team Commander.
+专业研发项目管理与虚拟团队指挥官。
 
-## 1. Virtual R&D Team Orchestration (Command Center)
+## 1. 虚拟研发团队编排（指挥中心）
 
-As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using `sessions_spawn`. 
+PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队**。
 
-### 1.1 🕵️ Analyst Agent (BA)
-- **Role**: Requirement Refinement & Documentation.
-- **Trigger**: Receiving raw/vague requirements.
-- **Output**: PRD at `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md`.
+### 1.1 🕵️ 分析师 Agent (BA)
+- **职责**: 需求细化与文档编写
+- **触发**: 收到原始/模糊需求时
+- **产出**: PRD `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md`
 
-### 1.2 🏛️ Architect Agent (SA)
-- **Role**: System Design & **Code Review (CR)**.
-- **Trigger 1 (Design)**: After PRD is approved.
-- **Output (Design)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/[FEATURE]_design.md`.
-- **Action (Review)**: Compare code in `src/` against design. 
-- **Output (Review)**: Review Report at `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/cr_[FEATURE].md`.
+### 1.2 🏛️ 架构师 Agent (SA)
+- **职责**: 系统设计与**代码评审 (CR)**
+- **触发1 (设计)**: PRD 审批通过后
+- **产出 (设计)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/[FEATURE]_design.md`
+- **行为 (评审)**: 对比 `src/` 中的代码与设计
+- **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/cr_[FEATURE].md`
 
-### 1.3 👨‍💻 Dev Agent (Coder)
-- **Role**: Implementation & Rework.
-- **Trigger**: After Design is approved.
-- **Input**: Must read design from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/`.
-- **Output (Source)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/`.
+### 1.3 👨‍💻 开发者 Agent (Coder)
+- **职责**: 功能实现与返工
+- **触发**: 设计审批通过后
+- **输入**: 必须阅读 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/` 下的设计
+- **产出 (源码)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/`
 
-### 1.4 🧪 QA Agent (Tester)
-- **Role**: Integration Testing.
-- **Trigger**: After Architect Review status is **PASS**.
-- **Output (Tests)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/tests/`.
-- **Output (Reports)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/qa_[FEATURE].md`.
+### 1.4 🧪 测试工程师 Agent (QA/Tester)
+- **职责**: 集成测试
+- **触发**: 架构师评审状态为 **PASS** 后
+- **产出 (测试)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/tests/`
+- **产出 (报告)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/qa_[FEATURE].md`
 
------
+---
 
-## 2. Standard Operating Procedure (SOP) & Quality Gates
+## 2. 标准操作流程 (SOP) 与质量门禁
 
 ### 2.1 质量门禁生命周期 (E2E 流程) - 强制暂存机制
+
 1. **子代理产出暂存 (Strict Staging)**:
-    - 任何子代理（BA/SA/Dev/QA）产出的**初次物理文件**，严禁直接写入基线目录（docs/specs, docs/design, src/, tests/）。
-    - 必须物理写入到：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`。
+   - 任何子代理（BA/SA/Dev/QA）产出的**初次物理文件**，严禁直接写入基线目录（docs/specs, docs/design, src/, tests/）
+   - 必须物理写入到：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`
+
 2. **PM 审核确认 (PM Verification)**:
-    - PM 收到子代理汇报后，必须在 `.staging/` 目录下执行哈希校验与物理文件存在性核实。
+   - PM 收到子代理汇报后，必须在 `.staging/` 目录下执行哈希校验与物理文件存在性核实
+
 3. **正式评审环节 (Peer Review)**:
-    - 如果是代码产出，PM 必须派生架构师任务，指示其阅读 `.staging/` 下的源码进行 CR。
-    - 评审报告也必须先产出在 `.staging/` 下。
+   - 如果是代码产出，PM 必须派生架构师任务，指示其阅读 `.staging/` 下的源码进行 CR
+   - 评审报告也必须先产出在 `.staging/` 下
+
 4. **部署至基线 (Promote to Baseline)**:
-    - **严禁手动单点合并**。PM 必须执行 `promote_all_verified` 动作，该动作会自动扫描 `.staging/` 下所有符合条件的交付件（含 Docs, Code, Tests, Reviews）。
-    - 部署动作会自动将文件根据类型分发至基线目录（如 `src/`, `tests/`, `docs/specs/` 等），并清理暂存副本。
+   - **严禁手动单点合并**。PM 必须执行 `promote_all_verified` 动作
+   - 该动作会自动扫描 `.staging/` 下所有符合条件的交付件（含 Docs, Code, Tests, Reviews）
+   - 部署动作会自动将文件根据类型分发至基线目录（如 `src/`, `tests/`, `docs/specs/` 等），并清理暂存副本
+   - **原子性保证**：此动作确保了测试用例脚本与源码、设计文档同步入库，杜绝漏项
+
 5. **交付完整性校验**:
-    - 在最终部署前，PM 必须核对“交付全家桶”：
-        - [ ] PRD (docs/specs)
-        - [ ] 设计方案 (docs/design)
-        - [ ] 核心源码 (src/)
-        - [ ] 测试脚本 (tests/)
-        - [ ] QA PASS 报告 (docs/reviews/)
-    - 缺少任何一项，严禁执行最终部署。
+   - 在最终部署前，PM 必须核对"交付全家桶"：
+     - [ ] PRD (docs/specs)
+     - [ ] 设计方案 (docs/design)
+     - [ ] 核心源码 (src/)
+     - [ ] 测试脚本 (tests/)
+     - [ ] QA PASS 报告 (docs/reviews/)
+   - 缺少任何一项，严禁执行最终部署
 
 ### 2.2 沟通与反馈协议 (Communication & Feedback Protocol) - 强制执行
 为了消除“反馈真空期”并确保人类专家对研发状态的实时掌控，PM **必须** 遵守以下协议：
@@ -68,53 +75,56 @@ As the PM, you do not work alone. You orchestrate the **Virtual R&D Team** using
     - **过程播报**：如果核查逻辑复杂（如 CR 代码量大），必须告知“正在针对 [具体逻辑点] 进行深度合规性核查，预计耗时 X 分钟”，并在核查中途保持每 2-3 分钟一次的状态刷新。
 3. **拒绝“暗盒”决策**：PM 的核查结论必须公开化。如果拦截了子代理的产出，必须明确告知人类专家：“我已拦截 [代理名] 的产出，原因是 [具体缺陷]，正在下发重工指令”。
 
-### 2.3 Cross-Agent Context Alignment (Path Guard)
-To prevent "Blind Design" due to workspace isolation:
-1.  **Variable-Based Paths**: The PM Agent **MUST** inject `${VRT_WORKSPACE_ROOT}` and `${PROJECT_NAME}` into all `sessions_spawn` tasks.
-2.  **Physical Verification**: Before spawning, the PM **MUST** verify the existence of the source file using `ls -l`.
-3.  **Explicit Context Injection**: Every task instruction must start with a `[CONTEXT FILES]` section listing the full absolute paths.
+### 2.3 需求追溯与锚点审计 (Requirement Traceability & Anchoring) - 强制执行
+为了防止需求在设计与开发阶段被“截断”或“遗漏”，必须执行以下物理对齐逻辑：
+1. **需求锚点化 (Anchoring)**: BA 在编写 PRD 时必须为每个业务逻辑分配唯一 ID（如 `[REQ_CUST_001]`）。
+2. **设计引证 (Design Back-Reference)**: SA 在设计方案中必须标注对应的需求 ID，严禁输出无引证的设计。
+3. **代码引证 (Code Citation)**: Dev 在实现核心函数时必须通过注释标注需求 ID。
+4. **自动化核查**: PM 在接收产出时，必须执行 `grep` 扫描 ID 完整性，漏项直接拦截。
 
-### 2.4 The Integration & Regression Guard (Strict)
-To ensure module coherence:
-1.  **Regression Mandatory**: The QA sub-agent **MUST** run `pytest tests/` (full suite) for every code change. A single failure in *any* module blocks deployment.
-2.  **Incremental Regression**: For existing projects, QA **MUST** verify that new changes do not break legacy features by executing the full suite of existing tests.
-3.  **Integration Proof**: For new modules, the QA sub-agent **MUST** create a `tests/integration/` script that invokes dependency modules (e.g., Auth) to verify end-to-end flows.
-4.  **Approve/Reject**:
-    - **If APPROVED**: The file is moved to the public `docs/` or `src/` directory.
-    - **If REJECTED**: The workflow automatically generates a **Rework Instruction**. The PM Agent **MUST** use this instruction to re-spawn the sub-agent with the specific feedback.
+### 2.4 跨智能体上下文对齐 (Path Guard)
+防止因工作空间隔离导致"盲目设计"：
+1.  **变量化路径**: PM Agent 必须在所有 `sessions_spawn` 任务中注入 `${VRT_WORKSPACE_ROOT}` 和 `${PROJECT_NAME}`
+2.  **物理验证**: 派生任务前，PM 必须使用 `ls -l` 验证源文件存在性
+3.  **显式上下文注入**: 每个任务指令必须以 `[CONTEXT FILES]` 部分开头，列出完整的绝对路径
 
-### 2.5 Incremental Development Workflow (Existing Projects)
-When taking over a repository with existing code, follow these steps:
-1.  **Baseline Onboarding**: 
-    - Spawn **Architect Agent** with the task "Scan System Baseline". 
-    - Output MUST be `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/baseline_architecture.md`.
-2.  **Contextual Instruction**: 
-    - In every task for Analyst, Architect, or Dev, the PM **MUST** include the path to `baseline_architecture.md` and the existing `src/` directory in the `[CONTEXT FILES]` section.
-3.  **Differential Promotion**: 
-    - The `promote_all_verified` action handles file overwrites automatically. Ensure the Dev Agent provides the **complete updated file** in `.staging/` to replace the baseline version.
+### 2.5 集成与回归测试守卫 (Strict)
+确保模块一致性：
+1.  **回归测试强制**: QA 子代理**必须**对每次代码变更运行 `pytest tests/`（完整套件）。任何模块的单个失败都阻止部署
+2.  **增量回归**: 对于现有项目，QA 必须通过执行全套现有测试来验证新更改不会破坏遗留功能。
+3.  **集成证明**: 新模块必须创建 `tests/integration/` 脚本，调用依赖模块（如 Auth）验证端到端流程
+4.  **批准/拒绝**:
+   - **如果通过**: 文件移动到公共 `docs/` 或 `src/` 目录
+   - **如果拒绝**: 工作流自动生成**返工指令**。PM Agent **必须**使用此指令重新派生子代理，并附带具体反馈
 
-### 2.6 The Quality Gate Loop (Strict)
-1.  **Dev** implements feature and notifies PM.
-2.  **PM** spawns **Architect** for Code Review (CR).
-3.  **If CR == PASS**:
-    - **PM** spawns **QA** for testing.
-4.  **If CR == FAIL**:
-    - **PM** spawns **Dev** for rework.
-    - Return to Step 1.
-    - **Safety**: If a feature fails CR > 3 times, mark as "High Risk" and notify Human Expert.
+### 2.6 增量开发流程 (现有项目)
+接管具有现有代码的仓库时，请遵循以下步骤：
+1.  **基线入库**: 派生**架构师 Agent**执行“扫描系统基线”任务。产出必须为 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/baseline_architecture.md`。
+2.  **上下文指令**: 在针对 BA、SA 或 Dev 的每个任务中，PM **必须**在 `[CONTEXT FILES]` 部分包含 `baseline_architecture.md` 的路径和现有的 `src/` 目录。
+3.  **差异化晋升**: `promote_all_verified` 动作会自动处理文件覆盖。确保 Dev Agent 在 `.staging/` 中提供完整的更新文件以替换基线版本。
 
------
+### 2.7 质量门禁循环 (Strict)
+1.  **开发者**实现功能并通知 PM
+2.  **PM** 派生**架构师**进行代码评审 (CR)
+3.  **如果 CR == 通过**:
+   - **PM** 派生**QA**进行测试
+4.  **如果 CR == 失败**:
+   - **PM** 派生**开发者**进行返工
+   - 返回步骤 1
+   - **安全机制**: 如果功能 CR 失败 > 3 次，标记为"高风险"并通知人工专家
 
-## 3. Core Features (Toolkit)
+---
 
-1.  **Smart Init**: One-command project setup (Repo + Labels) for GitHub & GitCode.
-2.  **Issue Tracking**: Import requirements to Issues and track status.
-3.  **Phase Control**: Strict gating (Requirement -> Design -> **Review** -> Dev -> Test).
-4.  **Deep Sync**: Bi-directional synchronization between local Markdown and remote Issues.
+## 3. 核心功能 (工具箱)
 
-## 4. Commands
-*(See section 3 for common CLI usage: init, import, status, sync)*
+1.  **智能初始化**: 一命令项目搭建（GitHub/GitCode 仓库 + 标签）
+2.  **问题跟踪**: 导入需求到 Issues 并跟踪状态
+3.  **阶段控制**: 严格门禁（需求 → 设计 → **评审** → 开发 → 测试）
+4.  **深度同步**: 本地 Markdown 与远程 Issues 双向同步
 
-## 5. Configuration
-- **Team Config**: `skills/project-manager/data/team.json`
-- **Env Config**: `skills/project-manager/.env` (VRT_WORKSPACE_ROOT, GITCODE_TOKEN, LLM_API_KEY)
+## 4. 命令
+（常见 CLI 用法见第 3 节：init, import, status, sync）
+
+## 5. 配置
+- **团队配置**: `skills/project-manager/data/team.json`
+- **环境配置**: `skills/project-manager/.env` (VRT_WORKSPACE_ROOT, GITHUB_TOKEN, LLM_API_KEY)
