@@ -92,19 +92,28 @@ def main():
     config_path = os.path.join(parent_dir, "data", "config.json")
     config = load_config(config_path)
 
-    provider = config.get("source_control", {}).get("provider", "github")
+    sc_config = config.get("source_control", {})
+    provider = sc_config.get("provider", "github")
+    default_namespace = sc_config.get("namespace")
     
     if provider == "gitcode":
         connector = GitCodeConnector(logger=logger)
-        logger.info("Using GitCode Connector")
+        logger.info(f"Using GitCode Connector (Namespace: {default_namespace})")
     else:
-        token_env = config.get("source_control", {}).get("github_token_env", "GITHUB_TOKEN")
+        token_env = sc_config.get("github_token_env", "GITHUB_TOKEN")
         connector = GitHubConnector(logger=logger, token_env=token_env)
 
     # Dispatch Commands
     if args.command == "init":
-        # 0. Collision Check (Requirement: Alert on project name reuse)
-        project_id = args.repo.split('/')[-1]
+        # Determine full repo path (namespace/name)
+        input_repo = args.repo
+        if '/' not in input_repo and default_namespace:
+            full_repo_path = f"{default_namespace}/{input_repo}"
+            logger.info(f"Applying default namespace: {full_repo_path}")
+        else:
+            full_repo_path = input_repo
+
+        project_id = full_repo_path.split('/')[-1]
         project_path = os.path.join(vrt_root, "projects", project_id)
         
         # Self-Heal project root
@@ -112,20 +121,20 @@ def main():
         healer.heal()
 
         # Init Logic
-        logger.info(f"Initializing project: {args.repo}...")
+        logger.info(f"Initializing project: {full_repo_path}...")
         try:
             # 1. Create Repo (if not exists)
             if provider == "gitcode":
                 try:
-                    connector.create_repo(args.repo, description=args.desc)
-                    logger.info(f"Project initialized on GitCode: {args.repo}")
+                    connector.create_repo(full_repo_path, description=args.desc)
+                    logger.info(f"Project initialized on GitCode: {full_repo_path}")
                 except Exception as e:
                     logger.warning(f"Repo creation skipped/failed: {e}")
             else:
-                cmd = ["gh", "repo", "create", args.repo, "--private", "--add-readme"]
+                cmd = ["gh", "repo", "create", full_repo_path, "--private", "--add-readme"]
                 if args.desc: cmd.extend(["--description", args.desc])
                 subprocess.run(cmd, check=False)
-                logger.info(f"Project initialized on GitHub: {args.repo}")
+                logger.info(f"Project initialized on GitHub: {full_repo_path}")
             
             # 2. Create Labels from Config
             sources = config.get("sources", {})
@@ -134,9 +143,9 @@ def main():
             for key, data in sources.items():
                 for label_name in data.get("labels", []):
                     if provider == "gitcode":
-                        connector.create_label(args.repo, label_name, colors.get(key, "CCCCCC"), description=f"{key.title()} Phase Task")
+                        connector.create_label(full_repo_path, label_name, colors.get(key, "CCCCCC"), description=f"{key.title()} Phase Task")
                     else:
-                        subprocess.run(["gh", "label", "create", label_name, "--repo", args.repo, "--color", colors.get(key, "CCCCCC")], check=False)
+                        subprocess.run(["gh", "label", "create", label_name, "--repo", full_repo_path, "--color", colors.get(key, "CCCCCC")], check=False)
             
             # 3. Create .gitignore to filter out local-only metadata (Staging)
             gitignore_path = os.path.join(project_path, ".gitignore")
