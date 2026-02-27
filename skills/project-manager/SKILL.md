@@ -68,7 +68,10 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ### 2.4 双模研发与追溯索引单 (Dual-Mode & Traceability Manifest)
 1. **Standard 模式**: 适用于新项目，执行源码级 ID 全量审计。
-2. **Incremental 模式**: 适用于老项目。引入 **“追溯索引单 (manifest.md)”**，在不污染老代码的前提下物理记录需求引证。
+2. **Incremental 模式 (调研先行 SOP)**: 
+   - 适用于老项目。引入 **“追溯索引单 (manifest.md)”** 物理记录需求引证。
+   - **[Mandatory Discovery] 调研先行**: 在启动需求分析前，PM 必须先指派 SA 执行“存量逻辑摸排”，产出 `legacy_code_anatomy.md`。
+   - **[Context Cascading] 上下文级联**: BA 在编写 PRD 时，必须将 SA 的摸排报告作为核心输入，确保新需求与老逻辑物理兼容。
 
 ### 2.5 跨智能体上下文对齐 (Path Guard)
 1. **变量化路径**: 任务中必须注入 `${VRT_WORKSPACE_ROOT}` 绝对路径。
