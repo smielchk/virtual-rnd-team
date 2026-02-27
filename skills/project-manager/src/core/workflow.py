@@ -130,6 +130,17 @@ class WorkflowManager:
         except Exception as e:
             return False, f"🚨 Approval Check Error: {e}"
 
+    def validate_incremental_readiness(self):
+        """[V3.7.4-SOP] Ensures 'Discovery First' for Incremental projects."""
+        if self.state.get("project_mode") != "incremental":
+            return True, "Standard mode: no discovery required."
+            
+        discovery_report = self.project_workspace_root / "docs/reviews/legacy_code_anatomy.md"
+        if not discovery_report.exists():
+            return False, "🚨 SOP VIOLATION: Incremental projects require 'Discovery First'. Run SA discovery task to produce 'legacy_code_anatomy.md' before analysis."
+        
+        return True, str(discovery_report)
+
     def submit_artifact(self, artifact_type, file_path, creator):
         """Registers and moves an artifact to Staging with fingerprinting."""
         file_path = Path(file_path)
