@@ -32,6 +32,9 @@ class WorkflowManager:
         self.project_workspace_root = self.base_projects_root / self.project_id
         self.project_workspace_root.mkdir(parents=True, exist_ok=True)
         
+        # [V3.6.3-ADAPT] Dynamic Source Root Detection
+        self.src_root = self._detect_src_root()
+        
         self.project_staging_dir = self.project_workspace_root / ".staging"
         self.project_staging_dir.mkdir(parents=True, exist_ok=True)
         
@@ -42,6 +45,17 @@ class WorkflowManager:
         self.review_history_dir.mkdir(parents=True, exist_ok=True)
         
         self._load_state()
+
+    def _detect_src_root(self):
+        """[V3.6.3-ADAPT] Intelligent fallback for non-standard directory structures."""
+        standard_src = self.project_workspace_root / "src"
+        if standard_src.exists() and standard_src.is_dir():
+            self.logger.info(f"Standard source directory detected: {standard_src}")
+            return standard_src
+        
+        # Fallback to root for incremental projects or non-standard layouts
+        self.logger.warning(f"No 'src' dir found in {self.project_id}. Falling back to root as source.")
+        return self.project_workspace_root
 
     def _load_state(self):
         """Loads state with mandatory file locking."""
@@ -195,12 +209,14 @@ class WorkflowManager:
         folder_map = {
             "requirements": "docs/specs", 
             "design": "docs/design", 
-            "src": "src", 
+            "src": str(self.src_root.relative_to(self.project_workspace_root)), 
             "tests": "tests", 
             "review": "docs/reviews",
             "manifest": "docs/reviews"
         }
-        target_dir = self.project_workspace_root / folder_map.get(artifact["type"], "docs")
+        # Use str for map key if needed, or handle Path objects
+        target_dir_rel = folder_map.get(artifact["type"], "docs")
+        target_dir = self.project_workspace_root / target_dir_rel
         target_dir.mkdir(parents=True, exist_ok=True)
         
         target_path = target_dir / file_name
