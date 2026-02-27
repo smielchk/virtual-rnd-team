@@ -78,6 +78,29 @@ class WorkflowManager:
             content = content.encode('utf-8')
         return hashlib.sha256(content).hexdigest()
 
+    def _write_sidecar(self, file_path, checksum):
+        """[HARDENED v3.6.2] Writes a physical .sha256 sidecar file."""
+        sidecar_path = Path(str(file_path) + ".sha256")
+        with open(sidecar_path, 'w') as f:
+            f.write(checksum)
+        self.logger.debug(f"Sidecar created: {sidecar_path.name}")
+
+    def _verify_sidecar(self, file_path):
+        """[HARDENED v3.6.2] Verifies the physical .sha256 sidecar file."""
+        sidecar_path = Path(str(file_path) + ".sha256")
+        if not sidecar_path.exists():
+            return False, "Missing sidecar file"
+        
+        with open(file_path, 'rb') as f:
+            current_checksum = self._generate_checksum(f.read())
+        
+        with open(sidecar_path, 'r') as f:
+            stored_checksum = f.read().strip()
+            
+        if current_checksum == stored_checksum:
+            return True, "Integrity verified"
+        return False, "Tampered sidecar/content mismatch"
+
     def check_human_approval(self, phase):
         """[HARDENED GATE] Physically verifies if the phase has been APPROVED by Human Expert."""
         if not self.approval_history_file.exists():
@@ -106,6 +129,9 @@ class WorkflowManager:
         staging_path = self.project_staging_dir / file_path.name
         with open(staging_path, 'wb') as dst:
             dst.write(content)
+
+        # [V3.6.2] Add sidecar to Staging
+        self._write_sidecar(staging_path, checksum)
 
         self.state["artifacts"][file_path.name] = {
             "type": artifact_type,
@@ -156,9 +182,14 @@ class WorkflowManager:
                 return False, f"🚨 QA BLOCKED: No QA report found for {file_name}."
 
         # 3. Integrity Check
+        # [V3.6.2] Enforce physical sidecar verification
+        sidecar_ok, sidecar_msg = self._verify_sidecar(artifact["staging_path"])
+        if not sidecar_ok:
+            return False, f"🚨 INTEGRITY BLOCKED: {sidecar_msg} ({file_name})"
+
         with open(artifact["staging_path"], 'rb') as f:
             if self._generate_checksum(f.read()) != artifact["checksum"]:
-                return False, f"🚨 CORRUPTION: Checksum mismatch."
+                return False, f"🚨 CORRUPTION: Checksum mismatch with state ledger."
 
         # 4. Promotion (Physical Move)
         folder_map = {
@@ -175,6 +206,9 @@ class WorkflowManager:
         target_path = target_dir / file_name
         with open(artifact["staging_path"], 'rb') as src, open(target_path, 'wb') as dst:
             dst.write(src.read())
+        
+        # [V3.6.2] Also promote the sidecar to baseline for long-term provenance
+        self._write_sidecar(target_path, artifact["checksum"])
 
         artifact["status"] = "APPROVED"
         self._save_state()
