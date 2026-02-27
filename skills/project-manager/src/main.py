@@ -100,6 +100,13 @@ def main():
         healer = SelfHealer(wf.project_workspace_root)
         healer.heal()
         
+        # [V3.6.4-GIT] Create .gitignore to filter staging and sidecars
+        gitignore_path = wf.project_workspace_root / ".gitignore"
+        if not gitignore_path.exists():
+            with open(gitignore_path, "w") as f:
+                f.write(".staging/\n.env\n__pycache__/\n*.pyc\nvenv/\n.venv/\n*.log\n*.sha256\n")
+            logger.info("✅ Created .gitignore with Hardened filters.")
+        
         # 2. Set Mode
         wf.set_project_mode(args.mode)
         
