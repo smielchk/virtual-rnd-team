@@ -1,9 +1,9 @@
 ---
 name: project-manager
-description: "智能项目管理专家 v3.6.1 (Hardened)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
+description: "智能项目管理专家 v3.6.2 (Hardened)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
 ---
 
-# 项目经理 Skill (v3.6.1 Hardened)
+# 项目经理 Skill (v3.6.2 Hardened)
 
 专业研发项目管理与虚拟团队指挥官。
 
@@ -82,15 +82,71 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 1. **全新项目**: PM 必须在独立目录下执行 `git init` 并创建全新的远程仓库。
 2. **存量项目**: PM 必须克隆原始远程仓库至项目目录，所有更新推送到原始仓库。
 
+### 2.8 物理指纹契约 (Fingerprint Sidecar) - [增量补充]
+1. **侧车文件**: 每个暂存文件 `${file}` 必须伴随一个 `${file}.sha256` 指纹文件。
+2. **篡改校验**: 在执行 `promote` 或 `audit` 之前，PM 必须重新计算哈希值并与侧车文件对比。**不一致则报警并拦截。**
+
+### 2.9 异步监控协议 (Monitoring & Heartbeat) - [增量补充]
+1. **存活轮询**: PM 通过 `sessions_list` 定时（默认 2min）轮询子代理任务状态。
+2. **僵尸任务拦截**: 若子代理超过 30min 无日志产出且未完成，标记为 `STUCK` 并通知人类。
+
 ---
 
-## 3. 核心功能 (Toolkit)
-- `init`: 初始化项目（支持 --mode 模式选择）。
-- `scaffold`: 生成带锚点的需求脚手架。
-- `approve`: 记录专家审批，物理解锁流程。
-- `audit`: 执行物理 ID 追溯扫描。
-- `promote`: 资产原子化晋升入库。
+## 3. 核心功能与指令详解 (Toolkit)
 
-## 4. 配置
-- **团队配置**: `skills/project-manager/data/team.json`
-- **环境配置**: `skills/project-manager/.env` (VRT_WORKSPACE_ROOT, GITHUB_TOKEN, LLM_API_KEY)
+### 3.1 项目初始化 (`init`)
+- **用法**: `openclaw pm init --repo [NAME] --mode [standard|incremental]`
+- **动作**: 物理创建 `${VRT_WORKSPACE_ROOT}/projects/[NAME]` 及其子目录，初始化 `workflow_state.json`。
+
+### 3.2 需求脚手架 (`scaffold`)
+- **用法**: `openclaw pm scaffold --req "[RAW_TEXT]" --out [PATH]`
+- **动作**: 调用 LLM 拆解需求，生成带 `[REQ_xxx]` 锚点的高质量 Markdown 文档。
+
+### 3.3 物理审计 (`audit`)
+- **用法**: `openclaw pm audit --repo [NAME] --source [PRD_PATH] --target [SOURCE_PATH]`
+- **动作**: 自动化执行正则匹配，确保 ID 追溯链条无断裂。
+
+### 3.4 专家审批 (`approve`)
+- **用法**: `openclaw pm approve --repo [NAME] --phase [PHASE]`
+- **动作**: 物理解开“专家锁”，授权进入下一研发阶段。
+
+### 3.5 原子晋升 (`promote`)
+- **用法**: `openclaw pm promote --repo [NAME]`
+- **动作**: 执行“暂存区 -> 基线”的物理搬运，同步清理暂存区。
+
+---
+
+## 4. 配置规范
+
+### 4.1 团队配置 (`data/team.json`)
+定义各角色的 `agentId` 及对应技能标签，供 `ResourceManager` 匹配使用。
+
+### 4.2 环境配置 (`.env`)
+- `VRT_WORKSPACE_ROOT`: 物理根路径。
+- `VRT_SC_PROVIDER`: `github` 或 `gitcode`。
+- `VRT_SC_NAMESPACE`: 仓库命名空间。
+- `LLM_MODEL`: 全局复用模型名。
+
+### 4.3 环境自愈逻辑 (`healer.py`) - [增量补充]
+1. **目录补全**: 自动修复缺失的 `docs/`, `src/`, `tests/` 目录。
+2. **状态重建**: 若 `workflow_state.json` 损坏，通过扫描 `.staging/` 物理文件尝试重建元数据。
+
+---
+
+## 5. 核心资产状态机结构 (State Schema) - [增量补充]
+
+项目状态机物理存储于 `.staging/workflow_state.json`，结构如下：
+```json
+{
+  "project_mode": "standard | incremental",
+  "version": "3.6.2",
+  "artifacts": {
+    "filename": {
+      "type": "requirements | design | src | tests | review",
+      "status": "PENDING_REVIEW | APPROVED | REJECTED",
+      "checksum": "sha256_hash",
+      "submitted_at": "ISO_TIMESTAMP"
+    }
+  }
+}
+```
