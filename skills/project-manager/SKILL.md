@@ -82,11 +82,11 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 1. **全新项目**: PM 必须在独立目录下执行 `git init` 并创建全新的远程仓库。
 2. **存量项目**: PM 必须克隆原始远程仓库至项目目录，所有更新推送到原始仓库。
 
-### 2.8 物理指纹契约 (Fingerprint Sidecar) - [增量补充]
+### 2.8 物理指纹契约 (Fingerprint Sidecar)
 1. **侧车文件**: 每个暂存文件 `${file}` 必须伴随一个 `${file}.sha256` 指纹文件。
 2. **篡改校验**: 在执行 `promote` 或 `audit` 之前，PM 必须重新计算哈希值并与侧车文件对比。**不一致则报警并拦截。**
 
-### 2.9 异步监控协议 (Monitoring & Heartbeat) - [增量补充]
+### 2.9 异步监控协议 (Monitoring & Heartbeat)
 1. **存活轮询**: PM 通过 `sessions_list` 定时（默认 2min）轮询子代理任务状态。
 2. **僵尸任务拦截**: 若子代理超过 30min 无日志产出且未完成，标记为 `STUCK` 并通知人类。
 
@@ -114,15 +114,15 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **用法**: `openclaw pm promote --repo [NAME]`
 - **动作**: 执行“暂存区 -> 基线”的物理搬运，同步清理暂存区。
 
-### 3.6 任务分发与调度 (`spawn`) - [增量补充]
+### 3.6 任务分发与调度 (`spawn`)
 - **用法**: `openclaw pm spawn --agent [BA|SA|Dev|QA] --task "[TASK_DESC]"`
 - **动作**: 自动根据项目上下文与角色映射，派生对应的虚拟 Agent。系统将自动执行“路径注入”与“环境凭证对齐”，确保子代理在物理隔离空间内准确执行任务。
 
-### 3.7 阶段流转控制 (`launch`) - [增量补充]
+### 3.7 阶段流转控制 (`launch`)
 - **用法**: `openclaw pm launch --repo [NAME] --from [CURRENT] --to [NEXT]`
 - **动作**: 执行物理门禁校验。系统会自动核查当前阶段的“产出物指纹”与“专家审批记录”。校验通过后，自动切换项目状态机并解锁下一阶段的 `spawn` 权限。
 
-### 3.8 状态监控与心跳 (`status`) - [增量补充]
+### 3.8 状态监控与心跳 (`status`)
 - **用法**: `openclaw pm status --repo [NAME]`
 - **动作**: 实时汇总当前项目的“引证覆盖率”、“审批锁状态”及“子代理存活状态”。输出标准化的研发进度看板，支持自动导出为 Markdown 报告。
 
@@ -144,13 +144,13 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - `LLM_API_KEY`: 智能引擎专用的 API 密钥。
 - `OPENAI_API_KEY`: 智能引擎调用的保底 API 密钥。
 
-### 4.3 环境自愈逻辑 (`healer.py`) - [增量补充]
+### 4.3 环境自愈逻辑 (`healer.py`)
 1. **目录补全**: 自动修复缺失的 `docs/`, `src/`, `tests/` 目录。
 2. **状态重建**: 若 `workflow_state.json` 损坏，通过扫描 `.staging/` 物理文件尝试重建元数据。
 
 ---
 
-## 5. 核心资产状态机结构 (State Schema) - [增量补充]
+## 5. 核心资产状态机结构 (State Schema)
 
 项目状态机物理存储于 `.staging/workflow_state.json`，结构如下：
 ```json
