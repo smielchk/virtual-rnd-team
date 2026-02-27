@@ -122,10 +122,15 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 定义各角色的 `agentId` 及对应技能标签，供 `ResourceManager` 匹配使用。
 
 ### 4.2 环境配置 (`.env`)
-- `VRT_WORKSPACE_ROOT`: 物理根路径。
-- `VRT_SC_PROVIDER`: `github` 或 `gitcode`。
-- `VRT_SC_NAMESPACE`: 仓库命名空间。
-- `LLM_MODEL`: 全局复用模型名。
+- `VRT_WORKSPACE_ROOT`: 物理根路径（默认：`/home/rancle/.openclaw/workspace/virtual-rnd-team`）。
+- `VRT_SC_PROVIDER`: 指定托管商，支持 `github` 或 `gitcode`。
+- `VRT_SC_NAMESPACE`: 仓库命名空间（如 `edward-duan` 或 `panda-org`）。
+- `GITHUB_TOKEN`: GitHub 个人访问令牌。
+- `GITCODE_TOKEN`: GitCode OAuth2 访问令牌。
+- `LLM_MODEL`: 智能引擎使用的模型名（支持 OpenClaw 主模型对齐）。
+- `LLM_API_BASE`: 模型接口的 Base URL（支持指向内部代理地址）。
+- `LLM_API_KEY`: 智能引擎专用的 API 密钥。
+- `OPENAI_API_KEY`: 智能引擎调用的保底 API 密钥。
 
 ### 4.3 环境自愈逻辑 (`healer.py`) - [增量补充]
 1. **目录补全**: 自动修复缺失的 `docs/`, `src/`, `tests/` 目录。
