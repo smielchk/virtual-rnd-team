@@ -79,8 +79,8 @@
 > 适用于现有代码基线上的功能迭代，强调 **“强制巡查 -> 差量索引 -> 原子交付”**。
 
 1.  **物理接管与模式锁定 (Takeover & Lock)**
-    > "老K，接管现有 GitCode 仓库 `open-crm-v2`，模式设为 **incremental**。"
-    *   **底层动作**：PM 探测源码根目录，并向 `workflow_state.json` 写入 `"project_mode": "incremental"`。
+    > "老K，接管现有 GitCode 仓库 `open-crm-v2`。"
+    *   **底层动作**：PM 探测到 `.git` 目录存在，**自动**将 `project_mode` 锁定为 `incremental`。
     *   **门禁激活**：此时起，若无解剖报告，后续所有需求将被物理驳回。
 
 2.  **强制巡查先行 (Discovery First)**

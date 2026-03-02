@@ -71,7 +71,14 @@ class WorkflowManager:
                 except Exception:
                     self.state = {"artifacts": {}, "decisions": [], "version": "3.7.5", "project_mode": "standard"}
         else:
-            self.state = {"artifacts": {}, "decisions": [], "version": "3.7.5", "project_mode": "standard"}
+            # [V3.7.6-AUTO] Intelligent Mode Inference
+            # If .git exists, it's likely an existing repo -> Incremental Mode
+            inferred_mode = "standard"
+            if (self.project_workspace_root / ".git").exists():
+                inferred_mode = "incremental"
+                self.logger.info(f"Existing git repo detected. Auto-setting mode to '{inferred_mode}'.")
+            
+            self.state = {"artifacts": {}, "decisions": [], "version": "3.7.6", "project_mode": inferred_mode}
 
     def set_project_mode(self, mode):
         """[MODE_SENSITIVE] Sets the project to 'standard' or 'incremental'."""
