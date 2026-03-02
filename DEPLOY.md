@@ -69,7 +69,8 @@ ln -s ~/vrt/skills/project-manager ~/.openclaw/workspace/skills/
     },
     "list": [
       {
-        "id": "main",
+        "id": "Project-Manager",
+        "default": true,
         "name": "Project Manager (Old K)",
         "subagents": {
           "allowAgents": ["analyst-agent", "architect-agent", "devops-agent"]
@@ -81,7 +82,7 @@ ln -s ~/vrt/skills/project-manager ~/.openclaw/workspace/skills/
     ]
   },
   "tools": {
-    "agentToAgent": { "enabled": true }
+    "agentToAgent": { "enabled": true, "allow": ["Project-Manager", "analyst-agent", "architect-agent", "devops-agent"] }
   }
 }
 ```
