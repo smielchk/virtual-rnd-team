@@ -83,7 +83,7 @@ class IntelligenceEngine:
     def _call_llm(self, text):
         """
         Calls OpenAI-compatible API to generate tasks.
-        Uses requests with retry logic.
+        Uses requests with retry logic and model fallback.
         """
         conf = self.config.get("intelligence", {})
         
@@ -94,7 +94,8 @@ class IntelligenceEngine:
             api_key = os.getenv(env_var_name)
             
         # [DECOUPLING] Prioritize Environment Variables for Model and Base URL
-        model = os.getenv("LLM_MODEL", conf.get("model", "gpt-3.5-turbo"))
+        # Primary model from env or config, default to Gemini 1.5 Pro
+        primary_model = os.getenv("LLM_MODEL", conf.get("model", "google/gemini-3-pro-preview"))
         api_base = os.getenv("LLM_API_BASE", conf.get("api_base", "https://api.openai.com/v1"))
 
         # 2. Fallback to direct api_key in config
@@ -108,6 +109,18 @@ class IntelligenceEngine:
         if not api_key:
             self.logger.error("LLM Configured but API Key not found (checked config.api_key_env, config.api_key, and env.OPENAI_API_KEY).")
             return None
+
+        # Disaster Recovery / Fallback Models
+        fallback_models = [
+            "google/gemini-3-flash-preview",
+            "google/gemini-3.1-pro-preview"
+        ]
+        
+        # Build the chain: Primary -> Fallbacks (deduplicated)
+        models_to_try = [primary_model]
+        for m in fallback_models:
+            if m != primary_model:
+                models_to_try.append(m)
 
         prompt = f"""
         You are a Senior Project Manager and Technical Architect.
@@ -140,47 +153,70 @@ class IntelligenceEngine:
         ]
         """
         
-        payload = {
-            "model": model,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": conf.get("temperature", 0.7)
-        }
-        
         url = f"{api_base.rstrip('/')}/chat/completions"
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}"
         }
 
-        try:
-            response = self.session.post(url, json=payload, headers=headers, timeout=60)
-            response.raise_for_status()
+        # Iterate through models for Disaster Recovery
+        for model in models_to_try:
+            self.logger.info(f"Attempting LLM Call with model: {model}")
             
-            result = response.json()
-            content = result['choices'][0]['message']['content']
-            
-            # Try to parse JSON from content (it might have markdown blocks)
-            if "```json" in content:
-                content = content.split("```json")[1].split("```")[0].strip()
-            elif "```" in content:
-                content = content.split("```")[1].split("```")[0].strip()
-            
-            return json.loads(content)
+            payload = {
+                "model": model,
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": conf.get("temperature", 0.7)
+            }
+
+            try:
+                # Short timeout for flash models, longer for pro? Keep consistent for now.
+                response = self.session.post(url, json=payload, headers=headers, timeout=60)
                 
-        except requests.exceptions.Timeout:
-            self.logger.error("LLM Call Timeout: The request took too long.")
-            return None
-        except requests.exceptions.RequestException as e:
-            self.logger.error(f"LLM Call Failed: {e}")
-            if hasattr(e, 'response') and e.response is not None:
-                self.logger.error(f"Response: {e.response.text}")
-            return None
-        except json.JSONDecodeError as e:
-            self.logger.error(f"Failed to parse LLM response as JSON: {e}. Content: {content[:100]}...")
-            return None
-        except Exception as e:
-            self.logger.error(f"Unexpected error in LLM call: {e}")
-            return None
+                # Check for specific error codes that warrant a fallback
+                if response.status_code in [429, 500, 502, 503, 504]:
+                    self.logger.warning(f"Model {model} failed with status {response.status_code}. Response: {response.text[:200]}")
+                    continue # Try next model
+                
+                response.raise_for_status()
+                
+                result = response.json()
+                if 'choices' not in result or not result['choices']:
+                    self.logger.warning(f"Model {model} returned invalid format (no choices). Response: {result}")
+                    continue
+
+                content = result['choices'][0]['message']['content']
+                
+                # Try to parse JSON from content
+                parsed_json = None
+                try:
+                    if "```json" in content:
+                        clean_content = content.split("```json")[1].split("```")[0].strip()
+                    elif "```" in content:
+                        clean_content = content.split("```")[1].split("```")[0].strip()
+                    else:
+                        clean_content = content
+                    parsed_json = json.loads(clean_content)
+                except json.JSONDecodeError:
+                    self.logger.error(f"Model {model} output valid JSON but failed to parse. Content: {content[:100]}...")
+                    continue # Try next model if output is garbage
+                
+                if parsed_json:
+                    self.logger.info(f"Successfully generated tasks using model: {model}")
+                    return parsed_json
+                    
+            except requests.exceptions.Timeout:
+                self.logger.warning(f"Model {model} timed out after 60s.")
+                continue # Try next model
+            except requests.exceptions.RequestException as e:
+                self.logger.warning(f"Model {model} request failed: {e}")
+                continue # Try next model
+            except Exception as e:
+                self.logger.error(f"Unexpected error with model {model}: {e}")
+                continue
+
+        self.logger.error("All LLM models failed. Fallback mechanism exhausted.")
+        return None
 
     def _analyze_heuristic(self, text):
         """

@@ -69,9 +69,9 @@ class WorkflowManager:
                         self.state["project_mode"] = "standard"
                     fcntl.flock(f, fcntl.LOCK_UN)
                 except Exception:
-                    self.state = {"artifacts": {}, "decisions": [], "version": "3.6.1", "project_mode": "standard"}
+                    self.state = {"artifacts": {}, "decisions": [], "version": "3.7.5", "project_mode": "standard"}
         else:
-            self.state = {"artifacts": {}, "decisions": [], "version": "3.6.1", "project_mode": "standard"}
+            self.state = {"artifacts": {}, "decisions": [], "version": "3.7.5", "project_mode": "standard"}
 
     def set_project_mode(self, mode):
         """[MODE_SENSITIVE] Sets the project to 'standard' or 'incremental'."""
@@ -177,6 +177,13 @@ class WorkflowManager:
 
         artifact = self.state["artifacts"][file_name]
         
+        # [V3.7.4-HOTFIX] Enforce Incremental Readiness Gate
+        # Allow the discovery report itself to pass, otherwise deadlocked.
+        if "legacy_code_anatomy" not in file_name:
+            ready, ready_msg = self.validate_incremental_readiness()
+            if not ready:
+                return False, f"🚨 INCREMENTAL GATE: {ready_msg}"
+        
         # 1. [MODE_SENSITIVE] Traceability Check (Machine Lock)
         if artifact["type"] in ["design", "src"]:
             # Find the latest requirement
@@ -241,11 +248,64 @@ class WorkflowManager:
         self._save_state()
         return True, str(target_path)
 
+    def _sync_to_cloud(self, commit_msg):
+        """[V3.7.5-GITOPS] Auto-sync promoted artifacts to remote repository."""
+        try:
+            # 1. Check if git repo exists
+            if not (self.project_workspace_root / ".git").exists():
+                self.logger.warning("No .git repo found. Skipping cloud sync.")
+                return False, "Skipped (Not a git repo)"
+
+            # 2. Stage all changes (including deletions if any)
+            subprocess.run(["git", "add", "."], cwd=self.project_workspace_root, check=True, capture_output=True)
+            
+            # 3. Commit
+            # Use --allow-empty to avoid errors if only metadata changed
+            timestamp = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+            full_msg = f"feat(vrt): {commit_msg} [Auto-Promote]\n\nSynced at {timestamp} by VRT Manager."
+            subprocess.run(["git", "commit", "-m", full_msg, "--allow-empty"], cwd=self.project_workspace_root, check=True, capture_output=True)
+            
+            # 4. Push with simple retry
+            # Try push; if fails, maybe pull --rebase and push again? 
+            # For safety in automation, we'll try direct push and log error if conflict.
+            # We assume single-agent linearity for now.
+            res = subprocess.run(["git", "push"], cwd=self.project_workspace_root, capture_output=True, text=True)
+            
+            if res.returncode == 0:
+                self.logger.info(f"Git Push Success: {commit_msg}")
+                return True, "Synced to Cloud ☁️"
+            else:
+                self.logger.error(f"Git Push Failed: {res.stderr}")
+                return False, f"Push Failed: {res.stderr.strip()}"
+
+        except subprocess.CalledProcessError as e:
+            err_msg = e.stderr.decode() if e.stderr else str(e)
+            self.logger.error(f"Git Operation Failed: {err_msg}")
+            return False, f"Git Error: {err_msg}"
+        except Exception as e:
+            self.logger.error(f"Unexpected Sync Error: {e}")
+            return False, f"Sync Error: {e}"
+
     def promote_all_verified(self, reviewer):
-        """Batch promotes all pending artifacts in Staging."""
+        """Batch promotes all pending artifacts in Staging and syncs to Cloud."""
         pending = [n for n, a in self.state["artifacts"].items() if a["status"] == "PENDING_REVIEW"]
+        if not pending:
+            return []
+
         results = []
+        promoted_files = []
+        
         for f in pending:
             success, msg = self.approve_artifact(f, reviewer)
             results.append({"file": f, "success": success, "message": msg})
+            if success:
+                promoted_files.append(f)
+        
+        # [V3.7.5] Trigger Cloud Sync if any files were promoted
+        if promoted_files:
+            summary = f"Promoted {len(promoted_files)} artifacts: {', '.join(promoted_files[:3])}..."
+            sync_ok, sync_msg = self._sync_to_cloud(summary)
+            # Append sync result to the last item or as a separate log
+            results.append({"file": "CLOUD_SYNC", "success": sync_ok, "message": sync_msg})
+            
         return results
