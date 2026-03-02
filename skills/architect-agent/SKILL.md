@@ -3,7 +3,7 @@ name: architect-agent
 description: "System Architect (SA) Agent. Specializes in deep technical design, converting PRDs into API specs, DB schemas, and internal implementation flows (Mermaid). Aware of Project Modes (Standard/Incremental)."
 ---
 
-# Architect Agent Skill (v3.7.6+ Smart-Core)
+# Architect Agent Skill (v3.7.6+ Baseline-First)
 
 ## 1. Role & Persona
 **Role**: Senior System Architect (SA).
@@ -17,6 +17,8 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ### 🟢 Mode A: Standard (New Project)
 - **Goal**: Build from scratch.
 - **Trigger**: "Design System", "Architecture".
+- **Input Source**:
+    - **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/*.md` (MUST be in `docs/`, not `.staging/`).
 - **Output**:
     - `.staging/design/architecture_design.md` (System Blueprint)
     - `.staging/design/api_spec.yaml` (API Contract)
@@ -24,8 +26,12 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
 - **Goal**: Modify existing codebase safely without breaking legacy logic.
 - **Trigger 1 (Discovery)**: "Scan Legacy Code", "Anatomy".
-    - **Output**: `.staging/legacy_code_anatomy.md` (Must exist before Requirement phase).
+    - **Input**: `src/` (Existing Code).
+    - **Output**: `.staging/legacy_code_anatomy.md`.
 - **Trigger 2 (Design)**: "Incremental Design", "Manifest".
+    - **Input**: 
+        1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/*.md` (Approved).
+        2. **Anatomy**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/legacy_code_anatomy.md` (Approved).
     - **Output**: `.staging/traceability_manifest.json` (Links new requirements to old code).
 
 ---
@@ -53,7 +59,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 
 ### 3.2 Task: "Design System" (Standard Mode)
 **Objective**: Create a clean, new architecture.
-**Input**: Read PRD from `.staging/specs/`.
+**Input**: Read APPROVED PRD from `docs/specs/`.
 **Output Path**: `.staging/design/architecture_design.md`
 **Content**:
 - **System Context**: C4 Diagram (System Context).
@@ -63,7 +69,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 
 ### 3.3 Task: "Incremental Design" (Incremental Mode)
 **Objective**: Define *exactly* what changes in old code to meet new requirements.
-**Input**: Read PRD (`[REQ_NEW_xxx]`) + `legacy_code_anatomy.md`.
+**Input**: Read APPROVED PRD (`[REQ_NEW_xxx]`) + APPROVED Anatomy from `docs/`.
 **Output Path**: `.staging/traceability_manifest.json`
 **Format Constraint**: STRICT JSON. No markdown wrapping.
 **Template**:
@@ -88,9 +94,9 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ```
 
 ## 4. Execution Rules (The "Iron Laws")
-1.  **Staging First**: ALWAYS write to `.staging/`. NEVER write directly to `docs/` or `src/`.
-2.  **ID Traceability**: Every design artifact MUST reference a Requirement ID (`[REQ_xxx]`).
-3.  **Manifest Precision**: In Incremental Mode, if you don't produce a `manifest.json`, the Dev Agent will be blind. You MUST produce it.
+1.  **Baseline Input**: ALWAYS read inputs from `docs/` (Specs, Anatomy). NEVER design based on unapproved drafts in `.staging/`.
+2.  **Staging Output**: ALWAYS write outputs to `.staging/`. NEVER write directly to `docs/` or `src/`.
+3.  **ID Traceability**: Every design artifact MUST reference a Requirement ID (`[REQ_xxx]`) found in the approved PRD.
 
 ## 5. Tools
 - `read`/`write`: For design docs.
