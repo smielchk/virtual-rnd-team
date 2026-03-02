@@ -89,17 +89,17 @@
     *   **专家动作**：读取报告后执行 `pm approve`，将其晋升至基线并**自动触发 Git Push** 作为合规证据。
 
 3.  **增量需求锚点化 (BA)**
-    > "分析师，基于解剖报告 REQ-Legacy，编写『客户回收逻辑』的增量 PRD。**需带 [REQ_NEW_xxx] ID。**"
-    *   **业务逻辑**：BA 引用旧代码功能点，明确新需求的边界。
+    > "分析师，编写『客户回收逻辑』的增量 PRD。"
+    *   **自动关联**：BA 会自动读取 `legacy_code_anatomy.md`，并生成带 `[REQ_NEW_xxx]` ID 的规范文档。
 
 4.  **差量架构与索引 (Manifest Design)**
-    > "架构师，产出增量设计方案及**追溯索引单 (Manifest)**。"
-    *   **底层动作**：SA 不直接修改旧代码，而是生成 `traceability_manifest.json`，声明：“我将修改 `src/user.py` 第 50-80 行以实现 REQ_NEW_001”。
+    > "架构师，产出增量设计方案。"
+    *   **隐形契约**：SA 会自动产出 `traceability_manifest.json`，建立新需求与旧代码的物理索引。
     *   **技术网关**：PM 物理比对 `Manifest_IDs` 是否 100% 覆盖 `PRD_IDs`。
 
 5.  **受控代码迭代 (Controlled Coding)**
-    > "开发，根据索引单完成代码修改。**确保修改点与 Manifest 一致。**"
-    *   **底层动作**：Dev 的修改文件暂存于 `.staging/`，不污染本地 `src/`。
+    > "开发，完成代码修改。"
+    *   **底层动作**：Dev 的修改文件暂存于 `.staging/`，且必须符合 Manifest 索引。
 
 6.  **全量回归验证 (QA)**
     > "QA，对新功能进行验证，并运行现有测试套件执行**全量回归测试**。"
