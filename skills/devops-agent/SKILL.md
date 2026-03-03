@@ -56,10 +56,11 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 4.  **Test**: Write tests to `.staging/tests/`.
 
 ### Task: "Incremental Coding" (Incremental)
-1.  **Read**: `docs/reviews/traceability_manifest.json`.
-2.  **Context**: Read the *existing* content of target files in `src/`.
-3.  **Modify**: Apply changes in-memory.
-4.  **Write**: Save the *modified full file* to `.staging/src/`.
+1.  **Read Manifest**: `docs/reviews/traceability_manifest.json` (Target List).
+2.  **Read Design**: `docs/design/incremental_design.md` (Logic & API).
+3.  **Context**: Read the *existing* content of target files in `src/`.
+4.  **Modify**: Apply changes in-memory based on Design logic.
+5.  **Write**: Save the *modified full file* to `.staging/src/`.
     - **Example**: If modifying `src/auth.py`, save the NEW content to `.staging/src/auth.py`.
 
 ## 5. Tools
