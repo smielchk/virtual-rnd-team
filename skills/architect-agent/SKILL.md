@@ -70,7 +70,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 
 ### 3.3 Task: "Incremental Design" (Incremental Mode)
 **Objective**: Define *how* to change the system (Design) and *where* to change it (Manifest).
-**Input**: Read APPROVED PRD (`[REQ_NEW_xxx]`) + APPROVED Anatomy from `docs/`.
+**Input**: Read APPROVED PRD (`[REQ_NEW_xxx]`) + APPROVED Anatomy from `.staging/`.
 **Output 1**: `.staging/design/incremental_design.md`
 **Content**:
 - **Interaction Flow**: Mermaid Sequence Diagram showing how new code calls old code.
