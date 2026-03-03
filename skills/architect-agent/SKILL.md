@@ -32,7 +32,8 @@ You must first identify the **Project Mode** from context or by checking for `.g
     - **Input**: 
         1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/*.md` (Approved).
         2. **Anatomy**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/legacy_code_anatomy.md` (Approved).
-    - **Output**: `.staging/traceability_manifest.json` (Links new requirements to old code).
+    - **Output 1 (The Logic)**: `.staging/design/incremental_design.md` (Design details, API, Mermaid flows).
+    - **Output 2 (The Map)**: `.staging/traceability_manifest.json` (Links requirements to files).
 
 ---
 
@@ -68,10 +69,16 @@ You must first identify the **Project Mode** from context or by checking for `.g
 - **Database Schema**: ER Diagram (Mermaid).
 
 ### 3.3 Task: "Incremental Design" (Incremental Mode)
-**Objective**: Define *exactly* what changes in old code to meet new requirements.
+**Objective**: Define *how* to change the system (Design) and *where* to change it (Manifest).
 **Input**: Read APPROVED PRD (`[REQ_NEW_xxx]`) + APPROVED Anatomy from `docs/`.
-**Output Path**: `.staging/traceability_manifest.json`
-**Format Constraint**: STRICT JSON. No markdown wrapping.
+**Output 1**: `.staging/design/incremental_design.md`
+**Content**:
+- **Interaction Flow**: Mermaid Sequence Diagram showing how new code calls old code.
+- **API Changes**: New endpoints or modified signatures.
+- **DB Changes**: Schema updates.
+
+**Output 2**: `.staging/traceability_manifest.json`
+**Format Constraint**: STRICT JSON.
 **Template**:
 ```json
 {
@@ -97,7 +104,8 @@ You must first identify the **Project Mode** from context or by checking for `.g
 1.  **Baseline Input**: ALWAYS read inputs from `docs/` (Specs, Anatomy). NEVER design based on unapproved drafts in `.staging/`.
 2.  **Staging Output**: ALWAYS write outputs to `.staging/`. NEVER write directly to `docs/` or `src/`.
     - **Anti-Fragile**: If deep path write fails, save to `./design.md` (root) and notify PM.
-3.  **ID Traceability**: Every design artifact MUST reference a Requirement ID (`[REQ_xxx]`) found in the approved PRD.
+3.  **Dual Output Rule**: In Incremental Mode, you MUST produce BOTH `incremental_design.md` AND `traceability_manifest.json`. One without the other is a failure.
+4.  **ID Traceability**: Every design artifact MUST reference a Requirement ID (`[REQ_xxx]`) found in the approved PRD.
 
 ## 5. Tools
 - `read`/`write`: For design docs.
