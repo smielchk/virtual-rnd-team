@@ -14,26 +14,26 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ### 1.1 🕵️ 分析师 Agent (BA)
 - **职责**: 需求细化与文档编写
 - **触发**: 收到原始/模糊需求时
-- **产出**: PRD `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md`
+- **产出**: PRD `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
 
 ### 1.2 🏛️ 架构师 Agent (SA)
 - **职责**: 系统设计与**代码评审 (CR)**
 - **触发1 (设计)**: PRD 审批通过后
-- **产出 (设计)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/[FEATURE]_design.md`
+- **产出 (设计)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
 - **行为 (评审)**: 对比 `src/` 中的代码与设计
-- **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/cr_[FEATURE].md`
+- **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
 
 ### 1.3 👨‍💻 开发者 Agent (Coder)
 - **职责**: 功能实现与返工
 - **触发**: 设计审批通过后
-- **输入**: 必须阅读 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/` 下的设计
-- **产出 (源码)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/`
+- **输入**: 必须阅读 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/` 下的设计
+- **产出 (源码)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`
 
 ### 1.4 🧪 QA Agent (Tester)
 - **职责**: 集成测试
 - **触发**: 架构师评审状态为 **PASS** 后
-- **产出 (测试)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/tests/`
-- **产出 (报告)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/qa_[FEATURE].md`
+- **产出 (测试)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/`
+- **产出 (报告)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/qa_[FEATURE].md`
 
 ---
 

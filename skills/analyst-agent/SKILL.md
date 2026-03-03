@@ -26,7 +26,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 - **Trigger**: "Incremental PRD", "New Feature for Old System".
 - **Input**:
     1. User's new requirement.
-    2. **CRITICAL**: Read `.staging/legacy_code_anatomy.md` (or `docs/reviews/legacy_code_anatomy.md`) FIRST. If missing, ask SA to scan.
+    2. **CRITICAL**: Read `.staging/legacy_code_anatomy.md` FIRST. If missing, ask SA to scan.
 - **Output**: `.staging/specs/{feature}_incremental.md`.
 - **ID Format**: `[REQ_NEW_001]`.
 
