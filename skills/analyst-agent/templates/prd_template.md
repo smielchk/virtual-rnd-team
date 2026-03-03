@@ -1,24 +1,24 @@
-# Product Requirement Document (PRD)
+# 产品需求文档 (PRD)
 
-## 1. Overview
-**Feature Name**: 
-**Goal**: 
+## 1. 概述
+**功能名称**: 
+**业务目标**: 
 
-## 2. User Stories
-| ID | As a... | I want to... | So that... | Priority |
+## 2. 用户故事 (User Stories)
+| ID | 作为... | 我希望... | 以便能够... | 优先级 |
 |---|---|---|---|---|
 | US-01 | | | | P1 |
 
-## 3. Detailed Requirements
-### 3.1 Functional
+## 3. 详细需求
+### 3.1 业务功能需求
 - [ ] 
 
-### 3.2 Non-Functional (NFR)
-- **Performance**: 
-- **Security**: 
+### 3.2 非功能性需求 (NFR)
+- **性能**: 
+- **安全性**: 
 
-## 4. Acceptance Criteria (DoD)
+## 4. 验收标准 (Acceptance Criteria / DoD)
 - [ ] 
 
-## 5. Open Questions
+## 5. 待确认事项
 - 
