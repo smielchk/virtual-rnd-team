@@ -31,7 +31,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 - **Trigger 2 (Design)**: "Incremental Design", "Manifest".
     - **Input**: 
         1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/*.md` (Approved).
-        2. **Anatomy**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/legacy_code_anatomy.md` (Approved).
+        2. **Anatomy**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md` (Approved).
     - **Output 1 (The Logic)**: `.staging/design/incremental_design.md` (Design details, API, Mermaid flows).
     - **Output 2 (The Map)**: `.staging/traceability_manifest.json` (Links requirements to files).
 
