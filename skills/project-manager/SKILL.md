@@ -17,8 +17,10 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出**: PRD `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
 
 ### 1.2 🏛️ 架构师 Agent (SA)
-- **职责**: 系统设计与**代码评审 (CR)**
-- **触发1 (设计)**: PRD 审批通过后
+- **职责**: 系统设计、**存量逻辑解剖 (Anatomy)** 与**代码评审 (CR)**
+- **触发1 (解剖)**: 增量模式启动后，需求分析前
+- **触发2 (设计)**: PRD 审批通过后
+- **产出 (解剖)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md`
 - **产出 (设计)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
 - **行为 (评审)**: 对比 `src/` 中的代码与设计
 - **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
