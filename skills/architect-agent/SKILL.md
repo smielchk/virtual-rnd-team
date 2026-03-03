@@ -96,6 +96,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ## 4. Execution Rules (The "Iron Laws")
 1.  **Baseline Input**: ALWAYS read inputs from `docs/` (Specs, Anatomy). NEVER design based on unapproved drafts in `.staging/`.
 2.  **Staging Output**: ALWAYS write outputs to `.staging/`. NEVER write directly to `docs/` or `src/`.
+    - **Anti-Fragile**: If deep path write fails, save to `./design.md` (root) and notify PM.
 3.  **ID Traceability**: Every design artifact MUST reference a Requirement ID (`[REQ_xxx]`) found in the approved PRD.
 
 ## 5. Tools

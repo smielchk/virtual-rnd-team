@@ -68,6 +68,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 
 ## 4. Execution Rules (The "Iron Laws")
 1.  **Staging First**: ALWAYS write to `.staging/specs/`. NEVER write directly to `docs/`.
+    - **Anti-Fragile**: If absolute path fails (Sandbox error), write to `./prd.md` (root) and explicitly notify PM to move it.
 2.  **ID Mandatory**: Every requirement point MUST have a bracketed ID `[REQ_xxx]`.
 3.  **Discovery Check**: In Incremental Mode, if you don't see `legacy_code_anatomy.md`, STOP and tell the user: "I need SA to scan the legacy code first."
 
