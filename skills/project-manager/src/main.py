@@ -51,7 +51,7 @@ def main():
     init_parser = subparsers.add_parser("init", help="Initialize project workspace")
     init_parser.add_argument("--repo", required=True)
     init_parser.add_argument("--desc", required=False)
-    init_parser.add_argument("--mode", choices=["standard", "incremental"], default="standard", help="Project mode")
+    init_parser.add_argument("--mode", choices=["standard", "incremental"], default=None, help="Project mode (Auto-detected if omitted)")
 
     # scaffold
     scaffold_parser = subparsers.add_parser("scaffold", help="Generate anchored requirements")
@@ -61,7 +61,7 @@ def main():
     # approve
     approve_parser = subparsers.add_parser("approve", help="Human expert approval")
     approve_parser.add_argument("--repo", required=True)
-    approve_parser.add_argument("--phase", required=True, choices=["requirement", "design", "dev", "test"])
+    approve_parser.add_argument("--phase", required=True, choices=["discovery", "requirement", "design", "dev", "test"])
 
     # audit
     audit_parser = subparsers.add_parser("audit", help="Manual ID traceability scan")
@@ -107,8 +107,9 @@ def main():
                 f.write(".staging/\n.env\n__pycache__/\n*.pyc\nvenv/\n.venv/\n*.log\n*.sha256\n")
             logger.info("✅ Created .gitignore with Hardened filters.")
         
-        # 2. Set Mode
-        wf.set_project_mode(args.mode)
+        # 2. Set Mode (Only if explicitly provided, otherwise rely on WorkflowManager's auto-detect)
+        if args.mode:
+            wf.set_project_mode(args.mode)
         
         # 3. Remote Repo Creation
         try:
