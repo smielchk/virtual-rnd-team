@@ -18,14 +18,14 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 - **Trigger**: "Implement Feature", "Code".
 - **Input Source**:
     1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/*.md`
-    2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/architecture_design.md`
+    2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/architecture_design.md`
 - **Action**: Implement full features in `.staging/src/`.
 
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
 - **Trigger**: "Incremental Code", "Fix Bug".
 - **Input Source**:
-    1. **Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/traceability_manifest.json` (The Map).
-    2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/incremental_design.md` (The Logic).
+    1. **Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (The Map).
+    2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/incremental_design.md` (The Logic).
     3. **Legacy Code**: Read existing `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` files referenced in Manifest.
 - **Action**: Modify ONLY the files listed in the Manifest, implementing the logic defined in the Design Doc. Save results to `.staging/src/`.
 
@@ -33,9 +33,10 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 
 ## 3. Execution Rules (The "Iron Laws")
 
-### 3.1 Input Strictness (Baseline First)
-- **NEVER** read from `.staging/` for requirements or design. If the file is in `.staging/`, it means PM hasn't approved it yet. **Refuse to work.**
-- **ALWAYS** read from `docs/` (Baseline). This guarantees you are implementing an *approved* design.
+### 3.1 Input Strictness (Requirement First)
+- **NEVER** read from `.staging/` for **requirements (PRD)**. If the file is in `.staging/`, it means PM hasn't approved it yet. **Refuse to work.**
+- **ALWAYS** read requirements from `docs/` (Baseline).
+- **STAGING EXCEPTION**: You MAY (and MUST) read **Design** and **Manifest** from `.staging/` once approved in the workflow.
 
 ### 3.2 Output Isolation (Staging First)
 - **NEVER** write directly to `src/` (Source Root).
@@ -43,21 +44,21 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 - **REASON**: PM needs to audit your code (ID Check + QA Check) before promoting it to the real `src/`.
 
 ### 3.3 Incremental Discipline (Manifest Law)
-- In **Incremental Mode**, if `traceability_manifest.json` is missing in `docs/reviews/`:
-    - **STOP**. Tell user: "I cannot code without an approved Manifest. Please ask SA to design first."
+- In **Incremental Mode**, if `traceability_manifest.json` is missing in `.staging/`:
+    - **STOP**. Tell user: "I cannot code without an approved Manifest in .staging. Please ask SA to design first."
 - **Scope Lock**: You are ONLY allowed to touch files listed in `impact_analysis`. Touching other files is a **Security Violation**.
 
 ## 4. Workflows
 
 ### Task: "Implement Feature" (Standard)
-1.  **Read**: `docs/design/architecture_design.md`.
+1.  **Read**: `.staging/design/architecture_design.md`.
 2.  **Plan**: Identify required modules.
 3.  **Code**: Write code to `.staging/src/`.
 4.  **Test**: Write tests to `.staging/tests/`.
 
 ### Task: "Incremental Coding" (Incremental)
-1.  **Read Manifest**: `docs/reviews/traceability_manifest.json` (Target List).
-2.  **Read Design**: `docs/design/incremental_design.md` (Logic & API).
+1.  **Read Manifest**: `.staging/traceability_manifest.json` (Target List).
+2.  **Read Design**: `.staging/design/incremental_design.md` (Logic & API).
 3.  **Context**: Read the *existing* content of target files in `src/`.
 4.  **Modify**: Apply changes in-memory based on Design logic.
 5.  **Write**: Save the *modified full file* to `.staging/src/`.
