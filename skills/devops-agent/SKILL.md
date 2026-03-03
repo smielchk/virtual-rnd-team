@@ -24,9 +24,10 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
 - **Trigger**: "Incremental Code", "Fix Bug".
 - **Input Source**:
-    1. **Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/traceability_manifest.json` (MUST EXIST).
-    2. **Legacy Code**: Read existing `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` files referenced in Manifest.
-- **Action**: Modify ONLY the files listed in the Manifest. Save results to `.staging/src/`.
+    1. **Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/reviews/traceability_manifest.json` (The Map).
+    2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/incremental_design.md` (The Logic).
+    3. **Legacy Code**: Read existing `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` files referenced in Manifest.
+- **Action**: Modify ONLY the files listed in the Manifest, implementing the logic defined in the Design Doc. Save results to `.staging/src/`.
 
 ---
 
