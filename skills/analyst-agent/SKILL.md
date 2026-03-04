@@ -18,7 +18,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 - **Goal**: Define requirements for a new system.
 - **Trigger**: "Write PRD", "Requirement".
 - **Input**: User's vague idea.
-- **Output**: `.staging/specs/{feature}.md`.
+- **Output**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/{feature}.md`.
 - **ID Format**: `[REQ_001]`.
 
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
@@ -26,8 +26,8 @@ You must first identify the **Project Mode** from context or by checking for `.g
 - **Trigger**: "Incremental PRD", "New Feature for Old System".
 - **Input**:
     1. User's new requirement.
-    2. **CRITICAL**: Read `.staging/legacy_code_anatomy.md` FIRST. If missing, ask SA to scan.
-- **Output**: `.staging/specs/{feature}_incremental.md`.
+    2. **CRITICAL**: Read `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md` FIRST. If missing, ask SA to scan.
+- **Output**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/{feature}_incremental.md`.
 - **ID Format**: `[REQ_NEW_001]`.
 
 ---
