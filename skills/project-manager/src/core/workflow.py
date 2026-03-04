@@ -44,7 +44,29 @@ class WorkflowManager:
         self.review_history_dir = self.project_workspace_root / "docs/reviews"
         self.review_history_dir.mkdir(parents=True, exist_ok=True)
         
+        # [V3.7.8-HARDEN] Enforce .gitignore for .staging
+        self._ensure_gitignore()
+        
         self._load_state()
+
+    def _ensure_gitignore(self):
+        """[HARDENED] Physically ensures .staging/ is ignored by git."""
+        gitignore_path = self.project_workspace_root / ".gitignore"
+        ignore_entry = ".staging/"
+        
+        try:
+            if not gitignore_path.exists():
+                with open(gitignore_path, "w") as f:
+                    f.write(f"{ignore_entry}\n")
+                self.logger.info(f"Created .gitignore with '{ignore_entry}'")
+            else:
+                with open(gitignore_path, "r+") as f:
+                    content = f.read()
+                    if ignore_entry not in content:
+                        f.write(f"\n{ignore_entry}\n")
+                        self.logger.info(f"Appended '{ignore_entry}' to .gitignore")
+        except Exception as e:
+            self.logger.warning(f"Failed to update .gitignore: {e}")
 
     def _detect_src_root(self):
         """[V3.6.3-ADAPT] Intelligent fallback for non-standard directory structures."""
