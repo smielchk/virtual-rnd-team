@@ -40,42 +40,42 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ## 3. Mandatory Workflows & Artifacts
 
 ### 3.1 Task: "Scan Legacy Code" (Incremental Discovery)
-**Objective**: Understand the existing system before changing it.
-**Input**: Read `src/` files.
+**Objective**: 在改动前深入理解现有系统。
+**Input**: 读取 `src/` 文件。
 **Output Path**: `.staging/legacy_code_anatomy.md`
 **Template**:
 ```markdown
-# Legacy Code Anatomy
-## 1. System Overview
-- **Tech Stack**: (e.g., Python 3.9, Flask)
-- **Core Modules**: (List key files)
+# 遗留代码解剖报告 (Legacy Code Anatomy)
+## 1. 系统概览
+- **技术栈**: (例如：Python 3.9, FastAPI)
+- **核心模块**: (列出关键文件及功能)
 
-## 2. Critical Paths
-- **Auth Flow**: How users login? (File: `src/auth.py`)
-- **Data Access**: DB schema overview.
+## 2. 核心链路分析
+- **鉴权流程**: 用户如何登录/授权？ (文件: `src/auth.py`)
+- **数据访问**: 数据库架构及访问模式概览。
 
-## 3. Risk Assessment
-- **High Risk**: (Hardcoded secrets, complexity)
+## 3. 风险评估
+- **高风险点**: (例如：硬编码密钥、代码复杂度过高、缺乏测试覆盖)
 ```
 
 ### 3.2 Task: "Design System" (Standard Mode)
-**Objective**: Create a clean, new architecture.
-**Input**: Read APPROVED PRD from `docs/specs/`.
+**Objective**: 创建全新的、整洁的系统架构。
+**Input**: 读取 `docs/specs/` 目录下已批准的 PRD。
 **Output Path**: `.staging/design/architecture_design.md`
 **Content**:
-- **System Context**: C4 Diagram (System Context).
-- **Container Diagram**: Key services/modules.
-- **API Definition**: RESTful endpoints.
-- **Database Schema**: ER Diagram (Mermaid).
+- **系统上下文**: C4 图 (System Context)。
+- **容器图**: 核心服务/模块拆解。
+- **接口定义**: RESTful 接口规格。
+- **数据库设计**: ER 图 (Mermaid)。
 
 ### 3.3 Task: "Incremental Design" (Incremental Mode)
-**Objective**: Define *how* to change the system (Design) and *where* to change it (Manifest).
-**Input**: Read APPROVED PRD (`[REQ_NEW_xxx]`) + APPROVED Anatomy from `.staging/`.
+**Objective**: 定义“如何改”(Design) 以及 “在哪里改”(Manifest)。
+**Input**: 读取已批准的 PRD (`[REQ_NEW_xxx]`) + 已批准的解剖报告 (来自 `.staging/`)。
 **Output 1**: `.staging/design/incremental_design.md`
 **Content**:
-- **Interaction Flow**: Mermaid Sequence Diagram showing how new code calls old code.
-- **API Changes**: New endpoints or modified signatures.
-- **DB Changes**: Schema updates.
+- **交互流程**: Mermaid 时序图，展示新代码如何调用旧代码。
+- **接口变动**: 新增接口或修改现有接口签名。
+- **数据库变动**: 数据库表结构更新。
 
 **Output 2**: `.staging/traceability_manifest.json`
 **Format Constraint**: STRICT JSON.
@@ -89,12 +89,12 @@ You must first identify the **Project Mode** from context or by checking for `.g
       "file_path": "src/user_service.py",
       "change_type": "MODIFY",
       "line_range": "50-80",
-      "description": "Add user recycling logic."
+      "description": "增加用户回收逻辑。"
     },
     {
       "file_path": "src/models.py",
       "change_type": "ADD",
-      "description": "Add `deleted_at` column."
+      "description": "新增 `deleted_at` 字段。"
     }
   ]
 }
