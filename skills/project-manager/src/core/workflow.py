@@ -130,10 +130,12 @@ class WorkflowManager:
         try:
             with open(self.approval_history_file, "r") as f:
                 history = json.load(f)
+                # [V3.7.6-FIX] Strict status check: MUST be 'APPROVED'
                 approved = any(entry.get("phase") == phase and entry.get("status") == "APPROVED" for entry in history)
+                
                 if approved:
                     return True, f"Phase {phase} is approved."
-                return False, f"🚨 PHASE LOCKED: Phase '{phase}' lacks human approval."
+                return False, f"🚨 PHASE LOCKED: Phase '{phase}' has not been approved by human expert."
         except Exception as e:
             return False, f"🚨 Approval Check Error: {e}"
 
