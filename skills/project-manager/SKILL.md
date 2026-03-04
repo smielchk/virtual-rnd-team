@@ -1,9 +1,9 @@
 ---
 name: project-manager
-description: "智能项目管理专家 v3.6.2 (Hardened)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
+description: "智能项目管理专家 v3.7.6+ (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
 ---
 
-# 项目经理 Skill (v3.6.2 Hardened)
+# 项目经理 Skill (v3.7.6+ Smart-Core)
 
 专业研发项目管理与虚拟团队指挥官。
 
@@ -162,7 +162,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ```json
 {
   "project_mode": "standard | incremental",
-  "version": "3.6.2",
+  "version": "3.7.6+",
   "artifacts": {
     "filename": {
       "type": "requirements | design | src | tests | review",
