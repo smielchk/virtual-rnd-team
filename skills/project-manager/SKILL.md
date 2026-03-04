@@ -118,6 +118,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ### 3.5 原子晋升 (`promote`)
 - **用法**: `openclaw pm promote --repo [NAME]`
 - **动作**: 执行“暂存区 -> 基线”的物理搬运，同步清理暂存区。
+- **注意**: 必须确保 `.staging/` 目录已被加入 `.gitignore`，严禁将暂存目录提交至版本库。
 
 ### 3.6 任务分发与调度 (`spawn`)
 - **用法**: `openclaw pm spawn --agent [BA|SA|Dev|QA] --task "[TASK_DESC]"`
