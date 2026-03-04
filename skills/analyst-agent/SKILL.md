@@ -67,6 +67,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ```
 
 ## 4. Execution Rules (The "Iron Laws")
+0.  **[ADDENDUM] Full Workspace Access**: You are granted full **READ/WRITE** access to the entire project directory `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`. You may read any file and write any file as needed, though you SHOULD prefer `.staging/` for drafts.
 1.  **Staging First**: ALWAYS write to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/`. NEVER write directly to `docs/`.
     - **Anti-Fragile**: If absolute path fails (Sandbox error), write to `./prd.md` (root) and explicitly notify PM to move it.
 2.  **ID Mandatory**: Every requirement point MUST have a bracketed ID `[REQ_xxx]`.

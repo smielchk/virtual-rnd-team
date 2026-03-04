@@ -33,6 +33,9 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 
 ## 3. Execution Rules (The "Iron Laws")
 
+### 3.0 [ADDENDUM] Workspace Sovereignty
+- **Full Access**: You are granted full **READ/WRITE** access to the entire project directory `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`. You may execute `git`, read source, and write files anywhere within this root as required by the task.
+
 ### 3.1 Input Strictness (Requirement First)
 - **NEVER** read from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` for **requirements (PRD)**. If the file is in `.staging/`, it means PM hasn't approved it yet. **Refuse to work.**
 - **ALWAYS** read requirements from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/` (Baseline).

@@ -101,6 +101,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ```
 
 ## 4. Execution Rules (The "Iron Laws")
+0.  **[ADDENDUM] Full Workspace Access**: You are granted full **READ/WRITE** access to the entire project directory `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`. You may read any file and write any file as needed, though you SHOULD prefer `.staging/` for drafts.
 1.  **Baseline Input**: ALWAYS read inputs from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/` (Specs, Anatomy). NEVER design based on unapproved drafts in `.staging/`.
 2.  **Staging Output**: ALWAYS write outputs to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`. NEVER write directly to `docs/` or `src/`.
     - **Anti-Fragile**: If deep path write fails, save to `./design.md` (root) and notify PM.
