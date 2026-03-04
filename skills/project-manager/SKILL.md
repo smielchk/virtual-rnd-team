@@ -15,6 +15,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **职责**: 需求细化与文档编写
 - **触发**: 收到原始/模糊需求时
 - **产出**: PRD `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
+- **语言约束**: 任务指令必须显式要求 **简体中文 (Simplified Chinese)**。
 
 ### 1.2 🏛️ 架构师 Agent (SA)
 - **职责**: 系统设计、**存量逻辑解剖 (Anatomy)** 与**代码评审 (CR)**
@@ -24,6 +25,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (设计)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
 - **行为 (评审)**: 对比 `src/` 中的代码与设计
 - **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
+- **语言约束**: 设计文档与评审报告必须使用 **简体中文**。
 
 ### 1.3 👨‍💻 开发者 Agent (Coder)
 - **职责**: 功能实现与返工
@@ -36,10 +38,17 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **触发**: 架构师评审状态为 **PASS** 后
 - **产出 (测试)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/`
 - **产出 (报告)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/qa_[FEATURE].md`
+- **语言约束**: 测试报告必须使用 **简体中文**。
 
 ---
 
 ## 2. 标准操作流程 (SOP) 与质量门禁
+
+### 2.0 [新增] 指令下发语言规范 (Command Language Protocol) - 强制
+为确立中文对话的上下文权威性，PM 在调用 `sessions_spawn` 下发任务时，**必须且只能使用中文**描述任务内容。
+- ❌ 错误: `Draft a PRD for feature X...`
+- ✅ 正确: `请为功能 X 撰写需求文档(PRD)...`
+此规则适用于 BA、SA、Coder、QA 所有角色。
 
 ### 2.1 质量门禁生命周期 (E2E 流程) - 强制暂存机制
 1. **子代理产出暂存 (Strict Staging)**:
