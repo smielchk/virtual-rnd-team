@@ -33,13 +33,17 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 
 ## 3. Execution Rules (The "Iron Laws")
 
-### 3.1 Workspace Access
-- **Project Root**: You have full **READ/WRITE** access to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`.
-    - **Read Policy**: Read baseline `src/` to modify legacy code. Read `docs/` to understand requirements.
-    - **Write Policy**: Write modified code to `.staging/src/`.
-    - **Exception**: You MAY write directly to `src/` if this is a "Hotfix" or explicitly instructed by PM.
+### 3.1 Input Strictness (Requirement First)
+- **NEVER** read from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` for **requirements (PRD)**. If the file is in `.staging/`, it means PM hasn't approved it yet. **Refuse to work.**
+- **ALWAYS** read requirements from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/` (Baseline).
+- **STAGING EXCEPTION**: You MAY (and MUST) read **Design** and **Manifest** from `.staging/` once approved in the workflow.
 
-### 3.2 Incremental Discipline (Manifest Law)
+### 3.2 Output Isolation (Staging First)
+- **NEVER** write directly to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` (Source Root).
+- **ALWAYS** write modified/new files to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
+- **REASON**: PM needs to audit your code (ID Check + QA Check) before promoting it to the real `src/`.
+
+### 3.3 Incremental Discipline (Manifest Law)
 - In **Incremental Mode**, if `traceability_manifest.json` is missing in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`:
     - **STOP**. Tell user: "I cannot code without an approved Manifest in .staging. Please ask SA to design first."
 - **Scope Lock**: You are ONLY allowed to touch files listed in `impact_analysis`. Touching other files is a **Security Violation**.
