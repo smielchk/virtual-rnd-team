@@ -12,12 +12,14 @@ description: "智能项目管理专家 v3.7.6+ (Smart-Core)。支持多智能体
 PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队**。
 
 ### 1.1 🕵️ 分析师 Agent (BA)
+- **Agent ID**: `analyst-agent`
 - **职责**: 需求细化与文档编写
 - **触发**: 收到原始/模糊需求时
 - **产出**: PRD `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
 - **语言约束**: 任务指令必须显式要求 **简体中文 (Simplified Chinese)**。
 
 ### 1.2 🏛️ 架构师 Agent (SA)
+- **Agent ID**: `architect-agent`
 - **职责**: 系统设计、**存量逻辑解剖 (Anatomy)** 与**代码评审 (CR)**
 - **触发1 (解剖)**: 增量模式启动后，需求分析前
 - **触发2 (设计)**: PRD 审批通过后
@@ -28,12 +30,14 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **语言约束**: 设计文档与评审报告必须使用 **简体中文**。
 
 ### 1.3 👨‍💻 开发者 Agent (Coder)
+- **Agent ID**: `devops-agent` (复用全栈能力)
 - **职责**: 功能实现与返工
 - **触发**: 设计审批通过后
 - **输入**: 必须阅读 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/` 下的设计
 - **产出 (源码)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`
 
 ### 1.4 🧪 QA Agent (Tester)
+- **Agent ID**: `devops-agent` (复用全栈能力)
 - **职责**: 集成测试
 - **触发**: 架构师评审状态为 **PASS** 后
 - **产出 (测试)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/`
