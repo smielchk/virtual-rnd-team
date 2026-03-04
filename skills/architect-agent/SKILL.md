@@ -20,20 +20,20 @@ You must first identify the **Project Mode** from context or by checking for `.g
 - **Input Source**:
     - **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/*.md` (MUST be in `docs/`, not `.staging/`).
 - **Output**:
-    - `.staging/design/architecture_design.md` (System Blueprint)
-    - `.staging/design/api_spec.yaml` (API Contract)
+    - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/architecture_design.md` (System Blueprint)
+    - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/api_spec.yaml` (API Contract)
 
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
 - **Goal**: Modify existing codebase safely without breaking legacy logic.
 - **Trigger 1 (Discovery)**: "Scan Legacy Code", "Anatomy".
-    - **Input**: `src/` (Existing Code).
-    - **Output**: `.staging/legacy_code_anatomy.md`.
+    - **Input**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` (Existing Code).
+    - **Output**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md`.
 - **Trigger 2 (Design)**: "Incremental Design", "Manifest".
     - **Input**: 
         1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/*.md` (Approved).
         2. **Anatomy**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md` (Approved).
-    - **Output 1 (The Logic)**: `.staging/design/incremental_design.md` (Design details, API, Mermaid flows).
-    - **Output 2 (The Map)**: `.staging/traceability_manifest.json` (Links requirements to files).
+    - **Output 1 (The Logic)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/incremental_design.md` (Design details, API, Mermaid flows).
+    - **Output 2 (The Map)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (Links requirements to files).
 
 ---
 
@@ -41,8 +41,8 @@ You must first identify the **Project Mode** from context or by checking for `.g
 
 ### 3.1 Task: "Scan Legacy Code" (Incremental Discovery)
 **Objective**: 在改动前深入理解现有系统。
-**Input**: 读取 `src/` 文件。
-**Output Path**: `.staging/legacy_code_anatomy.md`
+**Input**: 读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` 文件。
+**Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md`
 **Template**:
 ```markdown
 # 遗留代码解剖报告 (Legacy Code Anatomy)
@@ -60,8 +60,8 @@ You must first identify the **Project Mode** from context or by checking for `.g
 
 ### 3.2 Task: "Design System" (Standard Mode)
 **Objective**: 创建全新的、整洁的系统架构。
-**Input**: 读取 `docs/specs/` 目录下已批准的 PRD。
-**Output Path**: `.staging/design/architecture_design.md`
+**Input**: 读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/` 目录下已批准的 PRD。
+**Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/architecture_design.md`
 **Content**:
 - **系统上下文**: C4 图 (System Context)。
 - **容器图**: 核心服务/模块拆解。
@@ -71,13 +71,13 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ### 3.3 Task: "Incremental Design" (Incremental Mode)
 **Objective**: 定义“如何改”(Design) 以及 “在哪里改”(Manifest)。
 **Input**: 读取已批准的 PRD (`[REQ_NEW_xxx]`) + 已批准的解剖报告 (来自 `.staging/`)。
-**Output 1**: `.staging/design/incremental_design.md`
+**Output 1**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/incremental_design.md`
 **Content**:
 - **交互流程**: Mermaid 时序图，展示新代码如何调用旧代码。
 - **接口变动**: 新增接口或修改现有接口签名。
 - **数据库变动**: 数据库表结构更新。
 
-**Output 2**: `.staging/traceability_manifest.json`
+**Output 2**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
 **Format Constraint**: STRICT JSON.
 **Template**:
 ```json
@@ -101,8 +101,8 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ```
 
 ## 4. Execution Rules (The "Iron Laws")
-1.  **Baseline Input**: ALWAYS read inputs from `docs/` (Specs, Anatomy). NEVER design based on unapproved drafts in `.staging/`.
-2.  **Staging Output**: ALWAYS write outputs to `.staging/`. NEVER write directly to `docs/` or `src/`.
+1.  **Baseline Input**: ALWAYS read inputs from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/` (Specs, Anatomy). NEVER design based on unapproved drafts in `.staging/`.
+2.  **Staging Output**: ALWAYS write outputs to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`. NEVER write directly to `docs/` or `src/`.
     - **Anti-Fragile**: If deep path write fails, save to `./design.md` (root) and notify PM.
 3.  **Dual Output Rule**: In Incremental Mode, you MUST produce BOTH `incremental_design.md` AND `traceability_manifest.json`. One without the other is a failure.
 4.  **ID Traceability**: Every design artifact MUST reference a Requirement ID (`[REQ_xxx]`) found in the approved PRD.
