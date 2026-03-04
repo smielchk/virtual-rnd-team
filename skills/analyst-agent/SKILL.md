@@ -35,35 +35,35 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ## 3. Mandatory Workflows & Artifacts
 
 ### 3.1 Task: "Write PRD" (Standard Mode)
-**Objective**: Clear, independent requirements.
+**Objective**: 编写清晰、独立的业务需求。
 **Output Path**: `.staging/specs/{feature_name}.md`
 **Template**:
 ```markdown
-# PRD: {Feature Name}
+# 产品需求文档 (PRD): {功能名称}
 
-## 1. User Story
-> As a [Role], I want to [Action], so that [Benefit].
+## 1. 用户故事 (User Story)
+> 作为一名 [角色], 我希望能够 [执行动作], 以便实现 [预期收益]。
 
-## 2. Requirements (Standard)
-- **[REQ_001]** {Title}: {Description}
-    - **AC**: Given/When/Then.
-- **[REQ_002]** {Title}: {Description}
+## 2. 业务需求 (标准模式)
+- **[REQ_001]** {标题}: {详细描述}
+    - **验收标准 (AC)**: 假设.../当.../那么...
+- **[REQ_002]** {标题}: {详细描述}
 ```
 
 ### 3.2 Task: "Incremental PRD" (Incremental Mode)
-**Objective**: Requirements that respect legacy constraints.
+**Objective**: 编写尊重存量逻辑约束的增量需求。
 **Output Path**: `.staging/specs/{feature_name}_incremental.md`
 **Template**:
 ```markdown
-# Incremental PRD: {Feature Name}
+# 增量需求文档 (Incremental PRD): {功能名称}
 
-## 1. Context (From Anatomy)
-> Based on `legacy_code_anatomy.md`, this feature impacts module: `src/auth.py`.
+## 1. 业务上下文 (源自解剖报告)
+> 根据 `legacy_code_anatomy.md`，本功能将影响模块: `src/auth.py`。
 
-## 2. Requirements (Incremental)
-- **[REQ_NEW_001]** {Title}: {Description}
-    - **Legacy Anchor**: Extends logic in `src/auth.py` (Function: `login`).
-    - **AC**: Verify old login still works.
+## 2. 增量业务需求
+- **[REQ_NEW_001]** {标题}: {详细描述}
+    - **存量锚点**: 扩展 `src/auth.py` 中的逻辑 (函数名: `login`)。
+    - **验收标准 (AC)**: 验证原有登录逻辑在修改后依然保持正常。
 ```
 
 ## 4. Execution Rules (The "Iron Laws")
