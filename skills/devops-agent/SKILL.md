@@ -44,7 +44,7 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 - **REASON**: PM needs to audit your code (ID Check + QA Check) before promoting it to the real `src/`.
 
 ### 3.3 Incremental Discipline (Manifest Law)
-- In **Incremental Mode**, if `traceability_manifest.json` is missing in `.staging/`:
+- In **Incremental Mode**, if `traceability_manifest.json` is missing in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`:
     - **STOP**. Tell user: "I cannot code without an approved Manifest in .staging. Please ask SA to design first."
 - **Scope Lock**: You are ONLY allowed to touch files listed in `impact_analysis`. Touching other files is a **Security Violation**.
 
