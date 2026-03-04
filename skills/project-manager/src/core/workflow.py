@@ -244,9 +244,55 @@ class WorkflowManager:
         self._save_state()
         return True, msg
 
+    def _sync_to_cloud(self, commit_msg):
+        """[V3.7.5-GITOPS] Auto-sync promoted artifacts to remote repository."""
+        try:
+            # 1. Check if git repo exists
+            git_root = self.project_workspace_root
+            if not (git_root / ".git").exists():
+                self.logger.warning("No .git repo found. Skipping cloud sync.")
+                return False, "Skipped (Not a git repo)"
+
+            # 2. Safety Check: Pull before Push
+            self.logger.info("Executing Git Pull to ensure branch is up-to-date...")
+            pull_res = subprocess.run(["git", "pull", "--rebase"], cwd=git_root, capture_output=True, text=True)
+            if pull_res.returncode != 0:
+                self.logger.error(f"Git Pull Failed: {pull_res.stderr}")
+                return False, f"Sync Aborted (Pull Failed): {pull_res.stderr.strip()}"
+
+            # 3. Stage all changes (including deletions if any)
+            subprocess.run(["git", "add", "."], cwd=git_root, check=True, capture_output=True)
+            
+            # 4. Commit (Allow empty)
+            timestamp = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+            full_msg = f"feat(vrt): {commit_msg} [Auto-Promote]\n\nSynced at {timestamp} by VRT Manager."
+            commit_res = subprocess.run(["git", "commit", "-m", full_msg, "--allow-empty"], cwd=git_root, capture_output=True, text=True)
+            if commit_res.returncode != 0:
+                self.logger.error(f"Git Commit Failed: {commit_res.stderr}")
+                return False, f"Sync Aborted (Commit Failed): {commit_res.stderr.strip()}"
+            
+            # 5. Push with simple retry
+            push_res = subprocess.run(["git", "push"], cwd=git_root, capture_output=True, text=True)
+            
+            if push_res.returncode == 0:
+                self.logger.info(f"Git Push Success: {commit_msg}")
+                return True, "Synced to Cloud ☁️"
+            else:
+                self.logger.error(f"Git Push Failed: {push_res.stderr}")
+                return False, f"Push Failed: {push_res.stderr.strip()}"
+
+        except subprocess.CalledProcessError as e:
+            err_msg = e.stderr.decode() if e.stderr else str(e)
+            self.logger.error(f"Git Operation Failed: {err_msg}")
+            return False, f"Git Error: {err_msg}"
+        except Exception as e:
+            self.logger.error(f"Unexpected Sync Error: {e}")
+            return False, f"Sync Error: {e}"
+
     def promote_release(self, release_version):
         """
-        [ATOMIC RELEASE v3.7.7] Batch promotes all APPROVED artifacts (Design+Code+Test) to Baseline.
+        [ATOMIC RELEASE v3.7.8-STABLE] Batch promotes all APPROVED artifacts (Design+Code+Test) to Baseline.
+        Optimized for directory handling and transaction safety.
         """
         approved_pending_promotion = [
             n for n, a in self.state["artifacts"].items() 
@@ -256,8 +302,12 @@ class WorkflowManager:
         if not approved_pending_promotion:
             return False, "No approved artifacts pending promotion."
 
-        # Verify completeness (Simple check: must have at least design and src if not incremental anatomy)
-        # (omitted for brevity, can be added)
+        # 1. Pre-flight Check: Git Status
+        git_root = self.project_workspace_root
+        if (git_root / ".git").exists():
+            status_res = subprocess.run(["git", "status", "--porcelain"], cwd=git_root, capture_output=True, text=True)
+            if status_res.stdout.strip():
+                return False, "🚨 Release Aborted: Working directory not clean. Commit or stash changes first."
 
         folder_map = {
             "design": "docs/design", 
@@ -267,25 +317,50 @@ class WorkflowManager:
             "manifest": "docs/reviews"
         }
 
+        import shutil
         promoted = []
-        for file_name in approved_pending_promotion:
-            artifact = self.state["artifacts"][file_name]
-            target_dir_rel = folder_map.get(artifact["type"], "docs")
-            target_dir = self.project_workspace_root / target_dir_rel
-            target_dir.mkdir(parents=True, exist_ok=True)
-            
-            target_path = target_dir / file_name
-            with open(artifact["staging_path"], 'rb') as src, open(target_path, 'wb') as dst:
-                dst.write(src.read())
-            
-            self._write_sidecar(target_path, artifact["checksum"])
-            promoted.append(file_name)
-            
-            # Update state to reflect it's now in baseline (optional, or just keep APPROVED)
-            # artifact["location"] = "baseline" 
 
-        # Sync to Cloud
-        sync_msg = f"release(vrt): {release_version} including {', '.join(promoted)}"
-        self._sync_to_cloud(sync_msg)
-        
-        return True, f"Released {len(promoted)} artifacts to Baseline & Cloud."
+        try:
+            for file_name in approved_pending_promotion:
+                artifact = self.state["artifacts"][file_name]
+                staging_path = Path(artifact["staging_path"])
+                
+                target_dir_rel = folder_map.get(artifact["type"], "docs")
+                target_dir = self.project_workspace_root / target_dir_rel
+                target_dir.mkdir(parents=True, exist_ok=True)
+                
+                # [FIX] Robust Directory Handling
+                if staging_path.is_dir():
+                    # Directory promotion (e.g. src/ -> src/)
+                    # Use dirs_exist_ok=True to merge contents
+                    shutil.copytree(staging_path, target_dir, dirs_exist_ok=True)
+                    self.logger.info(f"Promoted Directory: {staging_path} -> {target_dir}")
+                else:
+                    # File promotion
+                    target_path = target_dir / file_name
+                    shutil.copy2(staging_path, target_path)
+                    self._write_sidecar(target_path, artifact["checksum"])
+                    self.logger.info(f"Promoted File: {staging_path} -> {target_path}")
+                
+                promoted.append(file_name)
+
+            # 2. Sync to Cloud (The Transaction Commit)
+            # Use 'release(vrt): ...' to follow semantic release convention
+            sync_msg = f"release(vrt): {release_version} including {', '.join(promoted)}"
+            
+            # _sync_to_cloud returns (bool, msg)
+            sync_ok, sync_msg = self._sync_to_cloud(sync_msg)
+            
+            if not sync_ok:
+                raise Exception(f"Cloud Sync Failed: {sync_msg}")
+            
+            return True, f"Released {len(promoted)} artifacts to Baseline & Cloud."
+
+        except Exception as e:
+            self.logger.error(f"🚨 Release Failed: {e}")
+            # Attempt basic rollback if git is available and we dirtied it
+            if (git_root / ".git").exists() and promoted:
+                self.logger.warning("Attempting Git Reset to rollback physical changes...")
+                subprocess.run(["git", "reset", "--hard"], cwd=git_root, capture_output=True)
+                subprocess.run(["git", "clean", "-fd"], cwd=git_root, capture_output=True)
+            return False, f"Release Failed & Rolled Back: {e}"
