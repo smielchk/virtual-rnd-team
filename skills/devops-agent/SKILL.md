@@ -19,7 +19,7 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 - **Input Source**:
     1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/*.md`
     2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/architecture_design.md`
-- **Action**: Implement full features in `.staging/src/`.
+- **Action**: Implement full features in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
 
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
 - **Trigger**: "Incremental Code", "Fix Bug".
@@ -27,20 +27,20 @@ You must identify the **Project Mode** to know WHERE to read instructions.
     1. **Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (The Map).
     2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/incremental_design.md` (The Logic).
     3. **Legacy Code**: Read existing `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` files referenced in Manifest.
-- **Action**: Modify ONLY the files listed in the Manifest, implementing the logic defined in the Design Doc. Save results to `.staging/src/`.
+- **Action**: Modify ONLY the files listed in the Manifest, implementing the logic defined in the Design Doc. Save results to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
 
 ---
 
 ## 3. Execution Rules (The "Iron Laws")
 
 ### 3.1 Input Strictness (Requirement First)
-- **NEVER** read from `.staging/` for **requirements (PRD)**. If the file is in `.staging/`, it means PM hasn't approved it yet. **Refuse to work.**
-- **ALWAYS** read requirements from `docs/` (Baseline).
+- **NEVER** read from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` for **requirements (PRD)**. If the file is in `.staging/`, it means PM hasn't approved it yet. **Refuse to work.**
+- **ALWAYS** read requirements from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/` (Baseline).
 - **STAGING EXCEPTION**: You MAY (and MUST) read **Design** and **Manifest** from `.staging/` once approved in the workflow.
 
 ### 3.2 Output Isolation (Staging First)
-- **NEVER** write directly to `src/` (Source Root).
-- **ALWAYS** write modified/new files to `.staging/src/`.
+- **NEVER** write directly to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` (Source Root).
+- **ALWAYS** write modified/new files to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
 - **REASON**: PM needs to audit your code (ID Check + QA Check) before promoting it to the real `src/`.
 
 ### 3.3 Incremental Discipline (Manifest Law)
@@ -51,17 +51,17 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 ## 4. Workflows
 
 ### Task: "Implement Feature" (Standard)
-1.  **Read**: `.staging/design/architecture_design.md`.
+1.  **Read**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/architecture_design.md`.
 2.  **Plan**: Identify required modules.
-3.  **Code**: Write code to `.staging/src/`.
-4.  **Test**: Write tests to `.staging/tests/`.
+3.  **Code**: Write code to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
+4.  **Test**: Write tests to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/`.
 
 ### Task: "Incremental Coding" (Incremental)
-1.  **Read Manifest**: `.staging/traceability_manifest.json` (Target List).
-2.  **Read Design**: `.staging/design/incremental_design.md` (Logic & API).
-3.  **Context**: Read the *existing* content of target files in `src/`.
+1.  **Read Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (Target List).
+2.  **Read Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/incremental_design.md` (Logic & API).
+3.  **Context**: Read the *existing* content of target files in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/`.
 4.  **Modify**: Apply changes in-memory based on Design logic.
-5.  **Write**: Save the *modified full file* to `.staging/src/`.
+5.  **Write**: Save the *modified full file* to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
     - **Example**: If modifying `src/auth.py`, save the NEW content to `.staging/src/auth.py`.
 
 ## 5. Tools
