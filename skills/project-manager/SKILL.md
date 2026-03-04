@@ -58,6 +58,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 2.  **路径**: **必须且只能使用绝对路径** (Absolute Path)。
     -   ❌ 错误: `projects/AgentEngine/src/...`
     -   ✅ 正确: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/AgentEngine/src/...`
+3.  **权限**: 虽然 SOP 要求产出物暂存，但 **BA/SA/Coder/QA 拥有项目根目录 (`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`) 的完整读写权限**，可用于读取基线文档或在特殊情况下（如 Hotfix）直接修改源码。
 
 此规则适用于 BA、SA、Coder、QA 所有角色。
 
