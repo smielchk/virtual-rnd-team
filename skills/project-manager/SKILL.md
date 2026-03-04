@@ -16,6 +16,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **职责**: 需求细化与文档编写
 - **触发**: 收到原始/模糊需求时
 - **产出**: PRD `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
+- **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径** (如 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/...`)，严禁使用相对路径。
 - **语言约束**: 任务指令必须显式要求 **简体中文 (Simplified Chinese)**。
 
 ### 1.2 🏛️ 架构师 Agent (SA)
@@ -27,6 +28,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (设计)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
 - **行为 (评审)**: 对比 `src/` 中的代码与设计
 - **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
+- **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 - **语言约束**: 设计文档与评审报告必须使用 **简体中文**。
 
 ### 1.3 👨‍💻 开发者 Agent (Coder)
@@ -35,6 +37,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **触发**: 设计审批通过后
 - **输入**: 必须阅读 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/` 下的设计
 - **产出 (源码)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`
+- **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 
 ### 1.4 🧪 QA Agent (Tester)
 - **Agent ID**: `devops-agent` (复用全栈能力)
@@ -42,16 +45,20 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **触发**: 架构师评审状态为 **PASS** 后
 - **产出 (测试)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/`
 - **产出 (报告)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/qa_[FEATURE].md`
+- **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 - **语言约束**: 测试报告必须使用 **简体中文**。
 
 ---
 
 ## 2. 标准操作流程 (SOP) 与质量门禁
 
-### 2.0 [新增] 指令下发语言规范 (Command Language Protocol) - 强制
-为确立中文对话的上下文权威性，PM 在调用 `sessions_spawn` 下发任务时，**必须且只能使用中文**描述任务内容。
-- ❌ 错误: `Draft a PRD for feature X...`
-- ✅ 正确: `请为功能 X 撰写需求文档(PRD)...`
+### 2.0 [新增] 指令下发语言与路径规范 (Command Protocol) - 强制
+为确立中文对话的上下文权威性及物理路径的准确性，PM 在调用 `sessions_spawn` 下发任务时，必须遵守以下协议：
+1.  **语言**: **必须且只能使用中文**描述任务内容。
+2.  **路径**: **必须且只能使用绝对路径** (Absolute Path)。
+    -   ❌ 错误: `projects/AgentEngine/src/...`
+    -   ✅ 正确: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/AgentEngine/src/...`
+
 此规则适用于 BA、SA、Coder、QA 所有角色。
 
 ### 2.1 质量门禁生命周期 (E2E 流程) - 强制暂存机制
