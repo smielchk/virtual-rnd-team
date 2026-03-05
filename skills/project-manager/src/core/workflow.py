@@ -50,21 +50,30 @@ class WorkflowManager:
         self._load_state()
 
     def _ensure_gitignore(self):
-        """[HARDENED] Physically ensures .staging/ is ignored by git."""
+        """[HARDENED v3.8.2] Physically ensures .staging/ and *.sha256 are ignored by git."""
         gitignore_path = self.project_workspace_root / ".gitignore"
-        ignore_entry = ".staging/"
+        ignore_entries = [".staging/", "*.sha256"]
         
         try:
             if not gitignore_path.exists():
                 with open(gitignore_path, "w") as f:
-                    f.write(f"{ignore_entry}\n")
-                self.logger.info(f"Created .gitignore with '{ignore_entry}'")
+                    f.write("\n".join(ignore_entries) + "\n")
+                self.logger.info(f"Created .gitignore with {ignore_entries}")
             else:
                 with open(gitignore_path, "r+") as f:
                     content = f.read()
-                    if ignore_entry not in content:
-                        f.write(f"\n{ignore_entry}\n")
-                        self.logger.info(f"Appended '{ignore_entry}' to .gitignore")
+                    updated = False
+                    for entry in ignore_entries:
+                        if entry not in content:
+                            # Add newline if needed
+                            if not content.endswith("\n"):
+                                f.write("\n")
+                                content += "\n"
+                            f.write(f"{entry}\n")
+                            content += f"{entry}\n"
+                            updated = True
+                    if updated:
+                        self.logger.info(f"Updated .gitignore with missing entries from {ignore_entries}")
         except Exception as e:
             self.logger.warning(f"Failed to update .gitignore: {e}")
 
