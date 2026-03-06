@@ -43,7 +43,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **Agent ID**: `devops-agent` (复用全栈能力)
 - **职责**: 验证与验收 (Verification & Acceptance)
 - **触发**: 人类专家评审通过 (Human Review Approved) 并下达验证指令后
-- **输入**: 待验证的代码 (`.staging/src` 或 `src/`) 与 对应的设计文档
+- **输入**: 待验证的代码 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/` 与 设计文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/`
 - **产出 (测试)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/` (自动化脚本)
 - **产出 (报告)**: 验证日志与覆盖率报告 (Verification Log & Coverage Report)
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
