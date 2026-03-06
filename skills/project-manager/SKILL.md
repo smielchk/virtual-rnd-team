@@ -41,10 +41,11 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ### 1.4 🧪 QA Agent (Tester)
 - **Agent ID**: `devops-agent` (复用全栈能力)
-- **职责**: 集成测试
-- **触发**: 架构师评审状态为 **PASS** 后
-- **产出 (测试)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/`
-- **产出 (报告)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/qa_[FEATURE].md`
+- **职责**: 验证与验收 (Verification & Acceptance)
+- **触发**: 人类专家评审通过 (Human Review Approved) 并下达验证指令后
+- **输入**: 待验证的代码 (`.staging/src` 或 `src/`) 与 对应的设计文档
+- **产出 (测试)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/` (自动化脚本)
+- **产出 (报告)**: 验证日志与覆盖率报告 (Verification Log & Coverage Report)
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 - **语言约束**: 测试报告必须使用 **简体中文**。
 
@@ -139,7 +140,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ### 3.5 原子晋升 (`promote`)
 - **用法**: `openclaw pm promote --repo [NAME]`
 - **动作**: 执行“暂存区 -> 基线”的物理搬运，同步清理暂存区。
-- **注意**: 必须确保 `.staging/` 目录已被加入 `.gitignore`，严禁将暂存目录提交至版本库。
+- **物理清洁度**: 必须确保 `.staging/` 及所有指纹文件 (`*.sha256`) 已加入 `.gitignore`，严禁将其提交至版本库基线。
 
 ### 3.6 任务分发与调度 (`spawn`)
 - **用法**: `openclaw pm spawn --agent [BA|SA|Dev|QA] --task "[TASK_DESC]"`
