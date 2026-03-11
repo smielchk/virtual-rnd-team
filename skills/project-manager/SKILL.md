@@ -83,6 +83,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 4. **人类专家硬门禁 (Human Approval Lock) - [核心加固]**:
     - **物理阻塞**：在 `approval_history.json` 产生 `APPROVED` 记录前，PM 严禁启动下一阶段的 Agent 任务。
     - **物理解锁**：人类专家通过显式指令（如“准予开发”）解锁。
+    - **PM 调度接力**：一旦人类专家审批通过解锁，PM **必须立即**通过 `sessions_spawn` 自动派发下一阶段的子代理任务（如 Coder 或 QA），绝不能让流水线停滞。
 5. **部署至基线 (Promote to Baseline)**:
    - **原子性保证**：PM 执行 `promote_all_verified` 动作，将“需求+设计+源码+测试+报告”全家桶同步入库。
 6. **用户效果验收 (Demo & Approval)**:

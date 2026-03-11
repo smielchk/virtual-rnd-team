@@ -87,9 +87,12 @@ def main():
     provider = os.getenv("VRT_SC_PROVIDER", sc_config.get("provider", "github"))
     namespace = os.getenv("VRT_SC_NAMESPACE", sc_config.get("namespace"))
     
-    # Initialize Core Hub
-    repo_id = args.repo.split('/')[-1]
-    wf = WorkflowManager(project_id=repo_id, logger=logger)
+    # Initialize Core Hub (If repo is provided)
+    if hasattr(args, 'repo') and args.repo:
+        repo_id = args.repo.split('/')[-1]
+        wf = WorkflowManager(project_id=repo_id, logger=logger)
+    else:
+        wf = None
     
     if args.command == "init":
         # Determine Path
