@@ -1,9 +1,9 @@
 ---
 name: project-manager
-description: "智能项目管理专家 v3.7.6+ (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
+description: "智能项目管理专家 v3.7.7+ (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
 ---
 
-# 项目经理 Skill (v3.7.6+ Smart-Core)
+# 项目经理 Skill (v3.7.7+ Smart-Core)
 
 专业研发项目管理与虚拟团队指挥官。
 
@@ -60,6 +60,15 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
     -   ❌ 错误: `projects/AgentEngine/src/...`
     -   ✅ 正确: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/AgentEngine/src/...`
 3.  **权限**: 虽然 SOP 要求产出物暂存，但 **BA/SA/Coder/QA 拥有项目根目录 (`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`) 的完整读写权限**，可用于读取基线文档或在特殊情况下（如 Hotfix）直接修改源码。
+4.  **agentId 必填 (Agent ID Required)** — **[v3.7.7 核心加固]**：调用 `sessions_spawn` 时，**必须**显式传入 `agentId` 参数，指定目标子 Agent。禁止省略，否则会导致任务派发到错误对象（如 main 自身 subagent 而非目标角色）。
+    -   **按角色选派**（角色定义见 §1.1–1.4）:
+        | 角色 | agentId |
+        |------|---------|
+        | BA（分析师） | `analyst-agent` |
+        | SA（架构师） | `architect-agent` |
+        | Dev / QA | `devops-agent` |
+    -   ❌ 错误: `sessions_spawn({ task: "...", label: "..." })` — 未传 agentId
+    -   ✅ 正确: `sessions_spawn({ agentId: "analyst-agent", task: "...", label: "..." })`
 
 此规则适用于 BA、SA、Coder、QA 所有角色。
 
@@ -145,6 +154,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ### 3.6 任务分发与调度 (`spawn`)
 - **用法**: `openclaw pm spawn --agent [BA|SA|Dev|QA] --task "[TASK_DESC]"`
 - **动作**: 自动根据项目上下文与角色映射，派生对应的虚拟 Agent。系统将自动执行“路径注入”与“环境凭证对齐”，确保子代理在物理隔离空间内准确执行任务。
+- **直接调用 `sessions_spawn` 时**：必须传入 `agentId`（见 §2.0 第 4 条）。BA→`analyst-agent`，SA→`architect-agent`，Dev/QA→`devops-agent`。
 
 ### 3.7 阶段流转控制 (`launch`)
 - **用法**: `openclaw pm launch --repo [NAME] --from [CURRENT] --to [NEXT]`
@@ -184,7 +194,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ```json
 {
   "project_mode": "standard | incremental",
-  "version": "3.7.6+",
+  "version": "3.7.7+",
   "artifacts": {
     "filename": {
       "type": "requirements | design | src | tests | review",
