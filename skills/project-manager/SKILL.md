@@ -1,6 +1,6 @@
 ---
 name: project-manager
-description: "智能项目管理专家 v3.7.6+ (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
+description: "智能项目管理专家 v3.7.7+ (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
 ---
 
 # 项目经理 Skill (v3.7.7+ Smart-Core)
