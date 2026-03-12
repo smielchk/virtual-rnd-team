@@ -25,7 +25,9 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **触发1 (解剖)**: 增量模式启动后，需求分析前
 - **触发2 (设计)**: PRD 审批通过后
 - **产出 (解剖)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md`
-- **产出 (设计)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
+- **产出 (设计)**:
+  - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
+  - (增量模式附加) `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
 - **行为 (评审)**: 对比 `src/` 中的代码与设计
 - **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
@@ -180,10 +182,6 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - `VRT_SC_NAMESPACE`: 仓库命名空间（如 `edward-duan` 或 `panda-org`）。
 - `GITHUB_TOKEN`: GitHub 个人访问令牌。
 - `GITCODE_TOKEN`: GitCode OAuth2 访问令牌。
-- `LLM_MODEL`: 智能引擎使用的模型名（支持 OpenClaw 主模型对齐）。
-- `LLM_API_BASE`: 模型接口的 Base URL（支持指向内部代理地址）。
-- `LLM_API_KEY`: 智能引擎专用的 API 密钥。
-- `OPENAI_API_KEY`: 智能引擎调用的保底 API 密钥。
 
 ### 4.3 环境自愈逻辑 (`healer.py`)
 1. **目录补全**: 自动修复缺失的 `docs/`, `src/`, `tests/` 目录。
