@@ -105,6 +105,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 2. **Incremental 模式 (调研先行 SOP)**: 
    - 适用于老项目。引入 **“追溯索引单 (manifest.md)”** 物理记录需求引证。
    - **[Mandatory Discovery] 调研先行**: 在启动需求分析前，PM 必须先指派 SA 执行“存量逻辑摸排”，产出 `legacy_code_anatomy.md`。
+   - **[文档探针与上下文注入 (Doc Probe)]**: 在指派 SA 摸排前，PM 必须检查项目根目录下是否存在 `docs/specs/` 和 `docs/design/` 且包含 `.md` 文件。如果存在，PM 必须读取这些文档的核心内容，并在派发解剖任务时将其作为 **“历史需求与设计基线上下文 (Legacy Context)”** 传递给 SA，以加速 SA 的定向解剖；若不存在，则按常规下发。
    - **[Context Cascading] 上下文级联**: BA 在编写 PRD 时，必须将 SA 的摸排报告作为核心输入，确保新需求与老逻辑物理兼容。
 
 ### 2.5 跨智能体上下文对齐 (Path Guard)

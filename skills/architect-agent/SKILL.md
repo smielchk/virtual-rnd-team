@@ -42,6 +42,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ### 3.1 Task: "Scan Legacy Code" (Incremental Discovery)
 **Objective**: 在改动前深入理解现有系统。
 **Input**: 读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` 文件。
+**[定向解剖原则 (Targeted Anatomy)]**: 如果 PM 在任务中提供了历史需求和设计文档 (Legacy Context)，SA **必须优先阅读文档**，利用文档提供的核心术语、类名、数据流向作为地图去**定向定位和阅读源代码**。严禁大海捞针式的全盘阅读。同时在解剖报告中增加一节评估“代码现状与历史文档是否一致”。
 **Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md`
 **Template**:
 ```markdown
@@ -56,6 +57,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 
 ## 3. 风险评估
 - **高风险点**: (例如：硬编码密钥、代码复杂度过高、缺乏测试覆盖)
+- **文档一致性 (Doc Consistency)**: 如果提供了历史文档，必须说明代码现状与历史文档的匹配度和偏离情况。
 ```
 
 ### 3.2 Task: "Design System" (Standard Mode)
