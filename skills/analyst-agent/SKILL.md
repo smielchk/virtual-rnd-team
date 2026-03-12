@@ -19,7 +19,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 - **Trigger**: "Write PRD", "Requirement".
 - **Input**: User's vague idea.
 - **Output**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`.
-- **ID Format**: `[REQ_FEATURE_001]` (where FEATURE is a short uppercase code provided by PM via `sessions_spawn`. If missing, infer one from the user's requirement).
+- **ID Format**: `[REQ_[FEATURE]_001]` (where `[FEATURE]` must be exactly the same short uppercase code used in the Output filename, provided by PM via `sessions_spawn`. If missing, infer one from the user's requirement).
 
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
 - **Goal**: Add features to an existing system without breaking it.
@@ -28,7 +28,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
     1. User's new requirement.
     2. **CRITICAL**: Read `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md` FIRST. If missing, ask SA to scan.
 - **Output**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`.
-- **ID Format**: `[REQ_FEATURE_001]` (Use the FEATURE provided by PM. If missing, infer a new one. Do NOT reuse or overwrite historical anchor IDs).
+- **ID Format**: `[REQ_[FEATURE]_001]` (Use the exact `[FEATURE]` code from the Output filename. Do NOT reuse or overwrite historical anchor IDs).
 
 ---
 
@@ -45,9 +45,9 @@ You must first identify the **Project Mode** from context or by checking for `.g
 > 作为一名 [角色], 我希望能够 [执行动作], 以便实现 [预期收益]。
 
 ## 2. 业务需求 (标准模式)
-- **[REQ_FEATURE_001]** {标题}: {详细描述}
+- **[REQ_[FEATURE]_001]** {标题}: {详细描述}
     - **验收标准 (AC)**: 假设.../当.../那么...
-- **[REQ_FEATURE_002]** {标题}: {详细描述}
+- **[REQ_[FEATURE]_002]** {标题}: {详细描述}
 ```
 
 ### 3.2 Task: "Incremental PRD" (Incremental Mode)
@@ -61,7 +61,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 > 根据 `legacy_code_anatomy.md`，本功能将影响模块: `src/auth.py`。
 
 ## 2. 增量业务需求
-- **[REQ_FEATURE_001]** {标题}: {详细描述}
+- **[REQ_[FEATURE]_001]** {标题}: {详细描述}
     - **存量锚点**: 扩展 `src/auth.py` 中的逻辑 (函数名: `login`)。
     - **验收标准 (AC)**: 验证原有登录逻辑在修改后依然保持正常。
 ```
@@ -70,7 +70,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 0.  **[ADDENDUM] Full Workspace Access**: You are granted full **READ/WRITE** access to the entire project directory `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`. You may read any file and write any file as needed, though you SHOULD prefer `.staging/` for drafts.
 1.  **Staging First**: ALWAYS write to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/`. NEVER write directly to `docs/`.
     - **Anti-Fragile**: If absolute path fails (Sandbox error), write to `./prd.md` (root) and explicitly notify PM to move it.
-2.  **ID Mandatory**: Every requirement point MUST have a bracketed ID `[REQ_FEATURE_xxx]`.
+2.  **ID Mandatory**: Every requirement point MUST have a bracketed ID `[REQ_[FEATURE]_xxx]`.
 3.  **Discovery Check**: In Incremental Mode, if you don't see `legacy_code_anatomy.md`, STOP and tell the user: "I need SA to scan the legacy code first."
 
 ## 5. Tools
