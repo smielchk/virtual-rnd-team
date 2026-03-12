@@ -5,9 +5,6 @@
     "gitcode_token_env": "GITCODE_TOKEN",
     "github_token_env": "GITHUB_TOKEN"
   },
-  "intelligence": {
-    "mode": "llm"
-  },
   "export": {
     "path": "reports"
   }

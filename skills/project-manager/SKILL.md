@@ -138,10 +138,10 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **用法**: `openclaw pm init --repo [NAME] --mode [standard|incremental]`
 - **动作**: 物理创建 `${VRT_WORKSPACE_ROOT}/projects/[NAME]` 及其子目录，初始化 `workflow_state.json`。
 
-### 3.2 需求脚手架 (`scaffold`)
-- **用法**: `openclaw pm scaffold --req "[RAW_TEXT]" --feature [FEATURE_CODE] --out [PATH]`
-- **动作**: 调用 LLM 拆解需求，生成带 `[REQ_FEATURE_xxx]` 命名空间隔离锚点的高质量 Markdown 文档。
-- **智能化翻译**: 当人类用户使用自然语言下达需求时，PM 必须从对话中自动提取/推断出一个简短的大写特性词组（如 `LOGIN`, `PAYMENT`, `UNDO`）作为 `--feature` 参数传入，**无需人类显式提供**。
+### 3.2 需求路由与拆解 (`route_req`)
+- **动作**: PM 接收到原始/模糊需求时，**严禁亲自调用大模型生成或拆解需求文档**（避免与 BA 职责重叠）。
+- **智能化翻译**: 当人类用户使用自然语言下达需求时，PM 仅需利用自身思维提取/推断出一个简短的大写特性词组（如 `LOGIN`, `PAYMENT`, `UNDO`），以此作为物理目录和文件名的隔离边界。
+- **路由分发**: PM 必须通过 `sessions_spawn` (指定 `agentId: "analyst-agent"`)，将“原始需求文本”和“推断出的特性词组”打包发送给 BA。由 BA 独占完成 PRD 编写与 `[REQ_xxx]` 锚点生成，产出物理文件。
 
 ### 3.3 物理审计 (`audit`)
 - **用法**: `openclaw pm audit --repo [NAME] --source [PRD_PATH] --target [SOURCE_PATH]`
