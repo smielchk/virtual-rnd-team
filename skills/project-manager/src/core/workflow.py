@@ -320,18 +320,14 @@ class WorkflowManager:
             self.logger.error(f"Unexpected Sync Error: {e}")
             return False, f"Sync Error: {e}"
 
-    def promote_release(self, release_version):
+    def promote_release(self, release_version="v2.0"):
         """
-        [ATOMIC RELEASE v3.7.8-STABLE] Batch promotes all APPROVED artifacts (Design+Code+Test) to Baseline.
-        Optimized for directory handling and transaction safety.
+        [ATOMIC RELEASE v3.7.9-HARDENED] Physical Directory-Based Promotion.
+        Syncs standard staging directories directly to their baseline counterparts.
+        Prevents flattening and respects subdirectory structures.
         """
-        approved_pending_promotion = [
-            n for n, a in self.state["artifacts"].items() 
-            if a["status"] == "APPROVED" and a["type"] != "requirements"
-        ]
-        
-        if not approved_pending_promotion:
-            return False, "No approved artifacts pending promotion."
+        if not self.project_staging_dir.exists():
+            return False, "No .staging directory found."
 
         # 1. Pre-flight Check: Git Status
         git_root = self.project_workspace_root
@@ -340,57 +336,66 @@ class WorkflowManager:
             if status_res.stdout.strip():
                 return False, "🚨 Release Aborted: Working directory not clean. Commit or stash changes first."
 
-        folder_map = {
-            "design": "docs/design", 
-            "src": str(self.src_root.relative_to(self.project_workspace_root)), 
-            "tests": "tests", 
-            "review": "docs/reviews",
-            "manifest": "docs/reviews"
+        # Physical mapping of staging directories to baseline directories
+        dir_map = {
+            "specs": "docs/specs",
+            "design": "docs/design",
+            "reviews": "docs/reviews",
+            "src": str(self.src_root.relative_to(self.project_workspace_root)),
+            "tests": "tests"
         }
 
         import shutil
-        promoted = []
+        promoted_dirs = []
 
         try:
-            for file_name in approved_pending_promotion:
-                artifact = self.state["artifacts"][file_name]
-                staging_path = Path(artifact["staging_path"])
-                
-                target_dir_rel = folder_map.get(artifact["type"], "docs")
-                target_dir = self.project_workspace_root / target_dir_rel
-                target_dir.mkdir(parents=True, exist_ok=True)
-                
-                # [FIX] Robust Directory Handling
-                if staging_path.is_dir():
-                    # Directory promotion (e.g. src/ -> src/)
-                    # Use dirs_exist_ok=True to merge contents
-                    shutil.copytree(staging_path, target_dir, dirs_exist_ok=True)
-                    self.logger.info(f"Promoted Directory: {staging_path} -> {target_dir}")
-                else:
-                    # File promotion
-                    target_path = target_dir / file_name
-                    shutil.copy2(staging_path, target_path)
-                    self._write_sidecar(target_path, artifact["checksum"])
-                    self.logger.info(f"Promoted File: {staging_path} -> {target_path}")
-                
-                promoted.append(file_name)
+            # Physical Promotion Loop
+            for staging_sub, baseline_sub in dir_map.items():
+                source_dir = self.project_staging_dir / staging_sub
+                if source_dir.exists() and source_dir.is_dir():
+                    target_dir = self.project_workspace_root / baseline_sub
+                    target_dir.mkdir(parents=True, exist_ok=True)
+                    
+                    # Merge contents robustly
+                    shutil.copytree(source_dir, target_dir, dirs_exist_ok=True)
+                    self.logger.info(f"Promoted Directory: {source_dir} -> {target_dir}")
+                    promoted_dirs.append(staging_sub)
+                    
+            # Handle loose files in .staging/ directly (e.g. legacy loose files like manifest.md)
+            for loose_file in self.project_staging_dir.iterdir():
+                if loose_file.is_file() and not loose_file.name.startswith(".") and loose_file.suffix != ".sha256":
+                    # Determine target based on known types, fallback to docs
+                    target_rel = "docs"
+                    if "manifest" in loose_file.name: target_rel = "docs/reviews"
+                    elif "spec" in loose_file.name: target_rel = "docs/specs"
+                    elif "design" in loose_file.name: target_rel = "docs/design"
+                    elif "report" in loose_file.name: target_rel = "docs/reviews"
+                    
+                    target_dir = self.project_workspace_root / target_rel
+                    target_dir.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(loose_file, target_dir / loose_file.name)
+                    self.logger.info(f"Promoted Loose File: {loose_file.name} -> {target_dir}")
+                    if loose_file.name not in promoted_dirs: promoted_dirs.append(loose_file.name)
 
-            # 2. Sync to Cloud (The Transaction Commit)
-            # Use 'release(vrt): ...' to follow semantic release convention
-            sync_msg = f"release(vrt): {release_version} including {', '.join(promoted)}"
-            
-            # _sync_to_cloud returns (bool, msg)
+            if not promoted_dirs:
+                return False, "No artifacts found in staging to promote."
+
+            # 2. Sync to Cloud
+            sync_msg = f"release(vrt): {release_version} physical sync of {', '.join(promoted_dirs)}"
             sync_ok, sync_msg = self._sync_to_cloud(sync_msg)
             
             if not sync_ok:
                 raise Exception(f"Cloud Sync Failed: {sync_msg}")
             
-            return True, f"Released {len(promoted)} artifacts to Baseline & Cloud."
+            # Clean up staging after successful promotion
+            # shutil.rmtree(self.project_staging_dir)
+            # self.project_staging_dir.mkdir(parents=True, exist_ok=True)
+            
+            return True, f"Released {len(promoted_dirs)} modules to Baseline & Cloud."
 
         except Exception as e:
             self.logger.error(f"🚨 Release Failed: {e}")
-            # Attempt basic rollback if git is available and we dirtied it
-            if (git_root / ".git").exists() and promoted:
+            if (git_root / ".git").exists() and promoted_dirs:
                 self.logger.warning("Attempting Git Reset to rollback physical changes...")
                 subprocess.run(["git", "reset", "--hard"], cwd=git_root, capture_output=True)
                 subprocess.run(["git", "clean", "-fd"], cwd=git_root, capture_output=True)

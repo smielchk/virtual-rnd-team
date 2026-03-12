@@ -148,10 +148,9 @@ def main():
 
     elif args.command == "promote":
         logger.info("📦 Commencing Atomic Promotion...")
-        results = wf.promote_all_verified(reviewer="Human Expert")
-        for r in results:
-            status = "✅" if r['success'] else "❌"
-            logger.info(f"{status} {r['file']}: {r['message']}")
+        success, msg = wf.promote_release(release_version="v2.0")
+        status = "✅" if success else "❌"
+        logger.info(f"{status} {msg}")
 
     elif args.command == "scaffold":
         engine = IntelligenceEngine(logger=logger, config_path=config_path)
