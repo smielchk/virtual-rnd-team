@@ -27,7 +27,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 - **Input**:
     1. User's new requirement.
     2. **CRITICAL**: Read `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md` FIRST. If missing, ask SA to scan.
-- **Output**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE_NAME]_incremental.md`.
+- **Output**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE_NAME]_incremental_spec.md`.
 - **ID Format**: `[REQ_FEATURENAME_001]` (Use the FEATURENAME provided by PM. If missing, infer a new one. Do NOT reuse or overwrite historical anchor IDs).
 
 ---
@@ -52,7 +52,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 
 ### 3.2 Task: "Incremental PRD" (Incremental Mode)
 **Objective**: 编写尊重存量逻辑约束的增量需求。
-**Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE_NAME]_incremental.md`
+**Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE_NAME]_incremental_spec.md`
 **Template**:
 ```markdown
 # 增量需求文档 (Incremental PRD): {功能名称}
