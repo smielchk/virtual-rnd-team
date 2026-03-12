@@ -42,6 +42,24 @@ cp skills/project-manager/.env.example skills/project-manager/.env
 
 ---
 
+## 3. 配置初始化 (Configuration)
+
+### 3.1 平台选择 (`config.json`)
+
+在 `skills/project-manager/data/config.json` 中配置首选的代码托管平台。
+
+```json
+{
+  "source_control": {
+    "provider": "gitcode", // 或 "github"
+    "gitcode_token_env": "GITCODE_TOKEN",
+    "github_token_env": "GITHUB_TOKEN"
+  }
+}
+```
+
+---
+
 ## 4. 全流程演示剧本 (End-to-End Demo Script)
 
 本剧本模拟了一个 **“企业级CRM系统开发”** 项目的全生命周期。
