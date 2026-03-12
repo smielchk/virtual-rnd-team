@@ -57,6 +57,7 @@ def main():
     scaffold_parser = subparsers.add_parser("scaffold", help="Generate anchored requirements")
     scaffold_parser.add_argument("--req", required=True)
     scaffold_parser.add_argument("--out", required=True)
+    scaffold_parser.add_argument("--feature", required=True, help="Feature code prefix for REQ IDs (e.g., LOGIN)")
 
     # approve
     approve_parser = subparsers.add_parser("approve", help="Human expert approval")
@@ -158,12 +159,13 @@ def main():
         tasks = engine.analyze_requirement(args.req)
         if not tasks: sys.exit(1)
         
+        feature_code = args.feature.strip().upper()
         with open(args.out, "w") as f:
             f.write(f"# Requirements: {args.req}\nStatus: PENDING_APPROVAL\n\n")
             for i, task in enumerate(tasks):
-                req_id = f"REQ_{i+1:03}"
+                req_id = f"REQ_{feature_code}_{i+1:03}"
                 f.write(f"## [{req_id}] {task.get('title')}\n{task.get('body')}\n\n")
-        logger.info(f"✅ Scaffolded: {args.out}")
+        logger.info(f"✅ Scaffolded: {args.out} with feature namespace [{feature_code}]")
 
 if __name__ == "__main__":
     main()
