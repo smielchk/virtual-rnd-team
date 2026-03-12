@@ -8,18 +8,6 @@
   "intelligence": {
     "mode": "llm"
   },
-  "team_config": "skills/project-manager/data/team.json",
-  "sources": {
-    "requirements": {
-      "labels": ["type:requirement"]
-    },
-    "design": {
-      "labels": ["type:design"]
-    },
-    "development": {
-      "labels": ["type:dev"]
-    }
-  },
   "export": {
     "path": "reports"
   }

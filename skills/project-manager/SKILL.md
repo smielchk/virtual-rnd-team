@@ -173,17 +173,14 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ## 4. 配置规范
 
-### 4.1 团队配置 (`data/team.json`)
-定义各角色的 `agentId` 及对应技能标签，供 `ResourceManager` 匹配使用。
-
-### 4.2 环境配置 (`.env`)
+### 4.1 环境配置 (`.env`)
 - `VRT_WORKSPACE_ROOT`: 物理根路径（默认：`/home/rancle/.openclaw/workspace/virtual-rnd-team`）。
 - `VRT_SC_PROVIDER`: 指定托管商，支持 `github` 或 `gitcode`。
 - `VRT_SC_NAMESPACE`: 仓库命名空间（如 `edward-duan` 或 `panda-org`）。
 - `GITHUB_TOKEN`: GitHub 个人访问令牌。
 - `GITCODE_TOKEN`: GitCode OAuth2 访问令牌。
 
-### 4.3 环境自愈逻辑 (`healer.py`)
+### 4.2 环境自愈逻辑 (`healer.py`)
 1. **目录补全**: 自动修复缺失的 `docs/`, `src/`, `tests/` 目录。
 2. **状态重建**: 若 `workflow_state.json` 损坏，通过扫描 `.staging/` 物理文件尝试重建元数据。
 
