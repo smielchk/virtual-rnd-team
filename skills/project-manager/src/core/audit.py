@@ -12,8 +12,8 @@ class AuditEngine:
     """
     def __init__(self, logger=None):
         self.logger = logger or logging.getLogger(__name__)
-        # [v3.5.1] Original Pattern: [REQ_TYPE_ID]
-        self.id_pattern = re.compile(r'\[(REQ_[A-Z0-9]+_[0-9]{3})\]')
+        # [v3.5.1] Original Pattern: [REQ_TYPE_ID] -> [v3.7.8] Support underscores in FEATURE: [REQ_[FEATURE]_001]
+        self.id_pattern = re.compile(r'\[(REQ_[A-Z0-9_]+_[0-9]{3,})\]')
 
     def extract_ids(self, file_path):
         """[Greenfield Mode] Extracts unique Requirement IDs from a physical file via full scan."""
