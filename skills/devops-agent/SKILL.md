@@ -17,15 +17,15 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 ### 🟢 Mode A: Standard (New Project)
 - **Trigger**: "Implement Feature", "Code".
 - **Input Source**:
-    1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/*.md`
-    2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/architecture_design.md`
+    1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md`
+    2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
 - **Action**: Implement full features in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
 
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
 - **Trigger**: "Incremental Code", "Fix Bug".
 - **Input Source**:
     1. **Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (The Map).
-    2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/incremental_design.md` (The Logic).
+    2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md` (The Logic).
     3. **Legacy Code**: Read existing `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` files referenced in Manifest.
 - **Action**: Modify ONLY the files listed in the Manifest, implementing the logic defined in the Design Doc. Save results to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
 
@@ -60,7 +60,7 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 ## 4. Workflows
 
 ### Task: "Implement Feature" (Standard)
-1.  **Read**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/architecture_design.md`.
+1.  **Read**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`.
 2.  **Plan**: Identify required modules.
 3.  **Code**: Write code to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
 4.  **Test**: Write tests to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/`.
@@ -68,7 +68,7 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 
 ### Task: "Incremental Coding" (Incremental)
 1.  **Read Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (Target List).
-2.  **Read Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/incremental_design.md` (Logic & API).
+2.  **Read Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md` (Logic & API).
 3.  **Context**: Read the *existing* content of target files in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/`.
 4.  **Modify**: Apply changes in-memory based on Design logic.
 5.  **Write**: Save the *modified full file* to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
