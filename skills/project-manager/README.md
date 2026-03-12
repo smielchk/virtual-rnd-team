@@ -38,42 +38,7 @@ cp skills/project-manager/.env.example skills/project-manager/.env
 
 ---
 
-## 3. 配置初始化 (Configuration)
 
-### 3.1 平台选择 (`config.json`)
-
-在 `skills/project-manager/data/config.json` 中配置首选的代码托管平台。
-
-```json
-{
-  "source_control": {
-    "provider": "gitcode", // 或 "github"
-    "gitcode_token_env": "GITCODE_TOKEN",
-    "github_token_env": "GITHUB_TOKEN"
-  }
-}
-```
-
-### 3.2 团队配置 (`team.json`)
-
-在 `skills/project-manager/data/team.json` 中配置您的团队成员及其技能标签。这将用于智能任务指派。
-
-```json
-{
-  "members": [
-    {
-      "id": "your-username",
-      "role": "PM",
-      "skills": ["manage", "review", "python", "api"],
-      "status": "active"
-    }
-  ]
-}
-```
-
-### 3.3 智能引擎配置
-
-支持 **Heuristic Mode (规则)** 和 **LLM Mode (AI)**。配置 `intelligence` 字段以启用 AI 辅助需求拆解。
 
 ---
 
