@@ -256,8 +256,8 @@ class WorkflowManager:
         # 2. Phase-Aware Promotion Logic [NEW]
         # Only Requirements are promoted immediately upon approval.
         # Everything else waits for 'promote_release'.
-        if artifact_type == "requirements":
-            folder_map = {"requirements": "docs/specs"}
+        if artifact_type in ["requirements", "spec"]:
+            folder_map = {"requirements": "docs/specs", "spec": "docs/specs"}
             target_dir = self.project_workspace_root / folder_map[artifact_type]
             target_dir.mkdir(parents=True, exist_ok=True)
             
@@ -345,6 +345,10 @@ class WorkflowManager:
             "src": str(self.src_root.relative_to(self.project_workspace_root)), 
             "tests": "tests", 
             "review": "docs/reviews",
+            "qa": "docs/reviews",
+            "report": "docs/reviews",
+            "spec": "docs/specs",
+            "requirements": "docs/specs",
             "manifest": "docs/reviews"
         }
 
