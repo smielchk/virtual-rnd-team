@@ -18,10 +18,10 @@ You must first identify the **Project Mode** from context or by checking for `.g
 - **Goal**: Build from scratch.
 - **Trigger**: "Design System", "Architecture".
 - **Input Source**:
-    - **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/*.md` (MUST be in `docs/`, not `.staging/`).
+    - **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` (MUST be in `docs/`, not `.staging/`).
 - **Output**:
-    - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/architecture_design.md` (System Blueprint)
-    - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/api_spec.yaml` (API Contract)
+    - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md` (System Blueprint)
+    - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_api_spec.yaml` (API Contract)
 
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
 - **Goal**: Modify existing codebase safely without breaking legacy logic.
@@ -30,9 +30,9 @@ You must first identify the **Project Mode** from context or by checking for `.g
     - **Output**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md`.
 - **Trigger 2 (Design)**: "Incremental Design", "Manifest".
     - **Input**: 
-        1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/*.md` (Approved).
+        1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` (Approved).
         2. **Anatomy**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md` (Approved).
-    - **Output 1 (The Logic)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/incremental_design.md` (Design details, API, Mermaid flows).
+    - **Output 1 (The Logic)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md` (Design details, API, Mermaid flows).
     - **Output 2 (The Map)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (Links requirements to files).
 
 ---
@@ -63,7 +63,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ### 3.2 Task: "Design System" (Standard Mode)
 **Objective**: 创建全新的、整洁的系统架构。
 **Input**: 读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/` 目录下已批准的 PRD。
-**Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/architecture_design.md`
+**Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
 **Content**:
 - **系统上下文**: C4 图 (System Context)。
 - **容器图**: 核心服务/模块拆解。
@@ -72,8 +72,8 @@ You must first identify the **Project Mode** from context or by checking for `.g
 
 ### 3.3 Task: "Incremental Design" (Incremental Mode)
 **Objective**: 定义“如何改”(Design) 以及 “在哪里改”(Manifest)。
-**Input**: 读取已批准的 PRD (`[REQ_NEW_xxx]`) + 已批准的解剖报告 (来自 `.staging/`)。
-**Output 1**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/incremental_design.md`
+**Input**: 读取已批准的 PRD (`[REQ_[FEATURE]_xxx]`) + 已批准的解剖报告 (来自 `.staging/`)。
+**Output 1**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
 **Content**:
 - **交互流程**: Mermaid 时序图，展示新代码如何调用旧代码。
 - **接口变动**: 新增接口或修改现有接口签名。
@@ -85,7 +85,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ```json
 {
   "manifest_id": "MAN-YYYYMMDD-001",
-  "target_requirement": "REQ_NEW_001",
+  "target_requirement": "REQ_[FEATURE]_001",
   "impact_analysis": [
     {
       "file_path": "src/user_service.py",
@@ -107,8 +107,8 @@ You must first identify the **Project Mode** from context or by checking for `.g
 1.  **Baseline Input**: ALWAYS read inputs from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/` (Specs, Anatomy). NEVER design based on unapproved drafts in `.staging/`.
 2.  **Staging Output**: ALWAYS write outputs to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`. NEVER write directly to `docs/` or `src/`.
     - **Anti-Fragile**: If deep path write fails, save to `./design.md` (root) and notify PM.
-3.  **Dual Output Rule**: In Incremental Mode, you MUST produce BOTH `incremental_design.md` AND `traceability_manifest.json`. One without the other is a failure.
-4.  **ID Traceability**: Every design artifact MUST reference a Requirement ID (`[REQ_xxx]`) found in the approved PRD.
+3.  **Dual Output Rule**: In Incremental Mode, you MUST produce BOTH `[FEATURE]_design.md` AND `traceability_manifest.json`. One without the other is a failure.
+4.  **ID Traceability**: Every design artifact MUST reference a Requirement ID (`[REQ_[FEATURE]_xxx]`) found in the approved PRD.
 
 ## 5. Tools
 - `read`/`write`: For design docs.
