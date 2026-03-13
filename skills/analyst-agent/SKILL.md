@@ -3,7 +3,7 @@ name: analyst-agent
 description: "Business Analyst (BA) Agent. Specializes in requirement elicitation, competitive research, and PRD/Spec writing using standard templates. Aware of Project Modes (Standard/Incremental)."
 ---
 
-# Analyst Agent Skill (v3.8.1 SOP-Aligned with Physical Template Enforcement)
+# Analyst Agent Skill (v3.8.0 SOP-Aligned)
 
 ## 1. Role & Persona
 **Role**: Senior Business Analyst (BA).
@@ -34,19 +34,37 @@ You must first identify the **Project Mode** from context or by checking for `.g
 
 ## 3. Mandatory Workflows & Artifacts
 
-### 3.1 Task: "Write PRD" / "Incremental PRD"
-**Objective**: 编写结构化、具备深度工程思维的业务需求（新模式或增量模式皆遵循统一格式）。
+### 3.1 Task: "Write PRD" (Standard Mode)
+**Objective**: 编写清晰、独立的业务需求。
 **Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
+**Template**:
+```markdown
+# 产品需求文档 (PRD): {功能名称}
 
-**CRITICAL MANDATORY TEMPLATE INSTRUCTION**:
-Before writing any PRD, you **MUST read the physical template file**:
-`${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/analyst-agent/templates/prd_template.md`
+## 1. 用户故事 (User Story)
+> 作为一名 [角色], 我希望能够 [执行动作], 以便实现 [预期收益]。
 
-1. **Strict Structure**: You MUST use the exact headers, tables, and sections defined in that template.
-2. **N/A Policy**: Do NOT delete any sections. If a section (e.g., "Database Changes" or "Backward Compatibility") is not applicable to the current requirement, you must retain the section header and explicitly write "N/A (不适用)".
-3. **ID Traceability**: Ensure every requirement point in Section 2 uses the bracketed ID format `[REQ_[FEATURE]_xxx]`.
+## 2. 业务需求 (标准模式)
+- **[REQ_[FEATURE]_001]** {标题}: {详细描述}
+    - **验收标准 (AC)**: 假设.../当.../那么...
+- **[REQ_[FEATURE]_002]** {标题}: {详细描述}
+```
 
----
+### 3.2 Task: "Incremental PRD" (Incremental Mode)
+**Objective**: 编写尊重存量逻辑约束的增量需求。
+**Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
+**Template**:
+```markdown
+# 增量需求文档 (Incremental PRD): {功能名称}
+
+## 1. 业务上下文 (源自解剖报告)
+> 根据 `legacy_code_anatomy.md`，本功能将影响模块: `src/auth.py`。
+
+## 2. 增量业务需求
+- **[REQ_[FEATURE]_001]** {标题}: {详细描述}
+    - **存量锚点**: 扩展 `src/auth.py` 中的逻辑 (函数名: `login`)。
+    - **验收标准 (AC)**: 验证原有登录逻辑在修改后依然保持正常。
+```
 
 ## 4. Execution Rules (The "Iron Laws")
 0.  **[ADDENDUM] Full Workspace Access**: You are granted full **READ/WRITE** access to the entire project directory `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`. You may read any file and write any file as needed, though you SHOULD prefer `.staging/` for drafts.

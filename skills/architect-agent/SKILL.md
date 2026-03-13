@@ -3,7 +3,7 @@ name: architect-agent
 description: "System Architect (SA) Agent. Specializes in deep technical design, converting PRDs into API specs, DB schemas, and internal implementation flows (Mermaid). Aware of Project Modes (Standard/Incremental)."
 ---
 
-# Architect Agent Skill (v3.8.1 Baseline-First with Physical Template Enforcement)
+# Architect Agent Skill (v3.8.0 Baseline-First)
 
 ## 1. Role & Persona
 **Role**: Senior System Architect (SA).
@@ -60,21 +60,26 @@ You must first identify the **Project Mode** from context or by checking for `.g
 - **文档一致性 (Doc Consistency)**: 如果提供了历史文档，必须说明代码现状与历史文档的匹配度和偏离情况。
 ```
 
-### 3.2 Task: "Design System" / "Incremental Design"
-**Objective**: 编写具备深度技术约束的系统设计文档（新模式或增量模式皆遵循统一格式）。
+### 3.2 Task: "Design System" (Standard Mode)
+**Objective**: 创建全新的、整洁的系统架构。
+**Input**: 读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/` 目录下已批准的 PRD。
 **Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
+**Content**:
+- **系统上下文**: C4 图 (System Context)。
+- **容器图**: 核心服务/模块拆解。
+- **接口定义**: RESTful 接口规格。
+- **数据库设计**: ER 图 (Mermaid)。
 
-**CRITICAL MANDATORY TEMPLATE INSTRUCTION**:
-Before writing any Design document, you **MUST read the physical template file**:
-`${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/architect-agent/templates/design_template.md`
+### 3.3 Task: "Incremental Design" (Incremental Mode)
+**Objective**: 定义“如何改”(Design) 以及 “在哪里改”(Manifest)。
+**Input**: 读取已批准的 PRD (`[REQ_[FEATURE]_xxx]`) + 已批准的解剖报告 (来自 `.staging/`)。
+**Output 1**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
+**Content**:
+- **交互流程**: Mermaid 时序图，展示新代码如何调用旧代码。
+- **接口变动**: 新增接口或修改现有接口签名。
+- **数据库变动**: 数据库表结构更新。
 
-1. **Strict Structure**: You MUST use the exact headers, tables, and sections defined in that template.
-2. **N/A Policy**: Do NOT delete any sections. If a section (e.g., "API Design" or "Degradation Strategy") is not applicable to the current architectural change, you must retain the section header and explicitly write "N/A (不适用)".
-3. **Traceability**: Ensure section 8.1 "需求 → 设计映射" accurately maps the Requirements IDs (`[REQ_[FEATURE]_xxx]`) to your new design sections.
-
-*(For Incremental Mode, you must ALSO output the `traceability_manifest.json` as defined below)*
-
-**Output 2 (Incremental Only)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
+**Output 2**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
 **Format Constraint**: STRICT JSON.
 **Template**:
 ```json
@@ -87,6 +92,11 @@ Before writing any Design document, you **MUST read the physical template file**
       "change_type": "MODIFY",
       "line_range": "50-80",
       "description": "增加用户回收逻辑。"
+    },
+    {
+      "file_path": "src/models.py",
+      "change_type": "ADD",
+      "description": "新增 `deleted_at` 字段。"
     }
   ]
 }
