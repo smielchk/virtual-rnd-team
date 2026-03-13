@@ -54,7 +54,8 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 ### 3.4 [NEW] QA Verification Protocol (Inspector Mode)
 - **Trigger**: "Verify", "Audit", "Test", "QA".
 - **Action**: Execute project test suite (e.g., `make test`, `npm test`, `pytest`).
-- **Constraint**: **READ-ONLY**. When in QA mode, you are **FORBIDDEN** from modifying any code in `src/` or `tests/`. Your job is to *report* status, not *fix* bugs.
+- **Constraint**: **READ-ONLY on Baseline**. When in QA mode, you are **FORBIDDEN** from modifying any code in the baseline `src/` or `tests/`. Your job is to *report* status, not *fix* bugs.
+- **Shadow Merge (Sandboxing)**: Before running tests, you MUST create a temporary sandbox in `.staging/qa_sandbox/`, copy the baseline code into it, and then overlay the new code from `.staging/src/` and `.staging/tests/`. Run all tests EXCLUSIVELY inside this sandbox to ensure zero pollution to the working directory. Clean up the sandbox after reporting.
 - **Reporting**: You must output the test execution log (Pass/Fail) and coverage summary.
 
 ## 4. Workflows
@@ -76,8 +77,10 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 
 ### Task: "Verify/Audit Project" (QA Mode) [NEW]
 1.  **Identify**: Check project language and test script (look for `Makefile`, `package.json`, or `pytest.ini`).
-2.  **Execute**: Run the test command (e.g., `exec make test`).
-3.  **Report**:
+2.  **Sandbox Setup**: Create `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/qa_sandbox/`. Copy all files from baseline `src/` (and root if applicable) into the sandbox. Overlay any modified files from `.staging/src/` and `.staging/tests/` into the sandbox.
+3.  **Execute**: Run the test command EXCLUSIVELY inside the `qa_sandbox` directory.
+4.  **Teardown**: After test execution, delete the `qa_sandbox` directory completely to ensure zero pollution.
+5.  **Report**:
     - **Status**: PASS / FAIL
     - **Coverage**: XX%
     - **Details**: Brief summary of failed cases (if any).
