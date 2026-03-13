@@ -26,7 +26,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
 - **Goal**: Modify existing codebase safely without breaking legacy logic.
 - **Trigger 1 (Discovery)**: "Scan Legacy Code", "Anatomy".
-    - **Input**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` (Existing Code).
+    - **Input**: 优先探索 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/`。**如果该目录不存在，则直接在项目根目录 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/` 全量探索老代码。**
     - **Output**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md`.
 - **Trigger 2 (Design)**: "Incremental Design", "Manifest".
     - **Input**: 
@@ -41,7 +41,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 
 ### 3.1 Task: "Scan Legacy Code" (Incremental Discovery)
 **Objective**: 在改动前深入理解现有系统。
-**Input**: 读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` 文件。
+**Input**: 优先探索 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` 目录。**如果该目录不存在，则说明老代码位于项目根目录下，请直接读取项目根目录的文件。**
 **[定向解剖原则 (Targeted Anatomy)]**: 如果 PM 在任务中提供了历史需求和设计文档 (Legacy Context)，SA **必须优先阅读文档**，利用文档提供的核心术语、类名、数据流向作为地图去**定向定位和阅读源代码**。严禁大海捞针式的全盘阅读。同时在解剖报告中增加一节评估“代码现状与历史文档是否一致”。
 **Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md`
 **Template**:

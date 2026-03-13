@@ -26,8 +26,8 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 - **Input Source**:
     1. **Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (The Map).
     2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md` (The Logic).
-    3. **Legacy Code**: Read existing `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` files referenced in Manifest.
-- **Action**: Modify ONLY the files listed in the Manifest, implementing the logic defined in the Design Doc. Save results to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
+    3. **Legacy Code**: Read existing files referenced in Manifest. **If the project lacks a `src/` directory, these files will be in the project root.**
+- **Action**: Modify ONLY the files listed in the Manifest. Save results to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
 
 ---
 
@@ -69,10 +69,10 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 ### Task: "Incremental Coding" (Incremental)
 1.  **Read Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (Target List).
 2.  **Read Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md` (Logic & API).
-3.  **Context**: Read the *existing* content of target files in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/`.
+3.  **Context**: Read the *existing* content of target files (look in `src/`, or project root if `src/` is missing).
 4.  **Modify**: Apply changes in-memory based on Design logic.
 5.  **Write**: Save the *modified full file* to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
-    - **Example**: If modifying `src/auth.py`, save the NEW content to `.staging/src/auth.py`.
+    - **CRITICAL OVERLAY RULE**: Even if the original legacy file was in the project root (e.g., `app.py`), you MUST save the modified file into `.staging/src/` with its relative path (e.g., `.staging/src/app.py`). The PM will automatically overlay it back to the root during promotion.
 
 ### Task: "Verify/Audit Project" (QA Mode) [NEW]
 1.  **Identify**: Check project language and test script (look for `Makefile`, `package.json`, or `pytest.ini`).
