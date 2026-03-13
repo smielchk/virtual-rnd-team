@@ -149,10 +149,13 @@ def main():
 
     elif args.command == "promote":
         logger.info("📦 Commencing Atomic Promotion...")
-        results = wf.promote_all_verified(reviewer="Human Expert")
-        for r in results:
-            status = "✅" if r['success'] else "❌"
-            logger.info(f"{status} {r['file']}: {r['message']}")
+        release_ver = f"v{datetime.datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
+        success, msg = wf.promote_release(release_version=release_ver)
+        if success:
+            logger.info(f"✅ PROMOTED: {msg}")
+        else:
+            logger.error(f"❌ PROMOTION FAILED: {msg}")
+            sys.exit(1)
 
     elif args.command == "scaffold":
         engine = IntelligenceEngine(logger=logger, config_path=config_path)
