@@ -28,7 +28,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (设计)**:
   - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
   - (增量模式附加) `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
-- **行为 (评审)**: 对比 `src/` 中的代码与设计
+- **行为 (评审)**: 对比 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` 中的代码与设计
 - **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 - **语言约束**: 设计文档与评审报告必须使用 **简体中文**。
@@ -79,11 +79,11 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
    - 任何子代理（BA/SA/Dev/QA）产出的**初次物理文件**，严禁直接写入基线目录。
    - 必须物理写入到：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`
 2. **PM 审核确认 (PM Verification)**:
-   - PM 收到子代理汇报后，必须在 `.staging/` 目录下执行哈希校验与物理文件存在性核实。
+   - PM 收到子代理汇报后，必须在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 目录下执行哈希校验与物理文件存在性核实。
 3. **正式评审环节 (Peer Review)**:
-   - PM 必须派生架构师任务进行 CR。评审报告也必须先产出在 `.staging/` 下。
+   - PM 必须派生架构师任务进行 CR。评审报告也必须先产出在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 下。
 4. **人类专家硬门禁 (Human Approval Lock) - [核心加固]**:
-    - **物理阻塞**：在 `approval_history.json` 产生 `APPROVED` 记录前，PM 严禁启动下一阶段的 Agent 任务。
+    - **物理阻塞**：在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/approval_history.json` 产生 `APPROVED` 记录前，PM 严禁启动下一阶段的 Agent 任务。
     - **物理解锁**：人类专家通过显式指令（如“准予开发”）解锁。
     - **PM 调度接力**：一旦人类专家审批通过解锁，PM **必须立即**通过 `sessions_spawn` 自动派发下一阶段的子代理任务（如 Coder 或 QA），绝不能让流水线停滞。
 5. **部署至基线 (Promote to Baseline)**:
@@ -107,7 +107,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 2. **Incremental 模式 (调研先行 SOP)**: 
    - 适用于老项目。引入 **“追溯索引单 (manifest.md)”** 物理记录需求引证。
    - **[Mandatory Discovery] 调研先行**: 在启动需求分析前，PM 必须先指派 SA 执行“存量逻辑摸排”，产出 `legacy_code_anatomy.md`。
-   - **[文档探针与上下文注入 (Doc Probe)]**: 在指派 SA 摸排前，PM 必须检查项目根目录下是否存在 `docs/specs/` 和 `docs/design/` 且包含 `.md` 文件。如果存在，PM 必须读取这些文档的核心内容，并在派发解剖任务时将其作为 **“历史需求与设计基线上下文 (Legacy Context)”** 传递给 SA，以加速 SA 的定向解剖；若不存在，则按常规下发。
+   - **[文档探针与上下文注入 (Doc Probe)]**: 在指派 SA 摸排前，PM 必须检查 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/` 和 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/` 下是否包含 `.md` 文件。如果存在，PM 必须读取这些文档的核心内容，并在派发解剖任务时将其作为 **“历史需求与设计基线上下文 (Legacy Context)”** 传递给 SA，以加速 SA 的定向解剖；若不存在，则按常规下发。
    - **[Context Cascading] 上下文级联**: BA 在编写 PRD 时，必须将 SA 的摸排报告作为核心输入，确保新需求与老逻辑物理兼容。
 
 ### 2.5 跨智能体上下文对齐 (Path Guard)
@@ -136,7 +136,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ### 3.1 项目初始化 (`init`)
 - **用法**: `openclaw pm init --repo [NAME] --mode [standard|incremental]`
-- **动作**: 物理创建 `${VRT_WORKSPACE_ROOT}/projects/[NAME]` 及其子目录，初始化 `workflow_state.json`。
+- **动作**: 物理创建 `${VRT_WORKSPACE_ROOT}/projects/[NAME]` 及其子目录，初始化 `${VRT_WORKSPACE_ROOT}/projects/[NAME]/.staging/workflow_state.json`。
 
 ### 3.2 需求路由与拆解 (`route_req`)
 - **动作**: PM 接收到原始/模糊需求时，**严禁亲自调用大模型生成或拆解需求文档**（避免与 BA 职责重叠）。
@@ -154,7 +154,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ### 3.5 原子晋升 (`promote`)
 - **用法**: `openclaw pm promote --repo [NAME]`
 - **动作**: 执行“暂存区 -> 基线”的物理搬运，同步清理暂存区。
-- **物理清洁度**: 必须确保 `.staging/` 及所有指纹文件 (`*.sha256`) 已加入 `.gitignore`，严禁将其提交至版本库基线。
+- **物理清洁度**: 必须确保 `.staging/` 及所有指纹文件 (`*.sha256`) 已加入 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.gitignore`，严禁将其提交至版本库基线。
 
 ### 3.6 任务分发与调度 (`sessions_spawn`)
 - **动作**: 自动根据项目上下文与角色映射，派生对应的虚拟 Agent。系统将自动执行“路径注入”与“环境凭证对齐”，确保子代理在物理隔离空间内准确执行任务。
@@ -179,14 +179,14 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - `GITCODE_TOKEN`: GitCode OAuth2 访问令牌。
 
 ### 4.2 环境自愈逻辑 (`healer.py`)
-1. **目录补全**: 自动修复缺失的 `docs/`, `src/`, `tests/` 目录。
-2. **状态重建**: 若 `workflow_state.json` 损坏，通过扫描 `.staging/` 物理文件尝试重建元数据。
+1. **目录补全**: 自动修复缺失的 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/`, `src/`, `tests/` 等基线目录。
+2. **状态重建**: 若 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/workflow_state.json` 损坏，通过扫描 `.staging/` 物理文件尝试重建元数据。
 
 ---
 
 ## 5. 核心资产状态机结构 (State Schema)
 
-项目状态机物理存储于 `.staging/workflow_state.json`，结构如下：
+项目状态机物理存储于 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/workflow_state.json`，结构如下：
 ```json
 {
   "project_mode": "standard | incremental",
