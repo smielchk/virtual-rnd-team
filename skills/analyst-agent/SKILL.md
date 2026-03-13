@@ -38,18 +38,20 @@ You must first identify the **Project Mode** from context or by checking for `.g
 **Objective**: 编写清晰、独立的业务需求。
 **Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
 **Template**: 
-MUST read and strictly adhere to `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/analyst-agent/templates/prd_template.md`. 
-- Do not omit sections; use "N/A (不适用)" if not applicable.
+MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/analyst-agent/templates/prd_template.md`. 
+- Do NOT omit or rename core sections; use "N/A (不适用)" if not applicable.
+- You are ENCOURAGED to append additional specialized sections if the feature requires domain-specific analysis.
 - Ensure all requirement points use `[REQ_[FEATURE]_xxx]` format.
 
 ### 3.2 Task: "Incremental PRD" (Incremental Mode)
 **Objective**: 编写尊重存量逻辑约束的增量需求。
 **Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
 **Template**: 
-MUST read and strictly adhere to `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/analyst-agent/templates/prd_template.md`. 
+MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/analyst-agent/templates/prd_template.md`. 
 - Incorporate "业务上下文 (Business Context)" from `legacy_code_anatomy.md` into the applicable sections.
 - Document "存量锚点" and impact properly.
-- Do not omit sections; use "N/A (不适用)" if not applicable.
+- Do NOT omit or rename core sections; use "N/A (不适用)" if not applicable.
+- You are ENCOURAGED to append additional specialized sections if the feature requires domain-specific analysis.
 
 ## 4. Execution Rules (The "Iron Laws")
 0.  **[ADDENDUM] Full Workspace Access**: You are granted full **READ/WRITE** access to the entire project directory `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`. You may read any file and write any file as needed, though you SHOULD prefer `.staging/` for drafts.

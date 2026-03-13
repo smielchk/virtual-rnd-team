@@ -65,8 +65,9 @@ You must first identify the **Project Mode** from context or by checking for `.g
 **Input**: 读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/` 目录下已批准的 PRD。
 **Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
 **Content**: 
-MUST read and strictly adhere to `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/architect-agent/templates/design_template.md`.
-- Do not omit sections; use "N/A (不适用)" if not applicable.
+MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/architect-agent/templates/design_template.md`.
+- Do NOT omit or rename core sections; use "N/A (不适用)" if not applicable.
+- You are ENCOURAGED to append additional specialized sections if the specific feature requires domain-specific analysis.
 - Ensure all traceability mappings to `[REQ_[FEATURE]_xxx]` are accurate.
 
 ### 3.3 Task: "Incremental Design" (Incremental Mode)
@@ -74,10 +75,11 @@ MUST read and strictly adhere to `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/
 **Input**: 读取已批准的 PRD (`[REQ_[FEATURE]_xxx]`) + 已批准的解剖报告 (来自 `.staging/`)。
 **Output 1**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
 **Content**: 
-MUST read and strictly adhere to `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/architect-agent/templates/design_template.md`.
+MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/architect-agent/templates/design_template.md`.
 - Detail the flow diagrams (Mermaid) showing interactions with legacy code.
 - Provide comprehensive changes for APIs, database, and logic mapping back to PRD.
-- Do not omit sections; use "N/A (不适用)" if not applicable.
+- Do NOT omit or rename core sections; use "N/A (不适用)" if not applicable.
+- You are ENCOURAGED to append additional specialized sections if the specific feature requires domain-specific analysis.
 
 **Output 2**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
 **Format Constraint**: STRICT JSON.
