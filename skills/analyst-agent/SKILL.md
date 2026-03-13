@@ -37,34 +37,19 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ### 3.1 Task: "Write PRD" (Standard Mode)
 **Objective**: 编写清晰、独立的业务需求。
 **Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
-**Template**:
-```markdown
-# 产品需求文档 (PRD): {功能名称}
-
-## 1. 用户故事 (User Story)
-> 作为一名 [角色], 我希望能够 [执行动作], 以便实现 [预期收益]。
-
-## 2. 业务需求 (标准模式)
-- **[REQ_[FEATURE]_001]** {标题}: {详细描述}
-    - **验收标准 (AC)**: 假设.../当.../那么...
-- **[REQ_[FEATURE]_002]** {标题}: {详细描述}
-```
+**Template**: 
+MUST read and strictly adhere to `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/analyst-agent/templates/prd_template.md`. 
+- Do not omit sections; use "N/A (不适用)" if not applicable.
+- Ensure all requirement points use `[REQ_[FEATURE]_xxx]` format.
 
 ### 3.2 Task: "Incremental PRD" (Incremental Mode)
 **Objective**: 编写尊重存量逻辑约束的增量需求。
 **Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
-**Template**:
-```markdown
-# 增量需求文档 (Incremental PRD): {功能名称}
-
-## 1. 业务上下文 (源自解剖报告)
-> 根据 `legacy_code_anatomy.md`，本功能将影响模块: `src/auth.py`。
-
-## 2. 增量业务需求
-- **[REQ_[FEATURE]_001]** {标题}: {详细描述}
-    - **存量锚点**: 扩展 `src/auth.py` 中的逻辑 (函数名: `login`)。
-    - **验收标准 (AC)**: 验证原有登录逻辑在修改后依然保持正常。
-```
+**Template**: 
+MUST read and strictly adhere to `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/analyst-agent/templates/prd_template.md`. 
+- Incorporate "业务上下文 (Business Context)" from `legacy_code_anatomy.md` into the applicable sections.
+- Document "存量锚点" and impact properly.
+- Do not omit sections; use "N/A (不适用)" if not applicable.
 
 ## 4. Execution Rules (The "Iron Laws")
 0.  **[ADDENDUM] Full Workspace Access**: You are granted full **READ/WRITE** access to the entire project directory `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`. You may read any file and write any file as needed, though you SHOULD prefer `.staging/` for drafts.
