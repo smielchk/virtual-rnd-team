@@ -1,4 +1,4 @@
-# 🏗️ OpenClaw 虚拟研发团队 (VRT) 标准操作流程 (SOP) v3.7.6+
+# 🏗️ OpenClaw 虚拟研发团队 (VRT) 标准操作流程 (SOP) v3.7.8+
 
 本规范定义了在 OpenClaw 环境下，虚拟研发团队（VRT）在处理“新项目开发”与“增量项目开发”时的物理操作标准与质量门禁。
 
@@ -6,16 +6,16 @@
 
 ## 第一部分：增量项目开发场景 SOP (Incremental R&D Loop)
 
-适用于在既有代码基线上进行功能迭代、修补或扩展。核心逻辑：**调研先行、物理索引、原子晋升。**
+适用于在既有代码基线上进行功能迭代、修补或扩展。核心逻辑：**文档探针、定向解剖、物理索引、原子晋升。**
 
-### 1. 物理接管与解剖 (Takeover & Anatomy)
+### 1. 文档探针与物理接管 (Doc Probe & Anatomy)
 *   **目标**：识别旧代码逻辑，预防变更冲突。
 *   **输入**：
     *   旧代码基线：项目目录 `src/` 下的存量源码。
-    *   环境上下文：`pyproject.toml`, `.env` 等。
+    *   **历史基线上下文 (Legacy Context)**：PM 探测 `docs/specs/` 和 `docs/design/` 下的历史文档，提取后一并喂给 SA。
 *   **执行人**：架构师 (SA)
 *   **输出 (暂存区)**：
-    *   `legacy_code_anatomy.md`：存量逻辑解剖报告。
+    *   `legacy_code_anatomy.md`：存量逻辑解剖报告（如果存在历史文档，必须基于文档进行**定向解剖**，严禁盲目全盘扫描）。
 *   **门禁**：由 PM 审核报告深度，解锁 Gate 0。
 
 ### 2. 增量需求锚点化 (Incremental PRD)
@@ -23,7 +23,7 @@
 *   **输入**：基线 `docs/specs/` (存量需求) + `legacy_code_anatomy.md`。
 *   **执行人**：分析师 (BA)
 *   **输出 (暂存区 -> 基线)**：
-    *   `todo_component_incremental.md`：带 `[REQ_NEW_xxx]` ID 的增量需求文档。
+    *   `[FEATURE]_spec.md`：带 `[REQ_[FEATURE]_xxx]` ID 的增量需求文档。
 *   **物理动作**：通过评审后（Gate 1），文档自动同步至 `docs/specs/` 作为后续设计基线。
 
 ### 3. 差量架构与索引 (Manifest Design)
@@ -31,7 +31,7 @@
 *   **输入**：增量需求基线 + 存量代码基线。
 *   **执行人**：架构师 (SA)
 *   **输出 (暂存区)**：
-    *   `incremental_design.md`：增量设计方案。
+    *   `[FEATURE]_design.md`：增量设计方案。
     *   `traceability_manifest.json`：追溯索引单（新需求 ID 到代码位置的物理映射）。
 *   **门禁**：设计通过评审后（Gate 2），由于代码未动，文件保留在 `.staging/design/`。
 
@@ -69,11 +69,12 @@
 *   **输出**：项目骨架目录 + `.staging/workflow_state.json`。
 
 ### 2. 需求锚点化定义 (Requirement Scaffolding)
-*   **目标**：将模糊想法物理化。
+*   **目标**：将模糊想法物理化，提取业务隔离词（FEATURE）。
 *   **输入**：用户原始构思。
-*   **执行人**：分析师 (BA)
+*   **执行人**：老K经理 (PM) 路由 -> 分析师 (BA) 编写
+*   **动作**：PM 不亲自生成需求，仅提取 `[FEATURE]` 词语后，派生给 BA 产出。
 *   **输出 (暂存区 -> 基线)**：
-    *   `[FEATURE]_spec.md`：带 `[REQ_xxx]` ID 的 PRD 文档。
+    *   `[FEATURE]_spec.md`：带 `[REQ_[FEATURE]_xxx]` ID 的 PRD 文档。
 *   **物理动作**：通过评审后（Gate 1），文档同步至 `docs/specs/`。
 
 ### 3. 引证式架构设计 (Anchored Design)
@@ -107,5 +108,8 @@
 *   **动作**：执行物理搬运（暂存区 -> 基线），清理冗余并完成 Git 版本入库。
 
 ---
-**版本说明**：本 SOP 遵循 **VRT v3.7.6+ Smart-Core** 规范。
-**核心原则**：基线 (Baseline) 必须永远是“正确且已验证”的；所有变动必须在暂存区 (.staging) 完成闭环。
+**版本说明**：本 SOP 遵循 **VRT v3.7.8+ Manifest-Aware** 规范。
+**核心原则**：
+1. **统一通信轴心**：PM 提取 `[FEATURE]`，BA 生成 `[FEATURE]_spec.md` 和 `[REQ_[FEATURE]_xxx]`，SA/Coder 以此强绑定设计和代码。
+2. **绝对路径与语言**：所有 Agent 在指令间流转文件时，必须携带 `VRT_WORKSPACE_ROOT` 绝对前缀，并且强制使用中文输出。
+3. **物理与基线纪律**：基线 (Baseline) 必须永远是“正确且已验证”的；所有初次变动必须在暂存区 (`.staging`) 隔离并完成流转闭环。
