@@ -1,4 +1,4 @@
-# 🏗️ OpenClaw 虚拟研发团队 (VRT) 标准操作流程 (SOP) v3.7.8+
+# 🏗️ OpenClaw 虚拟研发团队 (VRT) 标准操作流程 (SOP) v3.8.0
 
 本规范定义了在 OpenClaw 环境下，虚拟研发团队（VRT）在处理“新项目开发”与“增量项目开发”时的物理操作标准与质量门禁。
 
@@ -108,7 +108,7 @@
 *   **动作**：执行物理搬运（暂存区 -> 基线），清理冗余并完成 Git 版本入库。
 
 ---
-**版本说明**：本 SOP 遵循 **VRT v3.7.8+ Manifest-Aware** 规范。
+**版本说明**：本 SOP 遵循 **VRT v3.8.0 Manifest-Aware** 规范。
 **核心原则**：
 1. **统一通信轴心**：PM 提取 `[FEATURE]`，BA 生成 `[FEATURE]_spec.md` 和 `[REQ_[FEATURE]_xxx]`，SA/Coder 以此强绑定设计和代码。
 2. **绝对路径与语言**：所有 Agent 在指令间流转文件时，必须携带 `VRT_WORKSPACE_ROOT` 绝对前缀，并且强制使用中文输出。

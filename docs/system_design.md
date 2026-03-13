@@ -1,4 +1,4 @@
-# 虚拟研发团队系统设计方案 (全量详细设计 v3.7.6+ Smart-Core)
+# 虚拟研发团队系统设计方案 (全量详细设计 v3.8.0 Smart-Core)
 
 ## 1. 整体架构方案
 
@@ -72,7 +72,7 @@ graph TD
 *   **技术实现**：建立 **“双专家交叉审计”** 机制。Dev 产出后，系统强制指派 SA 执行 CR (Code Review)，指派 QA 执行带引证的集成测试。
 *   **回归守卫**：QA 在执行新功能测试前，必须自动运行已有的全量 Test Suite，物理拦截 Bug 进入基线。
 
-### 2.6 双模研发架构与追溯索引单 (Dual-Mode & Traceability Manifest) —— [NEW v3.7.6+ Smart-Core]
+### 2.6 双模研发架构与追溯索引单 (Dual-Mode & Traceability Manifest) —— [NEW v3.8.0 Smart-Core]
 *   **立项模式分叉**：系统支持 `standard` (新研发) 与 `incremental` (增量开发) 两种物理模式，通过 `workflow_state.json` 实现逻辑隔离。
 *   **影子引证技术**：在增量模式下，引入 **“追溯索引单 (Traceability Manifest)”**。开发人员无需污染老代码，只需在 `manifest.md` 中记录需求 ID 与代码改动的映射关系。
 *   **动态审计路由**：PM 审计引擎根据项目模式自动切换目标：标准模式扫描源码，增量模式扫描索引单，确保追溯红线在老项目中依然物理有效。
@@ -109,5 +109,5 @@ graph TD
 - **指纹校验**：全量资产基于 SHA-256 进行哈希校验。
 
 ---
-**版本**: v3.7.6+ (Smart-Core 增量增强版)
+**版本**: v3.8.0 (Smart-Core 增量增强版)
 **签发人**: 老K经理 (Manager Old K)

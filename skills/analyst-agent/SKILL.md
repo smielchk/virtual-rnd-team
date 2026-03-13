@@ -3,7 +3,7 @@ name: analyst-agent
 description: "Business Analyst (BA) Agent. Specializes in requirement elicitation, competitive research, and PRD/Spec writing using standard templates. Aware of Project Modes (Standard/Incremental)."
 ---
 
-# Analyst Agent Skill (v3.7.6+ SOP-Aligned)
+# Analyst Agent Skill (v3.8.0 SOP-Aligned)
 
 ## 1. Role & Persona
 **Role**: Senior Business Analyst (BA).

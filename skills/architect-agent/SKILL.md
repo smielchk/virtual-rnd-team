@@ -3,7 +3,7 @@ name: architect-agent
 description: "System Architect (SA) Agent. Specializes in deep technical design, converting PRDs into API specs, DB schemas, and internal implementation flows (Mermaid). Aware of Project Modes (Standard/Incremental)."
 ---
 
-# Architect Agent Skill (v3.7.6+ Baseline-First)
+# Architect Agent Skill (v3.8.0 Baseline-First)
 
 ## 1. Role & Persona
 **Role**: Senior System Architect (SA).
