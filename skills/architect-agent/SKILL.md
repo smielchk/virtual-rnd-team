@@ -64,20 +64,20 @@ You must first identify the **Project Mode** from context or by checking for `.g
 **Objective**: 创建全新的、整洁的系统架构。
 **Input**: 读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/` 目录下已批准的 PRD。
 **Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
-**Content**:
-- **系统上下文**: C4 图 (System Context)。
-- **容器图**: 核心服务/模块拆解。
-- **接口定义**: RESTful 接口规格。
-- **数据库设计**: ER 图 (Mermaid)。
+**Content**: 
+MUST read and strictly adhere to `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/architect-agent/templates/design_template.md`.
+- Do not omit sections; use "N/A (不适用)" if not applicable.
+- Ensure all traceability mappings to `[REQ_[FEATURE]_xxx]` are accurate.
 
 ### 3.3 Task: "Incremental Design" (Incremental Mode)
 **Objective**: 定义“如何改”(Design) 以及 “在哪里改”(Manifest)。
 **Input**: 读取已批准的 PRD (`[REQ_[FEATURE]_xxx]`) + 已批准的解剖报告 (来自 `.staging/`)。
 **Output 1**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
-**Content**:
-- **交互流程**: Mermaid 时序图，展示新代码如何调用旧代码。
-- **接口变动**: 新增接口或修改现有接口签名。
-- **数据库变动**: 数据库表结构更新。
+**Content**: 
+MUST read and strictly adhere to `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/architect-agent/templates/design_template.md`.
+- Detail the flow diagrams (Mermaid) showing interactions with legacy code.
+- Provide comprehensive changes for APIs, database, and logic mapping back to PRD.
+- Do not omit sections; use "N/A (不适用)" if not applicable.
 
 **Output 2**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
 **Format Constraint**: STRICT JSON.
