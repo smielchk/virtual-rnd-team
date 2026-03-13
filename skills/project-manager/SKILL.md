@@ -156,14 +156,12 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **动作**: 执行“暂存区 -> 基线”的物理搬运，同步清理暂存区。
 - **物理清洁度**: 必须确保 `.staging/` 及所有指纹文件 (`*.sha256`) 已加入 `.gitignore`，严禁将其提交至版本库基线。
 
-### 3.6 任务分发与调度 (`spawn`)
-- **用法**: `openclaw pm spawn --agent [BA|SA|Dev|QA] --task "[TASK_DESC]"`
+### 3.6 任务分发与调度 (`sessions_spawn`)
 - **动作**: 自动根据项目上下文与角色映射，派生对应的虚拟 Agent。系统将自动执行“路径注入”与“环境凭证对齐”，确保子代理在物理隔离空间内准确执行任务。
-- **直接调用 `sessions_spawn` 时**：必须传入 `agentId`（见 §2.0 第 4 条）。BA→`analyst-agent`，SA→`architect-agent`，Dev/QA→`devops-agent`。
+- **调用规范**：必须调用原生工具 `sessions_spawn`，且**必须**传入 `agentId` 参数。BA→`analyst-agent`，SA→`architect-agent`，Dev/QA→`devops-agent`。
 
-### 3.7 阶段流转控制 (`launch`)
-- **用法**: `openclaw pm launch --repo [NAME] --from [CURRENT] --to [NEXT]`
-- **动作**: 执行物理门禁校验。系统会自动核查当前阶段的“产出物指纹”与“专家审批记录”。校验通过后，自动切换项目状态机并解锁下一阶段的 `spawn` 权限。
+### 3.7 阶段流转控制 (`workflow_state`)
+- **动作**: 状态流转不再依赖 CLI，PM 必须直接读取并解析 `.staging/workflow_state.json` 以判断当前阶段的“产出物指纹”与“专家审批记录”。根据状态机的结果，决定是否通过 `sessions_spawn` 派发下一阶段任务。
 
 ### 3.8 状态监控与心跳 (`status`)
 - **用法**: `openclaw pm status --repo [NAME]`
