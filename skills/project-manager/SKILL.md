@@ -28,7 +28,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (设计)**:
   - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
   - (增量模式附加) `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
-- **行为 (评审)**: 对比 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` 中的代码与设计
+- **行为 (评审)**: 对比 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/` 中的代码与设计
 - **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 - **语言约束**: 设计文档与评审报告必须使用 **简体中文**。
@@ -161,7 +161,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **调用规范**：必须调用原生工具 `sessions_spawn`，且**必须**传入 `agentId` 参数。BA→`analyst-agent`，SA→`architect-agent`，Dev/QA→`devops-agent`。
 
 ### 3.7 阶段流转控制 (`workflow_state`)
-- **动作**: 状态流转不再依赖 CLI，PM 必须直接读取并解析 `.staging/workflow_state.json` 以判断当前阶段的“产出物指纹”与“专家审批记录”。根据状态机的结果，决定是否通过 `sessions_spawn` 派发下一阶段任务。
+- **动作**: 状态流转不再依赖 CLI，PM 必须直接读取并解析 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/workflow_state.json` 以判断当前阶段的“产出物指纹”与“专家审批记录”。根据状态机的结果，决定是否通过 `sessions_spawn` 派发下一阶段任务。
 
 ### 3.8 状态监控与心跳 (`status`)
 - **用法**: `openclaw pm status --repo [NAME]`
