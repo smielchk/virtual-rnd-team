@@ -40,7 +40,7 @@ graph TD
     QA -->|沙盒环境测试报告| Staging
 
     Staging -->|Manifest ID 漏项审计| PM
-    Staging -->|原子晋升锁拦截 (SA签章校验)| PM
+    Staging -->|原子晋升锁拦截: SA签章校验| PM
     PM -->|原子化全量部署| Direction
     PM -->|原子化全量部署| Specs
     PM -->|原子化全量部署| Src
