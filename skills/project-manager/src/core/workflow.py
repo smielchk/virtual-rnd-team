@@ -130,9 +130,6 @@ class WorkflowManager:
             content = content.encode('utf-8')
         return hashlib.sha256(content).hexdigest()
 
-    def _write_sidecar(self, file_path, checksum):
-        pass
-
     def check_human_approval(self, phase):
         """[HARDENED GATE] Physically verifies if the phase has been APPROVED by Human Expert."""
         if not self.approval_history_file.exists():
@@ -364,7 +361,6 @@ class WorkflowManager:
                     # File promotion
                     target_path = target_dir / file_name
                     shutil.copy2(staging_path, target_path)
-                    self._write_sidecar(target_path, artifact["checksum"])
                     self.logger.info(f"Promoted File: {staging_path} -> {target_path}")
                 
                 promoted.append(file_name)
