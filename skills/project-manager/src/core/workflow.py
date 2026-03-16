@@ -130,29 +130,6 @@ class WorkflowManager:
             content = content.encode('utf-8')
         return hashlib.sha256(content).hexdigest()
 
-    def _write_sidecar(self, file_path, checksum):
-        """[HARDENED v3.6.2] Writes a physical .sha256 sidecar file."""
-        sidecar_path = Path(str(file_path) + ".sha256")
-        with open(sidecar_path, 'w') as f:
-            f.write(checksum)
-        self.logger.debug(f"Sidecar created: {sidecar_path.name}")
-
-    def _verify_sidecar(self, file_path):
-        """[HARDENED v3.6.2] Verifies the physical .sha256 sidecar file."""
-        sidecar_path = Path(str(file_path) + ".sha256")
-        if not sidecar_path.exists():
-            return False, "Missing sidecar file"
-        
-        with open(file_path, 'rb') as f:
-            current_checksum = self._generate_checksum(f.read())
-        
-        with open(sidecar_path, 'r') as f:
-            stored_checksum = f.read().strip()
-            
-        if current_checksum == stored_checksum:
-            return True, "Integrity verified"
-        return False, "Tampered sidecar/content mismatch"
-
     def check_human_approval(self, phase):
         """[HARDENED GATE] Physically verifies if the phase has been APPROVED by Human Expert."""
         if not self.approval_history_file.exists():
@@ -194,9 +171,6 @@ class WorkflowManager:
         staging_path = self.project_staging_dir / file_path.name
         with open(staging_path, 'wb') as dst:
             dst.write(content)
-
-        # [V3.6.2] Add sidecar to Staging
-        self._write_sidecar(staging_path, checksum)
 
         self.state["artifacts"][file_path.name] = {
             "type": artifact_type,
@@ -244,11 +218,7 @@ class WorkflowManager:
                 if not success:
                     return False, f"🚨 TRACEABILITY FAILED: Missing IDs {missing}"
 
-        # Integrity Check
-        sidecar_ok, sidecar_msg = self._verify_sidecar(artifact["staging_path"])
-        if not sidecar_ok:
-            return False, f"🚨 INTEGRITY BLOCKED: {sidecar_msg}"
-
+        # Integrity Check (Memory-based Hash only, Sidecar deprecated)
         with open(artifact["staging_path"], 'rb') as f:
             if self._generate_checksum(f.read()) != artifact["checksum"]:
                 return False, f"🚨 CORRUPTION: Checksum mismatch."
@@ -256,15 +226,14 @@ class WorkflowManager:
         # 2. Phase-Aware Promotion Logic [NEW]
         # Only Requirements are promoted immediately upon approval.
         # Everything else waits for 'promote_release'.
-        if artifact_type == "requirements":
-            folder_map = {"requirements": "docs/specs"}
+        if artifact_type in ["requirements", "spec"]:
+            folder_map = {"requirements": "docs/specs", "spec": "docs/specs"}
             target_dir = self.project_workspace_root / folder_map[artifact_type]
             target_dir.mkdir(parents=True, exist_ok=True)
             
             target_path = target_dir / file_name
             with open(artifact["staging_path"], 'rb') as src, open(target_path, 'wb') as dst:
                 dst.write(src.read())
-            self._write_sidecar(target_path, artifact["checksum"])
             
             msg = f"Approved & Promoted to {target_dir}"
         else:
@@ -340,11 +309,33 @@ class WorkflowManager:
             if status_res.stdout.strip():
                 return False, "🚨 Release Aborted: Working directory not clean. Commit or stash changes first."
 
+        # 2. Pre-flight Check: SA Peer Review Lock (v3.8.0 Decoupled Traceability)
+        has_src = any(self.state["artifacts"][n].get("type") == "src" for n in approved_pending_promotion)
+        if has_src:
+            reviews_dir = self.project_workspace_root / ".staging" / "reviews"
+            sa_approved = False
+            if reviews_dir.exists() and reviews_dir.is_dir():
+                for review_file in reviews_dir.glob("*.md"):
+                    try:
+                        with open(review_file, "r", encoding="utf-8") as f:
+                            if "[SA_APPROVED]" in f.read():
+                                sa_approved = True
+                                break
+                    except Exception:
+                        pass
+            
+            if not sa_approved:
+                return False, "🚨 Release Aborted [Promotion Lock]: Missing [SA_APPROVED] physical signature in .staging/reviews/ reports. SA must cross-reference Manifest and Code!"
+
         folder_map = {
             "design": "docs/design", 
             "src": str(self.src_root.relative_to(self.project_workspace_root)), 
             "tests": "tests", 
             "review": "docs/reviews",
+            "qa": "docs/reviews",
+            "report": "docs/reviews",
+            "spec": "docs/specs",
+            "requirements": "docs/specs",
             "manifest": "docs/reviews"
         }
 
@@ -370,7 +361,6 @@ class WorkflowManager:
                     # File promotion
                     target_path = target_dir / file_name
                     shutil.copy2(staging_path, target_path)
-                    self._write_sidecar(target_path, artifact["checksum"])
                     self.logger.info(f"Promoted File: {staging_path} -> {target_path}")
                 
                 promoted.append(file_name)

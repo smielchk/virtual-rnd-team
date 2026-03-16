@@ -96,12 +96,10 @@ ln -s ~/vrt/skills/project-manager ~/.openclaw/workspace/skills/
 | 变量名 | 必须 | 说明 |
 | :--- | :--- | :--- |
 | `VRT_WORKSPACE_ROOT` | **是** | **核心基准路径**。定义存放项目的物理根目录。 |
-| `LLM_API_KEY` | **是** | 推理算力密钥 (Google Gemini)。 |
 | `GITCODE_TOKEN` | **是** | GitCode 远程仓库凭证 (Personal Access Token)。 |
-| `GITHUB_TOKEN` | 否 | GitHub 凭证（使用 GitHub 时必填）。 |
+| `GITHUB_TOKEN` | **是** | GitHub 凭证（使用 GitHub 时必填）。 |
 | `VRT_SC_PROVIDER` | 是 | 托管商 (gitcode 或 github，默认 github)。 |
 | `VRT_SC_NAMESPACE` | 是 | 仓库命名空间 (GitCode 组或用户名)。 |
-| `JWT_SECRET` | 否 | 业务开发密钥（用于认证模块测试）。 |
 
 ---
 

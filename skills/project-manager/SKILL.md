@@ -1,9 +1,9 @@
 ---
 name: project-manager
-description: "智能项目管理专家 v3.7.6+ (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
+description: "智能项目管理专家 v3.8.0 (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
 ---
 
-# 项目经理 Skill (v3.7.6+ Smart-Core)
+# 项目经理 Skill (v3.8.0 Smart-Core)
 
 专业研发项目管理与虚拟团队指挥官。
 
@@ -24,27 +24,32 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **职责**: 系统设计、**存量逻辑解剖 (Anatomy)** 与**代码评审 (CR)**
 - **触发1 (解剖)**: 增量模式启动后，需求分析前
 - **触发2 (设计)**: PRD 审批通过后
+- **触发3 (评审 - v3.8.0 必加项)**: Coder 产出代码与 Manifest 并通过 PM 物理审计后，**必须立即触发**。
 - **产出 (解剖)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md`
-- **产出 (设计)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
-- **行为 (评审)**: 对比 `src/` 中的代码与设计
+- **产出 (设计)**:
+  - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
+  - (增量模式附加) `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
+- **行为 (评审)**: 验证代码是否偏离设计；防幻觉抽查 `traceability_manifest.md` 中的映射是否在源码中真实存在；必须输出物理签章 `[SA_APPROVED]` 或 `[SA_REJECTED]`。
 - **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 - **语言约束**: 设计文档与评审报告必须使用 **简体中文**。
 
 ### 1.3 👨‍💻 开发者 Agent (Coder)
 - **Agent ID**: `devops-agent` (复用全栈能力)
-- **职责**: 功能实现与返工
+- **职责**: 功能实现与返工。在专注编码后，需产出 `traceability_manifest.md` 说明需求映射。
 - **触发**: 设计审批通过后
 - **输入**: 必须阅读 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/` 下的设计
 - **产出 (源码)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`
+- **产出 (审计)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 
 ### 1.4 🧪 QA Agent (Tester)
 - **Agent ID**: `devops-agent` (复用全栈能力)
-- **职责**: 集成测试
-- **触发**: 架构师评审状态为 **PASS** 后
-- **产出 (测试)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/`
-- **产出 (报告)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/qa_[FEATURE].md`
+- **职责**: 验证与验收 (Verification & Acceptance)
+- **触发**: 人类专家评审通过 (Human Review Approved) 并下达验证指令后
+- **输入**: 待验证的代码 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/` 与 设计文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/`
+- **产出 (测试)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/` (自动化脚本)
+- **产出 (报告)**: 验证日志与覆盖率报告 (Verification Log & Coverage Report)
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 - **语言约束**: 测试报告必须使用 **简体中文**。
 
@@ -59,6 +64,15 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
     -   ❌ 错误: `projects/AgentEngine/src/...`
     -   ✅ 正确: `/home/rancle/.openclaw/workspace/virtual-rnd-team/projects/AgentEngine/src/...`
 3.  **权限**: 虽然 SOP 要求产出物暂存，但 **BA/SA/Coder/QA 拥有项目根目录 (`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`) 的完整读写权限**，可用于读取基线文档或在特殊情况下（如 Hotfix）直接修改源码。
+4.  **agentId 必填 (Agent ID Required)** — **[v3.8.0 核心加固]**：调用 `sessions_spawn` 时，**必须**显式传入 `agentId` 参数，指定目标子 Agent。禁止省略，否则会导致任务派发到错误对象（如 main 自身 subagent 而非目标角色）。
+    -   **按角色选派**（角色定义见 §1.1–1.4）:
+        | 角色 | agentId |
+        |------|---------|
+        | BA（分析师） | `analyst-agent` |
+        | SA（架构师） | `architect-agent` |
+        | Dev / QA | `devops-agent` |
+    -   ❌ 错误: `sessions_spawn({ task: "...", label: "..." })` — 未传 agentId
+    -   ✅ 正确: `sessions_spawn({ agentId: "analyst-agent", task: "...", label: "..." })`
 
 此规则适用于 BA、SA、Coder、QA 所有角色。
 
@@ -66,15 +80,19 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 1. **子代理产出暂存 (Strict Staging)**:
    - 任何子代理（BA/SA/Dev/QA）产出的**初次物理文件**，严禁直接写入基线目录。
    - 必须物理写入到：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`
+   - **Staging 产出要求 (Coder)**: 必须包含纯净代码与一份说明映射关系的 `traceability_manifest.md`。
 2. **PM 审核确认 (PM Verification)**:
-   - PM 收到子代理汇报后，必须在 `.staging/` 目录下执行哈希校验与物理文件存在性核实。
+   - PM 收到子代理汇报后，必须在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 目录下执行物理文件存在性核实（无需指纹哈希校验，因为侧车机制已废除，防篡改由 Git 与物理权限接管）。
+   - **ID Scanner 校验**: PM 仅对 `.staging/traceability_manifest.md` 执行 PRD 锚点覆盖率扫描。
 3. **正式评审环节 (Peer Review)**:
-   - PM 必须派生架构师任务进行 CR。评审报告也必须先产出在 `.staging/` 下。
+   - PM 必须派生架构师任务进行 CR。SA/QA 必须抽查 Manifest 中的映射是否与源码逻辑真实吻合（防幻觉）。评审报告也必须先产出在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 下。
 4. **人类专家硬门禁 (Human Approval Lock) - [核心加固]**:
-    - **物理阻塞**：在 `approval_history.json` 产生 `APPROVED` 记录前，PM 严禁启动下一阶段的 Agent 任务。
+    - **物理阻塞**：在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/approval_history.json` 产生 `APPROVED` 记录前，PM 严禁启动下一阶段的 Agent 任务。
     - **物理解锁**：人类专家通过显式指令（如“准予开发”）解锁。
+    - **PM 调度接力**：一旦人类专家审批通过解锁，PM **必须立即**通过 `sessions_spawn` 自动派发下一阶段的子代理任务（如 Coder 或 QA），绝不能让流水线停滞。
 5. **部署至基线 (Promote to Baseline)**:
-   - **原子性保证**：PM 执行 `promote_all_verified` 动作，将“需求+设计+源码+测试+报告”全家桶同步入库。
+   - **原子性保证**：PM 执行 `promote_release` 动作，将“需求+设计+源码+测试+报告+Manifest”全家桶同步入库。
+   - **原子晋升锁 (Promotion Lock)**: 合并基线前，PM 需强制查验代码是否有变更但 Manifest 未同步更新的情况，若未同步则拦截。
 6. **用户效果验收 (Demo & Approval)**:
     - 部署前必须展示运行效果。只有人类用户确认符合预期后，才能执行原子部署。
 
@@ -84,16 +102,17 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 2. **核查透明化**：长时核查必须每 2-3 分钟刷新状态进度。
 3. **拒绝暗盒**：拦截原因必须公开，并附带明确的重工 (Rework) 指令。
 
-### 2.3 需求追溯与锚点审计 (Requirement Traceability & Anchoring)
-1. **需求锚点化 (Anchoring)**: PRD 必须为每个业务逻辑分配唯一 ID（如 `[REQ_CUST_001]`）。
-2. **引证式设计/代码**: 设计方案与源码必须通过注释标注需求 ID。
-3. **自动化核查**: PM 在接收产出时，必须执行物理扫描，漏项直接拦截。
+### 2.3 需求追溯与锚点审计 (Requirement Traceability & Anchoring - Decoupled)
+1. **需求锚点化 (Anchoring)**: PRD 必须为每个业务逻辑分配唯一 ID（如 `[REQ_[FEATURE]_001]`）。
+2. **追溯索引单 (Traceability Manifest)**: 无论是 Standard 还是 Incremental 模式，均**不再强制要求源码内联注释**。Coder 必须在完成编码后，在 `.staging/` 目录下单独产出 `traceability_manifest.md`，显式声明需求 ID 到源码文件及函数/模块的映射关系。
+3. **自动化核查**: PM 在接收产出时，物理扫描目标收敛至 `traceability_manifest.md`，自动计算 `PRD_IDs - Manifest_IDs` 差集，漏项直接拦截。QA/PM 需抽查 Manifest 映射的真实性。
 
-### 2.4 双模研发与追溯索引单 (Dual-Mode & Traceability Manifest)
-1. **Standard 模式**: 适用于新项目，执行源码级 ID 全量审计。
+### 2.4 双模研发与架构解耦 (Dual-Mode & Architecture Decoupling)
+1. **Standard 模式**: 适用于新项目。默认使用 **“追溯索引单 (manifest.md)”** 进行需求防漏审计，释放 AI 编码上下文压力。
 2. **Incremental 模式 (调研先行 SOP)**: 
-   - 适用于老项目。引入 **“追溯索引单 (manifest.md)”** 物理记录需求引证。
+   - 适用于老项目。继续沿用 **“追溯索引单 (manifest.md)”** 物理记录需求引证。
    - **[Mandatory Discovery] 调研先行**: 在启动需求分析前，PM 必须先指派 SA 执行“存量逻辑摸排”，产出 `legacy_code_anatomy.md`。
+   - **[文档探针与上下文注入 (Doc Probe)]**: 在指派 SA 摸排前，PM 必须检查 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/` 和 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/` 下是否包含 `.md` 文件。如果存在，PM 必须读取这些文档的核心内容，并在派发解剖任务时将其作为 **“历史需求与设计基线上下文 (Legacy Context)”** 传递给 SA，以加速 SA 的定向解剖；若不存在，则按常规下发。
    - **[Context Cascading] 上下文级联**: BA 在编写 PRD 时，必须将 SA 的摸排报告作为核心输入，确保新需求与老逻辑物理兼容。
 
 ### 2.5 跨智能体上下文对齐 (Path Guard)
@@ -108,11 +127,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 1. **全新项目**: PM 必须在独立目录下执行 `git init` 并创建全新的远程仓库。
 2. **存量项目**: PM 必须克隆原始远程仓库至项目目录，所有更新推送到原始仓库。
 
-### 2.8 物理指纹契约 (Fingerprint Sidecar)
-1. **侧车文件**: 每个暂存文件 `${file}` 必须伴随一个 `${file}.sha256` 指纹文件。
-2. **篡改校验**: 在执行 `promote` 或 `audit` 之前，PM 必须重新计算哈希值并与侧车文件对比。**不一致则报警并拦截。**
-
-### 2.9 异步监控协议 (Monitoring & Heartbeat)
+### 2.8 异步监控协议 (Monitoring & Heartbeat)
 1. **存活轮询**: PM 通过 `sessions_list` 定时（默认 2min）轮询子代理任务状态。
 2. **僵尸任务拦截**: 若子代理超过 30min 无日志产出且未完成，标记为 `STUCK` 并通知人类。
 
@@ -122,11 +137,12 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ### 3.1 项目初始化 (`init`)
 - **用法**: `openclaw pm init --repo [NAME] --mode [standard|incremental]`
-- **动作**: 物理创建 `${VRT_WORKSPACE_ROOT}/projects/[NAME]` 及其子目录，初始化 `workflow_state.json`。
+- **动作**: 物理创建 `${VRT_WORKSPACE_ROOT}/projects/[NAME]` 及其子目录，初始化 `${VRT_WORKSPACE_ROOT}/projects/[NAME]/.staging/workflow_state.json`。
 
-### 3.2 需求脚手架 (`scaffold`)
-- **用法**: `openclaw pm scaffold --req "[RAW_TEXT]" --out [PATH]`
-- **动作**: 调用 LLM 拆解需求，生成带 `[REQ_xxx]` 锚点的高质量 Markdown 文档。
+### 3.2 需求路由与拆解 (`route_req`)
+- **动作**: PM 接收到原始/模糊需求时，**严禁亲自调用大模型生成或拆解需求文档**（避免与 BA 职责重叠）。
+- **智能化翻译**: 当人类用户使用自然语言下达需求时，PM 仅需利用自身思维提取/推断出一个简短的大写特性词组（如 `LOGIN`, `PAYMENT`, `UNDO`），以此作为物理目录和文件名的隔离边界。
+- **路由分发**: PM 必须通过 `sessions_spawn` (指定 `agentId: "analyst-agent"`)，将“原始需求文本”和“推断出的特性词组”打包发送给 BA。由 BA 独占完成 PRD 编写与 `[REQ_[FEATURE]_xxx]` 锚点生成，产出物理文件。
 
 ### 3.3 物理审计 (`audit`)
 - **用法**: `openclaw pm audit --repo [NAME] --source [PRD_PATH] --target [SOURCE_PATH]`
@@ -144,15 +160,14 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ### 3.5 原子晋升 (`promote`)
 - **用法**: `openclaw pm promote --repo [NAME]`
 - **动作**: 执行“暂存区 -> 基线”的物理搬运，同步清理暂存区。
-- **注意**: 必须确保 `.staging/` 目录已被加入 `.gitignore`，严禁将暂存目录提交至版本库。
+- **物理清洁度**: 必须确保 `.staging/` 已加入 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.gitignore`，严禁将其提交至版本库基线（注：`*.sha256` 侧车机制已废除）。
 
-### 3.6 任务分发与调度 (`spawn`)
-- **用法**: `openclaw pm spawn --agent [BA|SA|Dev|QA] --task "[TASK_DESC]"`
+### 3.6 任务分发与调度 (`sessions_spawn`)
 - **动作**: 自动根据项目上下文与角色映射，派生对应的虚拟 Agent。系统将自动执行“路径注入”与“环境凭证对齐”，确保子代理在物理隔离空间内准确执行任务。
+- **调用规范**：必须调用原生工具 `sessions_spawn`，且**必须**传入 `agentId` 参数。BA→`analyst-agent`，SA→`architect-agent`，Dev/QA→`devops-agent`。
 
-### 3.7 阶段流转控制 (`launch`)
-- **用法**: `openclaw pm launch --repo [NAME] --from [CURRENT] --to [NEXT]`
-- **动作**: 执行物理门禁校验。系统会自动核查当前阶段的“产出物指纹”与“专家审批记录”。校验通过后，自动切换项目状态机并解锁下一阶段的 `spawn` 权限。
+### 3.7 阶段流转控制 (`workflow_state`)
+- **动作**: 状态流转不再依赖 CLI，PM 必须直接读取并解析 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/workflow_state.json` 以判断当前阶段的“产出物指纹”与“专家审批记录”。根据状态机的结果，决定是否通过 `sessions_spawn` 派发下一阶段任务。
 
 ### 3.8 状态监控与心跳 (`status`)
 - **用法**: `openclaw pm status --repo [NAME]`
@@ -162,33 +177,26 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ## 4. 配置规范
 
-### 4.1 团队配置 (`data/team.json`)
-定义各角色的 `agentId` 及对应技能标签，供 `ResourceManager` 匹配使用。
-
-### 4.2 环境配置 (`.env`)
+### 4.1 环境配置 (`.env`)
 - `VRT_WORKSPACE_ROOT`: 物理根路径（默认：`/home/rancle/.openclaw/workspace/virtual-rnd-team`）。
 - `VRT_SC_PROVIDER`: 指定托管商，支持 `github` 或 `gitcode`。
 - `VRT_SC_NAMESPACE`: 仓库命名空间（如 `edward-duan` 或 `panda-org`）。
 - `GITHUB_TOKEN`: GitHub 个人访问令牌。
 - `GITCODE_TOKEN`: GitCode OAuth2 访问令牌。
-- `LLM_MODEL`: 智能引擎使用的模型名（支持 OpenClaw 主模型对齐）。
-- `LLM_API_BASE`: 模型接口的 Base URL（支持指向内部代理地址）。
-- `LLM_API_KEY`: 智能引擎专用的 API 密钥。
-- `OPENAI_API_KEY`: 智能引擎调用的保底 API 密钥。
 
-### 4.3 环境自愈逻辑 (`healer.py`)
-1. **目录补全**: 自动修复缺失的 `docs/`, `src/`, `tests/` 目录。
-2. **状态重建**: 若 `workflow_state.json` 损坏，通过扫描 `.staging/` 物理文件尝试重建元数据。
+### 4.2 环境自愈逻辑 (`healer.py`)
+1. **目录补全**: 自动修复缺失的 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/`, `src/`, `tests/` 等基线目录。
+2. **状态重建**: 若 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/workflow_state.json` 损坏，通过扫描 `.staging/` 物理文件尝试重建元数据。
 
 ---
 
 ## 5. 核心资产状态机结构 (State Schema)
 
-项目状态机物理存储于 `.staging/workflow_state.json`，结构如下：
+项目状态机物理存储于 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/workflow_state.json`，结构如下：
 ```json
 {
   "project_mode": "standard | incremental",
-  "version": "3.7.6+",
+  "version": "3.7.7+",
   "artifacts": {
     "filename": {
       "type": "requirements | design | src | tests | review",

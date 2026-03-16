@@ -5,25 +5,6 @@
     "gitcode_token_env": "GITCODE_TOKEN",
     "github_token_env": "GITHUB_TOKEN"
   },
-  "intelligence": {
-    "mode": "llm",
-    "model": "gpt-3.5-turbo",
-    "api_base": "https://api.openai.com/v1",
-    "api_key_env": "LLM_API_KEY",
-    "temperature": 0.7
-  },
-  "team_config": "skills/project-manager/data/team.json",
-  "sources": {
-    "requirements": {
-      "labels": ["type:requirement"]
-    },
-    "design": {
-      "labels": ["type:design"]
-    },
-    "development": {
-      "labels": ["type:dev"]
-    }
-  },
   "export": {
     "path": "reports"
   }

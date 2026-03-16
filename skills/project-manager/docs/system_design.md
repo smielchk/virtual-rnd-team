@@ -1,8 +1,8 @@
-# Project Manager Skill v3.4 - System Design Document (SDD)
+# Project Manager Skill v3.8.0 - System Design Document (SDD)
 
 ## 1. 架构设计 (Architecture Design)
 
-本系统采用 **模块化 CLI 架构 (Modular CLI Architecture)**，以 Python 为核心语言，通过 `argparse` 分发指令。V3.4 版本引入了 **虚拟研发团队 (Virtual R&D Team, VRT)** 编排引擎，支持多智能体协作与全链路需求追溯。
+本系统采用 **模块化 CLI 架构 (Modular CLI Architecture)**，以 Python 为核心语言，通过 `argparse` 分发指令。V3.8.0 版本引入了 **虚拟研发团队 (Virtual R&D Team, VRT)** 编排引擎，支持多智能体协作与全链路需求追溯。
 
 ### 1.1 系统架构图 (Architecture Diagram)
 
@@ -52,10 +52,10 @@ skills/project-manager/
 │   ├── core/                # 核心业务逻辑
 │   │   ├── workflow.py      # VRT 多智能体编排工作流
 │   │   ├── collector.py     # 产出物指纹校验与全家桶晋升
-│   │   └── audit.py         # 需求锚点 ID 完整性自动化扫描 (v3.4 增强)
+│   │   └── audit.py         # 需求锚点 ID 完整性自动化扫描 (v3.8.0 增强)
 ├── docs/                    # 系统文档
 │   ├── system_design.md     # 系统设计 (本文档)
-│   └── user_manual.md       # 用户手册 (v3.4)
+│   └── user_manual.md       # 用户手册 (v3.8.0)
 └── data/                    # 配置文件
     ├── config.json          # 系统配置 (LLM Key, Provider)
     └── team.json            # 虚拟团队角色与技能定义
@@ -66,7 +66,7 @@ skills/project-manager/
 ## 2. 核心机制设计 (Core Mechanisms)
 
 ### 2.1 需求锚点化与全链路追溯 (Requirement Anchoring & Traceability)
-这是 V3.4 的核心硬化特性，确保需求在流转中不丢失，实现 **“需求 -> 设计 -> 代码 -> 测试”** 的物理对齐。
+这是 V3.8.0 的核心硬化特性，确保需求在流转中不丢失，实现 **“需求 -> 设计 -> 代码 -> 测试”** 的物理对齐。
 *   **需求锚点 (REQ_ID)**：BA 在编写 PRD 时，必须为每个逻辑点分配唯一 ID（如 `[REQ_CUST_001]`）。
 *   **引证式设计 (Design Citation)**：SA 在 SQL 字段和 API 逻辑中必须显式标注引证的 `REQ_ID`。
 *   **引证式代码 (Code Citation)**：Dev 在实现函数时必须在注释中同步 ID（如 `# [REQ_CUST_001]`）。
@@ -154,7 +154,7 @@ skills/project-manager/
 
 ## 5. 接口与指令集 (Commands)
 
-| 指令 | 描述 | v3.4 增强点 |
+| 指令 | 描述 | v3.8.0 增强点 |
 | :--- | :--- | :--- |
 | `init` | 初始化项目空间 | 自动创建 `.staging/` 及 `.gitignore` 保护。 |
 | `spawn` | 派生子代理任务 | 支持绝对路径注入、上下文锁定及模型强制覆盖。 |

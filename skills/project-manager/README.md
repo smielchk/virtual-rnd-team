@@ -1,10 +1,10 @@
-# Project Manager Skill v3.1 - User Manual (用户手册)
+# Project Manager Skill v3.8.0 - User Manual (用户手册)
 
 ## 1. 简介 (Introduction)
 
-Project Manager Skill v3.1 是一款基于 CLI (命令行) 和 AI (人工智能) 的智能研发项目管理助手。它通过自动化脚本、双向同步和智能化策略，帮助研发团队实现从立项到交付的全流程管理。
+Project Manager Skill v3.8.0 是一款基于 CLI (命令行) 和 AI (人工智能) 的智能研发项目管理助手。它通过自动化脚本、双向同步和智能化策略，帮助研发团队实现从立项到交付的全流程管理。
 
-**v3.1 新特性：**
+**v3.8.0 新特性：**
 *   **多平台支持**：全面支持 **GitHub** 和 **GitCode** (v5 API)。
 *   **增强的兼容性**：针对 GitCode API 路径特性进行了深度优化。
 *   **安全增强**：支持 `.env` 环境变量文件，避免 Token 硬编码。
@@ -38,6 +38,10 @@ cp skills/project-manager/.env.example skills/project-manager/.env
 
 ---
 
+
+
+---
+
 ## 3. 配置初始化 (Configuration)
 
 ### 3.1 平台选择 (`config.json`)
@@ -53,27 +57,6 @@ cp skills/project-manager/.env.example skills/project-manager/.env
   }
 }
 ```
-
-### 3.2 团队配置 (`team.json`)
-
-在 `skills/project-manager/data/team.json` 中配置您的团队成员及其技能标签。这将用于智能任务指派。
-
-```json
-{
-  "members": [
-    {
-      "id": "your-username",
-      "role": "PM",
-      "skills": ["manage", "review", "python", "api"],
-      "status": "active"
-    }
-  ]
-}
-```
-
-### 3.3 智能引擎配置
-
-支持 **Heuristic Mode (规则)** 和 **LLM Mode (AI)**。配置 `intelligence` 字段以启用 AI 辅助需求拆解。
 
 ---
 
@@ -151,7 +134,7 @@ python3 skills/project-manager/scripts/project_control.py launch --repo my-org/c
 ## 5. 常见问题 (FAQ)
 
 **Q: GitCode 报错 404 Not Found?**
-A: 请确保使用 `owner/repo` 格式的路径。v3.1 已修复了 API 路径问题，优先使用 `/repos/` 接口以获得更好兼容性。
+A: 请确保使用 `owner/repo` 格式的路径。v3.8.0 已修复了 API 路径问题，优先使用 `/repos/` 接口以获得更好兼容性。
 
 **Q: 如何在没有 pip 的环境运行？**
 A: 核心逻辑仅依赖标准库和 `requests`（通常系统自带）。`python-dotenv` 是可选的，如果缺失，脚本会尝试降级运行或报错提示。

@@ -57,6 +57,7 @@ def main():
     scaffold_parser = subparsers.add_parser("scaffold", help="Generate anchored requirements")
     scaffold_parser.add_argument("--req", required=True)
     scaffold_parser.add_argument("--out", required=True)
+    scaffold_parser.add_argument("--feature", required=True, help="Feature code prefix for REQ IDs (e.g., LOGIN)")
 
     # approve
     approve_parser = subparsers.add_parser("approve", help="Human expert approval")
@@ -87,9 +88,12 @@ def main():
     provider = os.getenv("VRT_SC_PROVIDER", sc_config.get("provider", "github"))
     namespace = os.getenv("VRT_SC_NAMESPACE", sc_config.get("namespace"))
     
-    # Initialize Core Hub
-    repo_id = args.repo.split('/')[-1]
-    wf = WorkflowManager(project_id=repo_id, logger=logger)
+    # Initialize Core Hub (If repo is provided)
+    if hasattr(args, 'repo') and args.repo:
+        repo_id = args.repo.split('/')[-1]
+        wf = WorkflowManager(project_id=repo_id, logger=logger)
+    else:
+        wf = None
     
     if args.command == "init":
         # Determine Path
@@ -145,22 +149,26 @@ def main():
 
     elif args.command == "promote":
         logger.info("📦 Commencing Atomic Promotion...")
-        results = wf.promote_all_verified(reviewer="Human Expert")
-        for r in results:
-            status = "✅" if r['success'] else "❌"
-            logger.info(f"{status} {r['file']}: {r['message']}")
+        release_ver = f"v{datetime.datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
+        success, msg = wf.promote_release(release_version=release_ver)
+        if success:
+            logger.info(f"✅ PROMOTED: {msg}")
+        else:
+            logger.error(f"❌ PROMOTION FAILED: {msg}")
+            sys.exit(1)
 
     elif args.command == "scaffold":
         engine = IntelligenceEngine(logger=logger, config_path=config_path)
         tasks = engine.analyze_requirement(args.req)
         if not tasks: sys.exit(1)
         
+        feature_code = args.feature.strip().upper()
         with open(args.out, "w") as f:
             f.write(f"# Requirements: {args.req}\nStatus: PENDING_APPROVAL\n\n")
             for i, task in enumerate(tasks):
-                req_id = f"REQ_{i+1:03}"
+                req_id = f"REQ_{feature_code}_{i+1:03}"
                 f.write(f"## [{req_id}] {task.get('title')}\n{task.get('body')}\n\n")
-        logger.info(f"✅ Scaffolded: {args.out}")
+        logger.info(f"✅ Scaffolded: {args.out} with feature namespace [{feature_code}]")
 
 if __name__ == "__main__":
     main()
