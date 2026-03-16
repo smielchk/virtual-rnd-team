@@ -291,17 +291,9 @@ class WorkflowManager:
 
     def promote_release(self, release_version):
         """
-        [ATOMIC RELEASE v3.7.8-STABLE] Batch promotes all APPROVED artifacts (Design+Code+Test) to Baseline.
-        Optimized for directory handling and transaction safety.
+        [ATOMIC RELEASE v3.9.0-PHYSICAL] Batch promotes all artifacts from Staging to Baseline.
+        Completely decoupled from workflow_state.json. Relies on physical staging structure.
         """
-        approved_pending_promotion = [
-            n for n, a in self.state["artifacts"].items() 
-            if a["status"] == "APPROVED" and a["type"] != "requirements"
-        ]
-        
-        if not approved_pending_promotion:
-            return False, "No approved artifacts pending promotion."
-
         # 1. Pre-flight Check: Git Status
         git_root = self.project_workspace_root
         if (git_root / ".git").exists():
@@ -309,10 +301,10 @@ class WorkflowManager:
             if status_res.stdout.strip():
                 return False, "🚨 Release Aborted: Working directory not clean. Commit or stash changes first."
 
-        # 2. Pre-flight Check: SA Peer Review Lock (v3.8.0 Decoupled Traceability)
-        has_src = any(self.state["artifacts"][n].get("type") == "src" for n in approved_pending_promotion)
-        if has_src:
-            reviews_dir = self.project_workspace_root / ".staging" / "reviews"
+        # 2. Pre-flight Check: SA Peer Review Lock (Physical Check)
+        staging_src = self.project_staging_dir / "src"
+        if staging_src.exists() and any(staging_src.iterdir()):
+            reviews_dir = self.project_staging_dir / "reviews"
             sa_approved = False
             if reviews_dir.exists() and reviews_dir.is_dir():
                 for review_file in reviews_dir.glob("*.md"):
@@ -327,59 +319,61 @@ class WorkflowManager:
             if not sa_approved:
                 return False, "🚨 Release Aborted [Promotion Lock]: Missing [SA_APPROVED] physical signature in .staging/reviews/ reports. SA must cross-reference Manifest and Code!"
 
-        folder_map = {
-            "design": "docs/design", 
-            "src": str(self.src_root.relative_to(self.project_workspace_root)), 
-            "tests": "tests", 
-            "review": "docs/reviews",
-            "qa": "docs/reviews",
-            "report": "docs/reviews",
-            "spec": "docs/specs",
-            "requirements": "docs/specs",
-            "manifest": "docs/reviews"
-        }
-
+        # 3. Physical Promotion Map
         import shutil
         promoted = []
+        
+        promotion_map = {
+            "specs": "docs/specs",
+            "design": "docs/design",
+            "src": str(self.src_root.relative_to(self.project_workspace_root)),
+            "tests": "tests",
+            "reviews": "docs/reviews"
+        }
 
         try:
-            for file_name in approved_pending_promotion:
-                artifact = self.state["artifacts"][file_name]
-                staging_path = Path(artifact["staging_path"])
-                
-                target_dir_rel = folder_map.get(artifact["type"], "docs")
-                target_dir = self.project_workspace_root / target_dir_rel
-                target_dir.mkdir(parents=True, exist_ok=True)
-                
-                # [FIX] Robust Directory Handling
-                if staging_path.is_dir():
-                    # Directory promotion (e.g. src/ -> src/)
-                    # Use dirs_exist_ok=True to merge contents
-                    shutil.copytree(staging_path, target_dir, dirs_exist_ok=True)
-                    self.logger.info(f"Promoted Directory: {staging_path} -> {target_dir}")
-                else:
-                    # File promotion
-                    target_path = target_dir / file_name
-                    shutil.copy2(staging_path, target_path)
-                    self.logger.info(f"Promoted File: {staging_path} -> {target_path}")
-                
-                promoted.append(file_name)
+            # A. Promote mapped directories
+            for stage_folder, target_rel in promotion_map.items():
+                stage_path = self.project_staging_dir / stage_folder
+                if stage_path.exists() and stage_path.is_dir() and any(stage_path.iterdir()):
+                    target_dir = self.project_workspace_root / target_rel
+                    target_dir.mkdir(parents=True, exist_ok=True)
+                    shutil.copytree(stage_path, target_dir, dirs_exist_ok=True)
+                    self.logger.info(f"Promoted Directory: {stage_path} -> {target_dir}")
+                    promoted.append(stage_folder)
 
-            # 2. Sync to Cloud (The Transaction Commit)
-            # Use 'release(vrt): ...' to follow semantic release convention
-            sync_msg = f"release(vrt): {release_version} including {', '.join(promoted)}"
+            # B. Promote loose valid files in .staging root
+            for file_path in self.project_staging_dir.iterdir():
+                if file_path.is_file() and file_path.name not in ["workflow_state.json", "approval_history.json"] and not file_path.name.endswith(".sha256"):
+                    target_dir = self.project_workspace_root / "docs/reviews"
+                    target_dir.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(file_path, target_dir / file_path.name)
+                    self.logger.info(f"Promoted Loose File: {file_path} -> {target_dir}")
+                    promoted.append(file_path.name)
             
-            # _sync_to_cloud returns (bool, msg)
+            if not promoted:
+                return False, "No staging artifacts found to promote."
+
+            # 4. Sync to Cloud
+            sync_msg = f"release(vrt): {release_version} including {', '.join(promoted)}"
             sync_ok, sync_msg = self._sync_to_cloud(sync_msg)
             
             if not sync_ok:
                 raise Exception(f"Cloud Sync Failed: {sync_msg}")
             
-            return True, f"Released {len(promoted)} artifacts to Baseline & Cloud."
+            # 5. Clean staging to prevent re-promotion
+            for stage_folder in promotion_map.keys():
+                stage_path = self.project_staging_dir / stage_folder
+                if stage_path.exists():
+                    shutil.rmtree(stage_path)
+            for file_path in self.project_staging_dir.iterdir():
+                if file_path.is_file() and file_path.name not in ["workflow_state.json", "approval_history.json"]:
+                    file_path.unlink()
+            
+            return True, f"Released {len(promoted)} artifact groups to Baseline & Cloud. Staging cleaned."
 
         except Exception as e:
             self.logger.error(f"🚨 Release Failed: {e}")
-            # Attempt basic rollback if git is available and we dirtied it
             if (git_root / ".git").exists() and promoted:
                 self.logger.warning("Attempting Git Reset to rollback physical changes...")
                 subprocess.run(["git", "reset", "--hard"], cwd=git_root, capture_output=True)
