@@ -340,6 +340,24 @@ class WorkflowManager:
             if status_res.stdout.strip():
                 return False, "🚨 Release Aborted: Working directory not clean. Commit or stash changes first."
 
+        # 2. Pre-flight Check: SA Peer Review Lock (v3.8.0 Decoupled Traceability)
+        has_src = any(self.state["artifacts"][n].get("type") == "src" for n in approved_pending_promotion)
+        if has_src:
+            reviews_dir = self.project_workspace_root / ".staging" / "reviews"
+            sa_approved = False
+            if reviews_dir.exists() and reviews_dir.is_dir():
+                for review_file in reviews_dir.glob("*.md"):
+                    try:
+                        with open(review_file, "r", encoding="utf-8") as f:
+                            if "[SA_APPROVED]" in f.read():
+                                sa_approved = True
+                                break
+                    except Exception:
+                        pass
+            
+            if not sa_approved:
+                return False, "🚨 Release Aborted [Promotion Lock]: Missing [SA_APPROVED] physical signature in .staging/reviews/ reports. SA must cross-reference Manifest and Code!"
+
         folder_map = {
             "design": "docs/design", 
             "src": str(self.src_root.relative_to(self.project_workspace_root)), 

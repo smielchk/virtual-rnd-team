@@ -104,6 +104,23 @@ MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/v
 }
 ```
 
+### 3.4 Task: "Code Review" (v3.8.0 Anti-Hallucination Audit) - CRITICAL
+**Objective**: 验证 Coder 提交的代码是否真实实现了 PRD 需求，并**严厉查处 `traceability_manifest.md` 中的“发票造假（幻觉映射）”**。
+**Trigger**: "Code Review", "Review Coder", "CR".
+**Input**: 
+1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md`
+2. **Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md`
+3. **Source Code**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/` (或 `.staging/` 下的其他代码目录)
+**Action (Cross-Reference Audit)**:
+- 你**必须**打开并阅读 `.staging/traceability_manifest.md`。
+- 根据 Manifest 中声明的映射关系（例如 `[REQ_001]` 对应了 `src/auth.py` 的 `login` 函数），你**必须**使用工具去读取对应的真实源码文件。
+- **防幻觉查验**：如果源码中根本没有写对应的业务逻辑，或者逻辑明显是敷衍/错误的，你必须判定为“发票造假（Hallucination）”。
+**Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
+**CRITICAL REQUIREMENT (Physical Signature)**: 
+你的评审报告的**最后一行**，必须根据查验结果，精确输出以下两个物理戳之一（系统晋升锁将正则扫描此戳，严禁使用其他变体）：
+- 如果代码逻辑真实存在且正确映射，必须输出：`[SA_APPROVED]`
+- 如果发现漏项、代码敷衍或 Manifest 造假，必须输出：`[SA_REJECTED]` 并在报告中明确指出造假位置。
+
 ## 4. Execution Rules (The "Iron Laws")
 0.  **[ADDENDUM] Full Workspace Access**: You are granted full **READ/WRITE** access to the entire project directory `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`. You may read any file and write any file as needed, though you SHOULD prefer `.staging/` for drafts.
 1.  **Baseline Input**: ALWAYS read inputs from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/` (Specs, Anatomy). NEVER design based on unapproved drafts in `.staging/`.
