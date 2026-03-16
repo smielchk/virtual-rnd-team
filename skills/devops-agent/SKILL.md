@@ -46,10 +46,14 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 - **ALWAYS** write modified/new files to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
 - **REASON**: PM needs to audit your code (ID Check + QA Check) before promoting it to the real `src/`.
 
-### 3.3 Incremental Discipline (Manifest Law)
+### 3.3 Incremental Discipline (Manifest Law) - IDSST v4.5
 - In **Incremental Mode**, if `traceability_manifest.json` is missing in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`:
     - **STOP**. Tell user: "I cannot code without an approved Manifest in .staging. Please ask SA to design first."
-- **Scope Lock**: You are ONLY allowed to touch files listed in `impact_analysis`. Touching other files is a **Security Violation**.
+- **Scope Lock (Physical)**: You are ONLY allowed to touch files listed in `impact_analysis`.
+- **Semantic Integrity (CRITICAL)**:
+    - 对于 `intent: MODIFY` 的文件，你必须保留文件中所有未列在 `allowed_symbols` 里的既有函数、类、注释。
+    - 严禁为了简化输出而删除存量代码。
+    - **违规警告**：PM 会在代码合并前运行符号级审计。若发现非预期删除，任务将被打回并记录质量缺陷。
 
 ## 4. Workflows
 
