@@ -40,8 +40,8 @@ class WorkflowManager:
         
         # 2. State & History Persistence
         self.state_file = self.project_staging_dir / "workflow_state.json"
-        self.approval_history_file = self.project_workspace_root / "docs/reviews/approval_history.json"
-        self.review_history_dir = self.project_workspace_root / "docs/reviews"
+        self.approval_history_file = self.project_workspace_root / ".staging/reviews/approval_history.json"
+        self.review_history_dir = self.project_workspace_root / ".staging/reviews"
         self.review_history_dir.mkdir(parents=True, exist_ok=True)
         
         # [V3.7.8-HARDEN] Enforce .gitignore for .staging
