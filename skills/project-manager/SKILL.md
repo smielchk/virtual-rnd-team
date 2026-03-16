@@ -87,7 +87,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 3. **正式评审环节 (Peer Review)**:
    - PM 必须派生架构师任务进行 CR。SA/QA 必须抽查 Manifest 中的映射是否与源码逻辑真实吻合（防幻觉）。评审报告也必须先产出在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 下。
 4. **人类专家硬门禁 (Human Approval Lock) - [核心加固]**:
-    - **物理阻塞**：在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/approval_history.json` 产生 `APPROVED` 记录前，PM 严禁启动下一阶段的 Agent 任务。
+    - **物理阻塞**：在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/approval_history.json` 产生 `APPROVED` 记录前，PM 严禁启动下一阶段的 Agent 任务。
     - **物理解锁**：人类专家通过显式指令（如“准予开发”）解锁。
     - **PM 调度接力**：一旦人类专家审批通过解锁，PM **必须立即**通过 `sessions_spawn` 自动派发下一阶段的子代理任务（如 Coder 或 QA），绝不能让流水线停滞。
 5. **部署至基线 (Promote to Baseline)**:
