@@ -24,6 +24,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **职责**: 系统设计、**存量逻辑解剖 (Anatomy)** 与**代码评审 (CR)**
 - **触发1 (解剖)**: 增量模式启动后，需求分析前
 - **触发2 (设计)**: PRD 审批通过后
+- **触发3 (评审 - v3.8.0 必加项)**: Coder 产出代码与 Manifest 并通过 PM 物理审计后，**必须立即触发**。
 - **产出 (解剖)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md`
 - **产出 (设计)**:
   - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
