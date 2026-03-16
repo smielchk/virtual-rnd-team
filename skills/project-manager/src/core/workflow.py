@@ -237,7 +237,6 @@ class WorkflowManager:
             target_path = target_dir / file_name
             with open(artifact["staging_path"], 'rb') as src, open(target_path, 'wb') as dst:
                 dst.write(src.read())
-            self._write_sidecar(target_path, artifact["checksum"])
             
             msg = f"Approved & Promoted to {target_dir}"
         else:
