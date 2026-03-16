@@ -83,7 +83,7 @@ MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/v
 
 **Output 2**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
 **Format Constraint**: STRICT JSON.
-**Template**:
+**Template (IDSST v4.5)**:
 ```json
 {
   "manifest_id": "MAN-YYYYMMDD-001",
@@ -91,16 +91,23 @@ MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/v
   "impact_analysis": [
     {
       "file_path": "src/user_service.py",
-      "change_type": "MODIFY",
-      "line_range": "50-80",
-      "description": "增加用户回收逻辑。"
+      "intent": "MODIFY",
+      "allowed_symbols": ["login", "logout"],
+      "description": "修改登录逻辑，增加双因子验证。禁止触碰其他函数。"
     },
     {
       "file_path": "src/models.py",
-      "change_type": "ADD",
-      "description": "新增 `deleted_at` 字段。"
+      "intent": "ADD",
+      "description": "新增 UserProfile 类。"
+    },
+    {
+      "file_path": "src/legacy_tool.py",
+      "intent": "DELETE",
+      "allowed_symbols": ["old_cleanup"],
+      "description": "物理移除旧的清理工具函数。"
     }
-  ]
+  ],
+  "global_immutable_rules": "除 impact_analysis 列出的文件外，所有 src/ 下的文件均处于 STRICT_PRESERVE 状态，禁止任何修改。"
 }
 ```
 
