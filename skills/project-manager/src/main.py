@@ -64,6 +64,11 @@ def main():
     approve_parser.add_argument("--repo", required=True)
     approve_parser.add_argument("--phase", required=True, choices=["discovery", "requirement", "design", "dev", "test"])
 
+    # check
+    check_parser = subparsers.add_parser("check", help="Verify physical approval lock")
+    check_parser.add_argument("--repo", required=True)
+    check_parser.add_argument("--phase", required=True, choices=["discovery", "requirement", "design", "dev", "test"])
+
     # audit
     audit_parser = subparsers.add_parser("audit", help="Manual ID traceability scan")
     audit_parser.add_argument("--repo", required=True)
@@ -141,6 +146,15 @@ def main():
         })
         with open(history_path, "w") as f: json.dump(history, f, indent=2)
         logger.info(f"✅ UNLOCKED: {args.phase}")
+
+    elif args.command == "check":
+        passed, msg = wf.check_human_approval(args.phase)
+        if passed:
+            logger.info(f"✅ GATE OPEN: {msg}")
+            sys.exit(0)
+        else:
+            logger.error(f"❌ GATE CLOSED: {msg}")
+            sys.exit(1)
 
     elif args.command == "audit":
         auditor = AuditEngine(logger=logger)

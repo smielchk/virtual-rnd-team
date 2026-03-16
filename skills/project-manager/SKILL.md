@@ -86,10 +86,12 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
    - **ID Scanner 校验**: PM 仅对 `.staging/traceability_manifest.md` 执行 PRD 锚点覆盖率扫描。
 3. **正式评审环节 (Peer Review)**:
    - PM 必须派生架构师任务进行 CR。SA/QA 必须抽查 Manifest 中的映射是否与源码逻辑真实吻合（防幻觉）。评审报告也必须先产出在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 下。
-4. **人类专家硬门禁 (Human Approval Lock) - [核心加固]**:
-    - **物理阻塞**：在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/approval_history.json` 产生 `APPROVED` 记录前，PM 严禁启动下一阶段的 Agent 任务。
-    - **物理解锁**：人类专家通过显式指令（如“准予开发”）解锁。
-    - **PM 调度接力**：一旦人类专家审批通过解锁，PM **必须立即**通过 `sessions_spawn` 自动派发下一阶段的子代理任务（如 Coder 或 QA），绝不能让流水线停滞。
+4. **人类专家硬门禁 (Human Approval Lock) - [强制三步物理闭环]**:
+    - **落锁记录 (Record)**: 听到人类专家指令（如“准予开发”/“批准”）后，PM **严禁只口头回复**。必须通过 `exec` 执行 `python src/main.py approve --repo [NAME] --phase [PHASE]` 将 `APPROVED` 记录物理写入 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/approval_history.json`。
+    - **强制验锁 (Verify Gate)**: 在调用 `sessions_spawn` 拉起下一阶段子代理前，PM **必须先通过 `exec` 执行** `python src/main.py check --repo [NAME] --phase [前置阶段]`。
+    - **依规放行 (Enforce)**:
+        - 仅当上述 `check` 命令返回 `Exit Code 0` (GATE OPEN) 时，PM 才能调用 `sessions_spawn`。
+        - 若返回 `Exit Code 1` (GATE CLOSED)，PM **必须立刻挂起工作流**，向人类抛出警告，绝不允许私自越权拉起子代理。
 5. **部署至基线 (Promote to Baseline)**:
    - **原子性保证**：PM 执行 `promote_release` 动作，将“需求+设计+源码+测试+报告+Manifest”全家桶同步入库。
    - **原子晋升锁 (Promotion Lock)**: 合并基线前，PM 需强制查验代码是否有变更但 Manifest 未同步更新的情况，若未同步则拦截。
