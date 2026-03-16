@@ -35,10 +35,11 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ### 1.3 👨‍💻 开发者 Agent (Coder)
 - **Agent ID**: `devops-agent` (复用全栈能力)
-- **职责**: 功能实现与返工
+- **职责**: 功能实现与返工。在专注编码后，需产出 `traceability_manifest.md` 说明需求映射。
 - **触发**: 设计审批通过后
 - **输入**: 必须阅读 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/` 下的设计
 - **产出 (源码)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`
+- **产出 (审计)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 
 ### 1.4 🧪 QA Agent (Tester)
@@ -78,16 +79,19 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 1. **子代理产出暂存 (Strict Staging)**:
    - 任何子代理（BA/SA/Dev/QA）产出的**初次物理文件**，严禁直接写入基线目录。
    - 必须物理写入到：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`
+   - **Staging 产出要求 (Coder)**: 必须包含纯净代码与一份说明映射关系的 `traceability_manifest.md`。
 2. **PM 审核确认 (PM Verification)**:
    - PM 收到子代理汇报后，必须在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 目录下执行哈希校验与物理文件存在性核实。
+   - **ID Scanner 校验**: PM 仅对 `.staging/traceability_manifest.md` 执行 PRD 锚点覆盖率扫描。
 3. **正式评审环节 (Peer Review)**:
-   - PM 必须派生架构师任务进行 CR。评审报告也必须先产出在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 下。
+   - PM 必须派生架构师任务进行 CR。SA/QA 必须抽查 Manifest 中的映射是否与源码逻辑真实吻合（防幻觉）。评审报告也必须先产出在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 下。
 4. **人类专家硬门禁 (Human Approval Lock) - [核心加固]**:
     - **物理阻塞**：在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/approval_history.json` 产生 `APPROVED` 记录前，PM 严禁启动下一阶段的 Agent 任务。
     - **物理解锁**：人类专家通过显式指令（如“准予开发”）解锁。
     - **PM 调度接力**：一旦人类专家审批通过解锁，PM **必须立即**通过 `sessions_spawn` 自动派发下一阶段的子代理任务（如 Coder 或 QA），绝不能让流水线停滞。
 5. **部署至基线 (Promote to Baseline)**:
-   - **原子性保证**：PM 执行 `promote_all_verified` 动作，将“需求+设计+源码+测试+报告”全家桶同步入库。
+   - **原子性保证**：PM 执行 `promote_all_verified` 动作，将“需求+设计+源码+测试+报告+Manifest”全家桶同步入库。
+   - **原子晋升锁 (Promotion Lock)**: 合并基线前，PM 需强制查验代码是否有变更但 Manifest 未同步更新的情况，若未同步则拦截。
 6. **用户效果验收 (Demo & Approval)**:
     - 部署前必须展示运行效果。只有人类用户确认符合预期后，才能执行原子部署。
 
@@ -97,15 +101,15 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 2. **核查透明化**：长时核查必须每 2-3 分钟刷新状态进度。
 3. **拒绝暗盒**：拦截原因必须公开，并附带明确的重工 (Rework) 指令。
 
-### 2.3 需求追溯与锚点审计 (Requirement Traceability & Anchoring)
+### 2.3 需求追溯与锚点审计 (Requirement Traceability & Anchoring - Decoupled)
 1. **需求锚点化 (Anchoring)**: PRD 必须为每个业务逻辑分配唯一 ID（如 `[REQ_[FEATURE]_001]`）。
-2. **引证式设计/代码**: 设计方案与源码必须通过注释标注需求 ID。
-3. **自动化核查**: PM 在接收产出时，必须执行物理扫描，漏项直接拦截。
+2. **追溯索引单 (Traceability Manifest)**: 无论是 Standard 还是 Incremental 模式，均**不再强制要求源码内联注释**。Coder 必须在完成编码后，在 `.staging/` 目录下单独产出 `traceability_manifest.md`，显式声明需求 ID 到源码文件及函数/模块的映射关系。
+3. **自动化核查**: PM 在接收产出时，物理扫描目标收敛至 `traceability_manifest.md`，自动计算 `PRD_IDs - Manifest_IDs` 差集，漏项直接拦截。QA/PM 需抽查 Manifest 映射的真实性。
 
-### 2.4 双模研发与追溯索引单 (Dual-Mode & Traceability Manifest)
-1. **Standard 模式**: 适用于新项目，执行源码级 ID 全量审计。
+### 2.4 双模研发与架构解耦 (Dual-Mode & Architecture Decoupling)
+1. **Standard 模式**: 适用于新项目。默认使用 **“追溯索引单 (manifest.md)”** 进行需求防漏审计，释放 AI 编码上下文压力。
 2. **Incremental 模式 (调研先行 SOP)**: 
-   - 适用于老项目。引入 **“追溯索引单 (manifest.md)”** 物理记录需求引证。
+   - 适用于老项目。继续沿用 **“追溯索引单 (manifest.md)”** 物理记录需求引证。
    - **[Mandatory Discovery] 调研先行**: 在启动需求分析前，PM 必须先指派 SA 执行“存量逻辑摸排”，产出 `legacy_code_anatomy.md`。
    - **[文档探针与上下文注入 (Doc Probe)]**: 在指派 SA 摸排前，PM 必须检查 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/` 和 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/` 下是否包含 `.md` 文件。如果存在，PM 必须读取这些文档的核心内容，并在派发解剖任务时将其作为 **“历史需求与设计基线上下文 (Legacy Context)”** 传递给 SA，以加速 SA 的定向解剖；若不存在，则按常规下发。
    - **[Context Cascading] 上下文级联**: BA 在编写 PRD 时，必须将 SA 的摸排报告作为核心输入，确保新需求与老逻辑物理兼容。

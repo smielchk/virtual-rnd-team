@@ -1,22 +1,21 @@
 import os
 import re
 import logging
-import subprocess
 from pathlib import Path
 
 class AuditEngine:
     """
-    Physical Traceability Scanner (v3.8.0-DiffAware).
-    Industrial-grade audit with Diff-Awareness and Legacy Grace Period.
-    Supports Greenfield, Native-Incremental, and Non-Standard-Incremental.
+    Physical Traceability Scanner (v3.8.0 Smart-Core Decoupled).
+    Industrial-grade audit: Reads PRD.md for all IDs, and ONLY scans traceability_manifest.md for implemented IDs.
+    Completely removes invasive source-code inline scanning to prevent AI hallucinations and high rejection rates.
     """
     def __init__(self, logger=None):
         self.logger = logger or logging.getLogger(__name__)
-        # [v3.5.1] Original Pattern: [REQ_TYPE_ID] -> [v3.7.8] Support underscores in FEATURE: [REQ_[FEATURE]_001]
+        # [v3.7.8] Support underscores in FEATURE: [REQ_[FEATURE]_001]
         self.id_pattern = re.compile(r'\[(REQ_[A-Z0-9_]+_[0-9]{3,})\]')
 
     def extract_ids(self, file_path):
-        """[Greenfield Mode] Extracts unique Requirement IDs from a physical file via full scan."""
+        """Extracts unique Requirement IDs from a physical file (PRD or Manifest)."""
         if not os.path.exists(file_path):
             self.logger.warning(f"Audit Target Missing: {file_path}")
             return set()
@@ -33,61 +32,56 @@ class AuditEngine:
         
         return ids
 
-    def extract_diff_ids(self, file_path, src_root):
-        """[Diff-Aware Mode] Extracts IDs specifically from Git diff chunks (changed lines only)."""
-        ids = set()
-        if not os.path.exists(file_path):
-            return ids
-
-        try:
-            # Use git diff to extract only added or modified lines in the current workspace
-            # This identifies 'Invasive' changes in legacy code.
-            cmd = ["git", "diff", "HEAD", "--", str(file_path)]
-            result = subprocess.run(cmd, cwd=src_root, capture_output=True, text=True, check=True)
-            diff_content = result.stdout
-
-            # Lines starting with '+' but not '+++' are added/modified lines
-            for line in diff_content.splitlines():
-                if line.startswith('+') and not line.startswith('+++'):
-                    matches = self.id_pattern.findall(line)
-                    for m in matches:
-                        ids.add(m)
-            
-            # If diff is empty (no changes), return empty set
-            if not diff_content:
-                self.logger.info(f"No physical changes detected in diff for {file_path}")
-                
-        except Exception as e:
-            self.logger.warning(f"Git Diff Error (Fallback to full scan): {e}")
-            return self.extract_ids(file_path) # Safe fallback
-
-        return ids
-
     def verify_traceability(self, source_file, target_file, is_legacy=False, src_root=None):
         """
-        [v3.8.0] Enhanced Traceability Verification.
-        If is_legacy=True, performs Diff-Aware audit (Grace Period).
-        Otherwise, performs full physical scan audit.
+        [v3.8.0] Decoupled Traceability Verification.
+        source_file: Typically the PRD.md path.
+        target_file: Will be forcefully redirected to find `traceability_manifest.md` in the .staging directory
+                     or the target's directory, abandoning old source code scanning.
         """
         source_ids = self.extract_ids(source_file)
         
         if not source_ids:
             return True, [] # No IDs to trace
 
-        if is_legacy and src_root:
-            self.logger.info(f"Applying [Legacy Grace Period] for {target_file}")
-            target_ids = self.extract_diff_ids(target_file, src_root)
+        # Force target to traceability_manifest.md (v3.8.0 Decoupled mode)
+        target_path = Path(target_file)
+        manifest_path = None
+        
+        if target_path.name == "traceability_manifest.md":
+            manifest_path = target_path
         else:
-            target_ids = self.extract_ids(target_file)
+            # Try to locate the .staging directory based on the target
+            # e.g., if target is src/ or .staging/src/, find .staging/traceability_manifest.md
+            parts = target_path.parts
+            if ".staging" in parts:
+                staging_idx = parts.index(".staging")
+                manifest_path = Path(*parts[:staging_idx+1]) / "traceability_manifest.md"
+            else:
+                # Fallback: assume it's next to the target or one level up
+                if target_path.is_dir():
+                    manifest_path = target_path / ".staging" / "traceability_manifest.md"
+                    if not manifest_path.exists():
+                        manifest_path = target_path / "traceability_manifest.md"
+                else:
+                    manifest_path = target_path.parent / ".staging" / "traceability_manifest.md"
+                    if not manifest_path.exists():
+                         manifest_path = target_path.parent / "traceability_manifest.md"
+
+        self.logger.info(f"🔍 [v3.8.0 Decoupled Audit] Redirecting scan to Manifest: {manifest_path}")
+
+        if not manifest_path or not manifest_path.exists():
+            self.logger.error(f"🚨 TRACEABILITY GAP: Manifest not found at {manifest_path}. Coder MUST generate traceability_manifest.md!")
+            return False, list(source_ids)
+
+        target_ids = self.extract_ids(str(manifest_path))
         
         missing = list(source_ids - target_ids)
         if missing:
-            # Report the gap clearly
-            audit_mode = "DIFF-AWARE" if (is_legacy and src_root) else "FULL-SCAN"
-            self.logger.error(f"🚨 TRACEABILITY GAP [{audit_mode}]: {len(missing)} IDs missing in {target_file}")
+            self.logger.error(f"🚨 TRACEABILITY GAP [MANIFEST]: {len(missing)} IDs missing in {manifest_path}")
             for mid in sorted(missing):
                 self.logger.error(f"  - Missing: {mid}")
             return False, missing
             
-        self.logger.info(f"✅ TRACEABILITY PASS: All {len(source_ids)} IDs accounted for in {target_file}")
+        self.logger.info(f"✅ TRACEABILITY PASS: All {len(source_ids)} IDs accounted for in Manifest.")
         return True, []
