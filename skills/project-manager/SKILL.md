@@ -29,7 +29,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (设计)**:
   - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
   - (增量模式附加) `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
-- **行为 (评审)**: 对比 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/` 中的代码与设计
+- **行为 (评审)**: 验证代码是否偏离设计；防幻觉抽查 `traceability_manifest.md` 中的映射是否在源码中真实存在；必须输出物理签章 `[SA_APPROVED]` 或 `[SA_REJECTED]`。
 - **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 - **语言约束**: 设计文档与评审报告必须使用 **简体中文**。
