@@ -82,7 +82,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
    - 必须物理写入到：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`
    - **Staging 产出要求 (Coder)**: 必须包含纯净代码与一份说明映射关系的 `traceability_manifest.md`。
 2. **PM 审核确认 (PM Verification)**:
-   - PM 收到子代理汇报后，必须在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 目录下执行哈希校验与物理文件存在性核实。
+   - PM 收到子代理汇报后，必须在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 目录下执行物理文件存在性核实（无需指纹哈希校验，因为侧车机制已废除，防篡改由 Git 与物理权限接管）。
    - **ID Scanner 校验**: PM 仅对 `.staging/traceability_manifest.md` 执行 PRD 锚点覆盖率扫描。
 3. **正式评审环节 (Peer Review)**:
    - PM 必须派生架构师任务进行 CR。SA/QA 必须抽查 Manifest 中的映射是否与源码逻辑真实吻合（防幻觉）。评审报告也必须先产出在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 下。
@@ -127,11 +127,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 1. **全新项目**: PM 必须在独立目录下执行 `git init` 并创建全新的远程仓库。
 2. **存量项目**: PM 必须克隆原始远程仓库至项目目录，所有更新推送到原始仓库。
 
-### 2.8 物理指纹契约 (Fingerprint Sidecar)
-1. **侧车文件**: 每个暂存文件 `${file}` 必须伴随一个 `${file}.sha256` 指纹文件。
-2. **篡改校验**: 在执行 `promote` 或 `audit` 之前，PM 必须重新计算哈希值并与侧车文件对比。**不一致则报警并拦截。**
-
-### 2.9 异步监控协议 (Monitoring & Heartbeat)
+### 2.8 异步监控协议 (Monitoring & Heartbeat)
 1. **存活轮询**: PM 通过 `sessions_list` 定时（默认 2min）轮询子代理任务状态。
 2. **僵尸任务拦截**: 若子代理超过 30min 无日志产出且未完成，标记为 `STUCK` 并通知人类。
 
@@ -159,7 +155,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ### 3.5 原子晋升 (`promote`)
 - **用法**: `openclaw pm promote --repo [NAME]`
 - **动作**: 执行“暂存区 -> 基线”的物理搬运，同步清理暂存区。
-- **物理清洁度**: 必须确保 `.staging/` 及所有指纹文件 (`*.sha256`) 已加入 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.gitignore`，严禁将其提交至版本库基线。
+- **物理清洁度**: 必须确保 `.staging/` 已加入 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.gitignore`，严禁将其提交至版本库基线（注：`*.sha256` 侧车机制已废除）。
 
 ### 3.6 任务分发与调度 (`sessions_spawn`)
 - **动作**: 自动根据项目上下文与角色映射，派生对应的虚拟 Agent。系统将自动执行“路径注入”与“环境凭证对齐”，确保子代理在物理隔离空间内准确执行任务。
