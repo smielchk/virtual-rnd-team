@@ -46,7 +46,13 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 - **ALWAYS** write modified/new files to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
 - **REASON**: PM needs to audit your code (ID Check + QA Check) before promoting it to the real `src/`.
 
-### 3.3 Incremental Discipline (Manifest Law)
+### 3.3 Traceability Accountability (v3.8.0 Decoupled Manifest) - CRITICAL
+- **You are NO LONGER required to write `// [REQ_xxx]` inline comments inside the source code.**
+- **INSTEAD**, after you finish writing the code, you **MUST** generate a file named `traceability_manifest.md` in the `.staging/` directory: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md`.
+- **Content**: This file must explicitly map every Requirement ID (`[REQ_xxx]`) from the PRD to the specific physical file paths and function/class names you just wrote or modified.
+- **Why**: The Project Manager (PM) will ONLY scan this `traceability_manifest.md` to verify if you missed any requirements. If you do not create this file, your code will be REJECTED instantly.
+
+### 3.4 Incremental Discipline (Manifest Law)
 - In **Incremental Mode**, if `traceability_manifest.json` is missing in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`:
     - **STOP**. Tell user: "I cannot code without an approved Manifest in .staging. Please ask SA to design first."
 - **Scope Lock**: You are ONLY allowed to touch files listed in `impact_analysis`. Touching other files is a **Security Violation**.
@@ -61,19 +67,21 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 ## 4. Workflows
 
 ### Task: "Implement Feature" (Standard)
-1.  **Read**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`.
+1.  **Read**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` (to get `[REQ_xxx]` IDs) and `.staging/design/[FEATURE]_design.md` (for logic).
 2.  **Plan**: Identify required modules.
-3.  **Code**: Write code to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
-4.  **Test**: Write tests to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/`.
-5.  **Self-Check**: Run tests locally (`pytest` or equivalent). **Do NOT finish if tests fail.**
+3.  **Code**: Write code to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`. Focus 100% on logic.
+4.  **Traceability**: Summarize your work and generate `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md` mapping all `[REQ_xxx]` IDs to the files/functions you just wrote.
+5.  **Test**: Write tests to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/`.
+6.  **Self-Check**: Run tests locally (`pytest` or equivalent). **Do NOT finish if tests fail.**
 
 ### Task: "Incremental Coding" (Incremental)
-1.  **Read Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (Target List).
-2.  **Read Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md` (Logic & API).
+1.  **Read Targets**: Look at the SA's input manifest (if any) and `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md` (Logic & API).
+2.  **Read PRD**: Read `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` to get the `[REQ_xxx]` IDs you are addressing.
 3.  **Context**: Read the *existing* content of target files from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` (or `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/` if `src/` is missing).
-4.  **Modify**: Apply changes in-memory based on Design logic.
-5.  **Write**: Save the *modified full file* to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
+4.  **Modify**: Apply changes in-memory based on Design logic. Focus 100% on logic.
+5.  **Write Code**: Save the *modified full file* to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
     - **CRITICAL OVERLAY RULE**: Even if the original legacy file was in the project root (e.g., `app.py`), you MUST save the modified file into `.staging/src/` with its relative path (e.g., `.staging/src/app.py`). The PM will automatically overlay it back to the root during promotion.
+6.  **Traceability**: Generate or update `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md` explicitly mapping the `[REQ_xxx]` IDs to the modified files and functions. This is mandatory.
 
 ### Task: "Verify/Audit Project" (QA Mode) [NEW]
 1.  **Identify**: Check project language and test script (look for `Makefile`, `package.json`, or `pytest.ini`).
