@@ -345,7 +345,13 @@ class WorkflowManager:
             # B. Promote loose valid files in .staging root
             for file_path in self.project_staging_dir.iterdir():
                 if file_path.is_file() and file_path.name not in ["workflow_state.json", "approval_history.json"] and not file_path.name.endswith(".sha256"):
-                    target_dir = self.project_workspace_root / "docs/reviews"
+                    # [V3.9.1-ROUTING] Route loose files correctly based on type
+                    if file_path.name.startswith("traceability_manifest") or file_path.name.startswith("CR_") or file_path.name.endswith("_spec.md") or file_path.name.endswith("_design.md"):
+                        target_dir = self.project_workspace_root / "docs/reviews"
+                    else:
+                        # Front-end configs (package.json, vite.config.ts, etc.) go to project root
+                        target_dir = self.project_workspace_root
+                    
                     target_dir.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(file_path, target_dir / file_path.name)
                     self.logger.info(f"Promoted Loose File: {file_path} -> {target_dir}")
