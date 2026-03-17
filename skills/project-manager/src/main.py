@@ -8,12 +8,15 @@ import subprocess
 import datetime
 import dotenv
 
-# Load env
-dotenv.load_dotenv()
-
-# Add parent directory to sys.path
+# Determine paths
 current_dir = os.path.dirname(os.path.abspath(__file__))
 parent_dir = os.path.dirname(current_dir)
+
+# Load env from parent directory (project-manager)
+env_path = os.path.join(parent_dir, '.env')
+dotenv.load_dotenv(env_path)
+
+# Add parent directory to sys.path
 if parent_dir not in sys.path:
     sys.path.insert(0, parent_dir)
 
