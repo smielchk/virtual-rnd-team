@@ -253,23 +253,23 @@ class WorkflowManager:
                 self.logger.warning("No .git repo found. Skipping cloud sync.")
                 return False, "Skipped (Not a git repo)"
 
-            # 2. Safety Check: Pull before Push
+            # 2. Stage all changes (including deletions if any)
+            subprocess.run(["git", "add", "."], cwd=git_root, check=True, capture_output=True)
+            
+            # 3. Commit (Allow empty)
+            timestamp = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+            full_msg = f"feat(vrt): {commit_msg} [Auto-Promote]\n\nSynced at {timestamp} by VRT Manager."
+            commit_res = subprocess.run(["git", "commit", "-m", full_msg, "--allow-empty"], cwd=git_root, capture_output=True, text=True)
+            if commit_res.returncode != 0 and "nothing to commit" not in commit_res.stdout:
+                self.logger.error(f"Git Commit Failed: {commit_res.stderr}")
+                return False, f"Sync Aborted (Commit Failed): {commit_res.stderr.strip()}"
+
+            # 4. Safety Check: Pull after commit to avoid blocking unstaged changes
             self.logger.info("Executing Git Pull to ensure branch is up-to-date...")
             pull_res = subprocess.run(["git", "pull", "--rebase"], cwd=git_root, capture_output=True, text=True)
             if pull_res.returncode != 0:
                 self.logger.error(f"Git Pull Failed: {pull_res.stderr}")
                 return False, f"Sync Aborted (Pull Failed): {pull_res.stderr.strip()}"
-
-            # 3. Stage all changes (including deletions if any)
-            subprocess.run(["git", "add", "."], cwd=git_root, check=True, capture_output=True)
-            
-            # 4. Commit (Allow empty)
-            timestamp = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
-            full_msg = f"feat(vrt): {commit_msg} [Auto-Promote]\n\nSynced at {timestamp} by VRT Manager."
-            commit_res = subprocess.run(["git", "commit", "-m", full_msg, "--allow-empty"], cwd=git_root, capture_output=True, text=True)
-            if commit_res.returncode != 0:
-                self.logger.error(f"Git Commit Failed: {commit_res.stderr}")
-                return False, f"Sync Aborted (Commit Failed): {commit_res.stderr.strip()}"
             
             # 5. Push with simple retry
             push_res = subprocess.run(["git", "push"], cwd=git_root, capture_output=True, text=True)
