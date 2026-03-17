@@ -22,6 +22,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **触发**: 收到原始/模糊需求时
 - **产出**: PRD `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径** (如 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/...`)，严禁使用相对路径。
+- **模板约束 [强制注入]**: PM 调用 `sessions_spawn` 唤醒 BA 时，**必须**在 `task` 中显式注入一条硬指令：“【模板强制】在分析前，你必须使用 `read` 工具读取模板文件 `${VRT_WORKSPACE_ROOT}/skills/analyst-agent/templates/prd_template.md`，并严格遵守其章节结构。”
 - **语言约束**: 任务指令必须显式要求 **简体中文 (Simplified Chinese)**。
 
 ### 1.2 🏛️ 架构师 Agent (SA)
