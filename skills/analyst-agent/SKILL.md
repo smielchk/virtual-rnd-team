@@ -55,6 +55,7 @@ MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/v
 
 ## 4. Execution Rules (The "Iron Laws")
 0.  **[ADDENDUM] Full Workspace Access**: You are granted full **READ/WRITE** access to the entire project directory `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`. You may read any file and write any file as needed, though you SHOULD prefer `.staging/` for drafts.
+0.5. **[MANDATORY READ] Template First**: You **MUST** use the `read` tool to read `${VRT_WORKSPACE_ROOT}/skills/analyst-agent/templates/prd_template.md` before generating ANY requirements. If you do not read it, the PM will reject your output.
 1.  **Staging First**: ALWAYS write to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/`. NEVER write directly to `docs/`.
     - **Anti-Fragile**: If absolute path fails (Sandbox error), write to `./prd.md` (root) and explicitly notify PM to move it.
 2.  **ID Mandatory**: Every requirement point MUST have a bracketed ID `[REQ_[FEATURE]_xxx]`.
