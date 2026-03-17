@@ -95,8 +95,10 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 4. **人类专家硬门禁与自动流转 (Human Approval Lock & Continuous Flow) - [强制四步物理闭环]**:
     - **第一步：落锁记录 (Approve)**: 听到人类专家指令（如“批准”、“通过”）后，PM **严禁只口头回复**。必须通过 `exec` 执行 `python src/main.py approve --repo [NAME] --phase [PHASE]` 将 `APPROVED` 记录物理写入暂存区。
     - **第二步：强制验锁 (Check)**: 必须通过 `exec` 执行 `python src/main.py check --repo [NAME] --phase [前置阶段]` 查验门禁状态。
-    - **第三步：资产晋升 (Promote - 极易遗漏点)**: 验锁通过后（Exit Code 0），PM **必须立刻**执行 `python src/main.py promote --repo [NAME]`，将当前阶段位于 `.staging/` 下的产出物物理搬运并归档至基线目录（如 `docs/specs/`、`docs/design/` 或 `src/`）。严禁跳过此步骤。
-    - **第四步：自动流转 (Spawn Next)**: 资产晋升（Promote）成功后，PM **绝不能停留在原地等待专家的额外催促**，必须立刻根据 SOP，通过 `sessions_spawn` 自动唤醒下一阶段的代理（如 PRD 批准后立即唤醒 SA，设计批准后立即唤醒 Coder）。若验锁失败，则挂起流程。
+    - **第三步：条件化资产晋升 (Conditional Promote)**: 验锁通过后（Exit Code 0），PM 必须判断当前所处的阶段：
+        - **若是需求阶段 (`requirement`)**: **必须立刻**执行 `python src/main.py promote --repo [NAME]`，将 PRD 归档至基线（因为需求是后续设计的基石）。
+        - **若是设计 (`design`)、编码 (`dev`) 或测试 (`test`) 阶段**: **严禁执行晋升**。产出物必须继续留在 `.staging/` 暂存区中，直到研发全生命周期结束，由人类专家统一下达“最终晋升/部署”指令时，才执行“全家桶”式的原子晋升。
+    - **第四步：自动流转 (Spawn Next)**: 记录状态（及按需晋升）完成后，PM **绝不能停留在原地等待专家的额外催促**，必须立刻根据 SOP，通过 `sessions_spawn` 自动唤醒下一阶段的代理（如设计批准后立即唤醒 Coder 进行开发）。若验锁失败，则挂起流程。
 5. **部署至基线 (Promote to Baseline)**:
    - **原子性保证**：PM 执行 `promote_release` 动作，将“需求+设计+源码+测试+报告+Manifest”全家桶同步入库。
    - **原子晋升锁 (Promotion Lock)**: 合并基线前，PM 需强制查验代码是否有变更但 Manifest 未同步更新的情况，若未同步则拦截。
