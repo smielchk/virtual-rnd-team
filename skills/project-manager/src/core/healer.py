@@ -36,6 +36,10 @@ class SelfHealer:
             if not dir_path.exists():
                 self.logger.info(f"  [Fix] Creating missing directory: {d}")
                 dir_path.mkdir(parents=True, exist_ok=True)
+                # [V3.7.9-GITOPS] Inject .gitkeep to prevent git clean -fd from wiping empty baseline directories
+                gitkeep_path = dir_path / ".gitkeep"
+                with open(gitkeep_path, "w") as f:
+                    f.write("")
 
         # 2. [V3.6.2] Missing Sidecar Recovery
         if workflow_manager and hasattr(workflow_manager, 'state'):
