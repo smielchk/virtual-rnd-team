@@ -87,7 +87,6 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ### 2.1 质量门禁生命周期 (E2E 流程) - 强制暂存机制
 1. **子代理产出暂存 (Strict Staging)**:
    - 任何子代理（BA/SA/Dev/QA）产出的**初次物理文件**，严禁直接写入基线目录。
-   - 必须物理写入到：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`
    - **Staging 产出要求 (Coder)**: 必须包含纯净代码与一份说明映射关系的 `traceability_manifest.md`。
 2. **PM 审核确认 (PM Verification)**:
    - PM 收到子代理汇报后，必须在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 目录下执行物理文件存在性核实（无需指纹哈希校验，因为侧车机制已废除，防篡改由 Git 与物理权限接管）。
