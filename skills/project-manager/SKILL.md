@@ -156,8 +156,8 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **动作**: 
     1. **需求追溯**: 自动化执行正则匹配，确保 ID 追溯链条无断裂。
     2. **[NEW] 语义完整性审计 (v4.5)**: 
-       - 读取 `.staging/traceability_manifest.json`。
-       - 调用 `python3 scripts/vrt_gatekeeper.py [BASELINE] [STAGING] [SCOPE_JSON]` 对每个变动文件进行符号级对比。
+       - 读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`。
+       - 调用 `python3 ${VRT_WORKSPACE_ROOT}/skills/project-manager/scripts/vrt_gatekeeper.py [BASELINE] [STAGING] [SCOPE_JSON]` 对每个变动文件进行符号级对比。
        - **拦截逻辑**: 若 `vrt_gatekeeper` 报错（检测到非预期删除或越权修改），必须标记任务为 `FAILED` 并向 Coder 发出重工指令。
 
 ### 3.4 专家审批 (`approve`)
