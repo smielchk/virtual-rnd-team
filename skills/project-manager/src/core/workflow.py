@@ -110,6 +110,8 @@ class WorkflowManager:
                 self.logger.info(f"Existing git repo detected. Auto-setting mode to '{inferred_mode}'.")
             
             self.state = {"artifacts": {}, "decisions": [], "version": "3.7.6", "project_mode": inferred_mode}
+            # [V3.9.2-FIX] Explicitly write the skeleton to disk so it's visible
+            self._save_state()
 
     def set_project_mode(self, mode):
         """[MODE_SENSITIVE] Sets the project to 'standard' or 'incremental'."""
