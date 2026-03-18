@@ -90,7 +90,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
    - **Staging 产出要求 (Coder)**: 必须包含纯净代码与一份说明映射关系的 `traceability_manifest.json`。
 2. **PM 审核确认 (PM Verification)**:
    - PM 收到子代理汇报后，必须在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 目录下执行物理文件存在性核实（无需指纹哈希校验，因为侧车机制已废除，防篡改由 Git 与物理权限接管）。
-   - **ID Scanner 校验**: PM 仅对 `.staging/traceability_manifest.json` 执行 PRD 锚点覆盖率扫描。
+   - **ID Scanner 校验**: PM 仅对 `.staging/design_manifest.md` (SA的输出) 执行 PRD 锚点覆盖率扫描。
 3. **正式评审环节 (Peer Review)**:
    - PM 必须派生架构师任务进行 CR。SA/QA 必须抽查 Manifest 中的映射是否与源码逻辑真实吻合（防幻觉）。评审报告也必须先产出在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 下。
 4. **人类专家硬门禁与自动流转 (Human Approval Lock & Continuous Flow) - [强制四步物理闭环]**:
@@ -115,7 +115,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ### 2.3 需求追溯与锚点审计 (Requirement Traceability & Anchoring - Decoupled)
 1. **需求锚点化 (Anchoring)**: PRD 必须为每个业务逻辑分配唯一 ID（如 `[REQ_[FEATURE]_001]`）。
 2. **追溯索引单 (Traceability Manifest)**: 无论是 Standard 还是 Incremental 模式，均**不再强制要求源码内联注释**。Coder 必须在完成编码后，在 `.staging/` 目录下单独产出 `traceability_manifest.json`，显式声明需求 ID 到源码文件及函数/模块的映射关系。
-3. **自动化核查**: PM 在接收产出时，物理扫描目标收敛至 `traceability_manifest.json`，自动计算 `PRD_IDs - Manifest_IDs` 差集，漏项直接拦截。QA/PM 需抽查 Manifest 映射的真实性。
+3. **自动化核查**: PM 在接收SA产出时，物理扫描目标收敛至 `design_manifest.md`，自动计算 `PRD_IDs - Manifest_IDs` 差集，漏项直接拦截。QA/PM 需抽查 Manifest 映射的真实性。
 
 ### 2.4 双模研发与架构解耦 (Dual-Mode & Architecture Decoupling)
 1. **Standard 模式**: 适用于新项目。默认使用 **“追溯索引单 (manifest.md)”** 进行需求防漏审计，释放 AI 编码上下文压力。
@@ -164,7 +164,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **动作**: 
     1. **需求追溯**: 自动化执行正则匹配，确保 ID 追溯链条无断裂。
     2. **[NEW] 语义完整性审计 (v4.5)**: 
-       - 读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`。
+       - 读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md`。
        - 调用 `python3 ${VRT_WORKSPACE_ROOT}/skills/project-manager/scripts/vrt_gatekeeper.py [BASELINE] [STAGING] [SCOPE_JSON]` 对每个变动文件进行符号级对比。
        - **拦截逻辑**: 若 `vrt_gatekeeper` 报错（检测到非预期删除或越权修改），必须标记任务为 `FAILED` 并向 Coder 发出重工指令。
 
