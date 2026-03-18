@@ -22,6 +22,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
 - **Output**:
     - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md` (System Blueprint)
     - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_api_spec.yaml` (API Contract)
+    - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md` (Planned mapping)
 
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
 - **Goal**: Modify existing codebase safely without breaking legacy logic.
@@ -63,12 +64,15 @@ You must first identify the **Project Mode** from context or by checking for `.g
 ### 3.2 Task: "Design System" (Standard Mode)
 **Objective**: 创建全新的、整洁的系统架构。
 **Input**: 读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/` 目录下已批准的 PRD。
-**Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
+**Output 1**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
+**Output 2**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md`
 **Content**: 
 MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/architect-agent/templates/design_template.md`.
 - Do NOT omit or rename core sections; use "N/A (不适用)" if not applicable.
 - You are ENCOURAGED to append additional specialized sections if the specific feature requires domain-specific analysis.
 - Ensure all traceability mappings to `[REQ_[FEATURE]_xxx]` are accurate.
+
+**Format Constraint for Output 2**: Markdown (The "Design Blueprint"). 必须遵循与增量模式相同的表格模板结构（详见 3.3 节 Output 2）。
 
 ### 3.3 Task: "Incremental Design" (Incremental Mode)
 **Objective**: 定义“如何改”(Design) 以及 “在哪里改”(Manifest)。
