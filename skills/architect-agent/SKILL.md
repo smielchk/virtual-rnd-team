@@ -33,7 +33,7 @@ You must first identify the **Project Mode** from context or by checking for `.g
         1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` (Approved).
         2. **Anatomy**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md` (Approved).
     - **Output 1 (The Logic)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md` (Design details, API, Mermaid flows).
-    - **Output 2 (The Map)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (Links requirements to files).
+    - **Output 2 (The Map)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md` (Links requirements to files).
 
 ---
 
@@ -81,7 +81,7 @@ MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/v
 - Do NOT omit or rename core sections; use "N/A (不适用)" if not applicable.
 - You are ENCOURAGED to append additional specialized sections if the specific feature requires domain-specific analysis.
 
-**Output 2**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
+**Output 2**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md`
 **Format Constraint**: STRICT JSON.
 **Template (IDSST v4.5)**:
 ```json
@@ -134,7 +134,7 @@ MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/v
 1.  **Baseline Input**: ALWAYS read inputs from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/` (Specs, Anatomy). NEVER design based on unapproved drafts in `.staging/`.
 2.  **Staging Output**: ALWAYS write outputs to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`. NEVER write directly to `docs/` or `src/`.
     - **Anti-Fragile**: If deep path write fails, save to `./design.md` (root) and notify PM.
-3.  **Dual Output Rule**: In Incremental Mode, you MUST produce BOTH `[FEATURE]_design.md` AND `traceability_manifest.json`. One without the other is a failure.
+3.  **Dual Output Rule**: In Incremental Mode, you MUST produce BOTH `[FEATURE]_design.md` AND `traceability_manifest.md`. One without the other is a failure.
 4.  **ID Traceability**: Every design artifact MUST reference a Requirement ID (`[REQ_[FEATURE]_xxx]`) found in the approved PRD.
 
 ## 5. Tools

@@ -24,7 +24,7 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
 - **Trigger**: "Incremental Code", "Fix Bug".
 - **Input Source**:
-    1. **Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (The Map).
+    1. **Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md` (The Map).
     2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md` (The Logic).
     3. **Legacy Code**: Read existing files referenced in Manifest from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/`. **If the `src/` directory is missing, these files will be in the project root `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`.**
 - **Action**: Modify ONLY the files listed in the Manifest. Save results to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
@@ -53,7 +53,7 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 - **Why**: The Project Manager (PM) will ONLY scan this `traceability_manifest.md` to verify if you missed any requirements. If you do not create this file, your code will be REJECTED instantly.
 
 ### 3.4 Incremental Discipline (Manifest Law) - IDSST v4.5
-- In **Incremental Mode**, if `traceability_manifest.json` is missing in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`:
+- In **Incremental Mode**, if `traceability_manifest.md` is missing in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`:
     - **STOP**. Tell user: "I cannot code without an approved Manifest in .staging. Please ask SA to design first."
 - **Scope Lock (Physical)**: You are ONLY allowed to touch files listed in `impact_analysis`.
 - **Semantic Integrity (CRITICAL)**:
