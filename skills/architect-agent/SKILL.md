@@ -103,7 +103,7 @@ MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/v
 3. **Source Code**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/` (或 `.staging/` 下的其他代码目录)
 **Action (Cross-Reference Audit)**:
 - 你**必须**打开并阅读 `.staging/traceability_manifest.json`。
-- 根据 Manifest 中声明的映射关系（例如 `[REQ_001]` 对应了 `src/auth.py` 的 `login` 函数），你**必须**使用工具去读取对应的真实源码文件。
+- 根据 Manifest 中声明的映射关系（例如 `[REQ_[FEATURE]_001]` 对应了 `src/auth.py` 的 `login` 函数），你**必须**使用工具去读取对应的真实源码文件。
 - **防幻觉查验**：如果源码中根本没有写对应的业务逻辑，或者逻辑明显是敷衍/错误的，你必须判定为“发票造假（Hallucination）”。
 **Output Path**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
 **CRITICAL REQUIREMENT (Physical Signature)**: 
