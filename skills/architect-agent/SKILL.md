@@ -86,7 +86,7 @@ MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/v
 **Template (IDSST v4.5)**:
 | Requirement ID | Target File (Planned) | Change Intent | Allowed Symbols |
 |----------------|----------------------|---------------|-----------------|
-| [REQ_xxx]      | src/example.py       | MODIFY        | func_name       |
+| [REQ_[FEATURE]_xxx] | src/example.py       | MODIFY        | func_name       |
 | ...            | ...                  | ...           | ...             |
 
 
