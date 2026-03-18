@@ -118,9 +118,9 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 3. **自动化核查**: PM 在接收SA产出时，物理扫描目标收敛至 `design_manifest.md`，自动计算 `PRD_IDs - Manifest_IDs` 差集，漏项直接拦截。QA/PM 需抽查 Manifest 映射的真实性。
 
 ### 2.4 双模研发与架构解耦 (Dual-Mode & Architecture Decoupling)
-1. **Standard 模式**: 适用于新项目。默认使用 **“追溯索引单 (manifest.md)”** 进行需求防漏审计，释放 AI 编码上下文压力。
+1. **Standard 模式**: 适用于新项目。默认使用 **“追溯索引单 (design_manifest.md)”** 进行需求防漏审计，释放 AI 编码上下文压力。
 2. **Incremental 模式 (调研先行 SOP)**: 
-   - 适用于老项目。继续沿用 **“追溯索引单 (manifest.md)”** 物理记录需求引证。
+   - 适用于老项目。继续沿用 **“追溯索引单 (design_manifest.md)”** 物理记录需求引证。
    - **[Mandatory Discovery] 调研先行**: 在启动需求分析前，PM 必须先指派 SA 执行“存量逻辑摸排”，产出 `legacy_code_anatomy.md`。
    - **[文档探针与上下文注入 (Doc Probe)]**: 在指派 SA 摸排前，PM 必须检查 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/` 和 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/design/` 下是否包含 `.md` 文件。如果存在，PM 必须读取这些文档的核心内容，并在派发解剖任务时将其作为 **“历史需求与设计基线上下文 (Legacy Context)”** 传递给 SA，以加速 SA 的定向解剖；若不存在，则按常规下发。
    - **[Context Cascading] 上下文级联**: BA 在编写 PRD 时，必须将 SA 的摸排报告作为核心输入，确保新需求与老逻辑物理兼容。
