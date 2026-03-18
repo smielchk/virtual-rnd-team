@@ -161,8 +161,8 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ### 3.3 物理审计 (`audit`)
 - **动作**: 针对不同输出件，执行差异化的物理拦截（不再区分 Standard 或 Incremental 模式）：
-    1. **审计 SA 输出**: SA 产出设计后，PM 执行 `openclaw pm audit --repo [NAME] --source [PRD_PATH] --target [SOURCE_PATH]`，以 BA 产出的需求规格文档为 `--source`，以 SA 产出的 `design_manifest.md` 为 `--target`，验证需求追溯链条无断裂。
-    2. **审计 Coder 输出**: Coder 产出代码后，要求 Coder 输出的 `traceability_manifest.json` 中的需求序号与 BA 输出的需求规格文档中的需求序号完全一致。如果不一致，必须打回 Coder 重做。
+    1. **审计 SA 输出**: SA 产出设计后，PM 执行 `openclaw pm audit --repo [NAME] --source [PRD_PATH] --target [SOURCE_PATH]`，以 BA 产出的需求规格文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md` 为 `--source`，以 SA 产出的文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md` 为 `--target`，验证需求追溯链条无断裂。
+    2. **审计 Coder 输出**: Coder 产出代码后，要求 Coder 输出的 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` 中的需求序号与 BA 输出的需求规格文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md` 中的需求序号完全一致。如果不一致，必须打回 Coder 重做。
 
 ### 3.4 专家审批 (`approve`)
 - **用法**: `openclaw pm approve --repo [NAME] --phase [PHASE]`
