@@ -57,19 +57,6 @@ You must identify the **Project Mode** to know WHERE to read instructions.
     - **STOP**. Tell user: "I cannot code without an approved Design Manifest in .staging. Please ask SA to design first."
 - **Scope Lock (Physical)**: You are ONLY allowed to touch files listed in the `design_manifest.md` (or the `traceability_manifest.md` if updating).
 - **Final Output**: You MUST generate `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md` as your "As-Built" report.
-    - **Format Requirement (IDSST v4.5)**: The manifest MUST use the following structure:
-      ```markdown
-      # Traceability Manifest (As-Built)
-      - **Manifest ID**: `MAN-YYYYMMDD-[SEQ]`
-      - **Target Requirement**: `[REQ_[FEATURE]_xxx]`
-      - **Implementation Details**:
-      | Physical File Path | Intent | Allowed Symbols (Modified/Added) | Change Description |
-      |--------------------|--------|----------------------------------|-------------------|
-      | src/example.py      | MODIFY | `process_data`, `validate_input` | Implemented logic for REQ_001. |
-      | src/utils.py        | ADD    | `FormattingHelper`               | New utility class. |
-      
-      **Global Integrity Rule**: 除上述 impact_analysis 列出的文件外，所有 src/ 下的文件均处于 STRICT_PRESERVE 状态。严禁删除存量代码。
-      ```
     - 对于 `intent: MODIFY` 的文件，你必须保留文件中所有未列在 `allowed_symbols` 里的既有函数、类、注释。
     - 严禁为了简化输出而删除存量代码。
     - **违规警告**：PM 会在代码合并前运行符号级审计。若发现非预期删除，任务将被打回并记录质量缺陷。
@@ -87,7 +74,7 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 1.  **Read**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` (to get `[REQ_xxx]` IDs) and `.staging/design/[FEATURE]_design.md` (for logic).
 2.  **Plan**: Identify required modules.
 3.  **Code**: Write code to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`. Focus 100% on logic.
-4.  **Traceability**: Summarize your work and generate `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md` following the **IDSST v4.5 Template** in §3.4.
+4.  **Traceability**: Summarize your work and generate `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md` mapping all `[REQ_xxx]` IDs to the files/functions you just wrote.
 5.  **Test**: Write tests to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/`.
 6.  **Self-Check**: Run tests locally (`pytest` or equivalent). **Do NOT finish if tests fail.**
 
@@ -98,7 +85,7 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 4.  **Modify**: Apply changes in-memory based on Design logic. Focus 100% on logic.
 5.  **Write Code**: Save the *modified full file* to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
     - **CRITICAL OVERLAY RULE**: Even if the original legacy file was in the project root (e.g., `app.py`), you MUST save the modified file into `.staging/src/` with its relative path (e.g., `.staging/src/app.py`). The PM will automatically overlay it back to the root during promotion.
-6.  **Traceability**: Generate or update `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md` following the **IDSST v4.5 Template** in §3.4. This is mandatory.
+6.  **Traceability**: Generate or update `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md` explicitly mapping the `[REQ_xxx]` IDs to the modified files and functions. This is mandatory.
 
 ### Task: "Verify/Audit Project" (QA Mode) [NEW]
 1.  **Identify**: Check project language and test script (look for `Makefile`, `package.json`, or `pytest.ini`).

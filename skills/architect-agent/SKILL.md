@@ -84,16 +84,10 @@ MUST read and use the template as a mandatory baseline: `${VRT_WORKSPACE_ROOT}/v
 **Output 2**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md`
 **Format Constraint**: Markdown (The "Design Blueprint").
 **Template (IDSST v4.5)**:
-# Design Manifest (Blueprint)
-- **Manifest ID**: `MAN-YYYYMMDD-[SEQ]`
-- **Target Requirement**: `[REQ_[FEATURE]_xxx]`
-- **Plan Analysis**:
-| Physical File Path | Intent | Allowed Symbols (Target) | Change Description |
-|--------------------|--------|--------------------------|-------------------|
-| src/example.py      | MODIFY | `process_data`           | Logic for REQ_001. |
-| ...                | ...    | ...                      | ...               |
-
-**Global Integrity Rule**: 除上述计划列出的文件外，所有 src/ 下的文件均处于 STRICT_PRESERVE 状态。
+| Requirement ID | Target File (Planned) | Change Intent | Allowed Symbols |
+|----------------|----------------------|---------------|-----------------|
+| [REQ_xxx]      | src/example.py       | MODIFY        | func_name       |
+| ...            | ...                  | ...           | ...             |
 
 
 ### 3.4 Task: "Code Review" (v3.8.0 Anti-Hallucination Audit) - CRITICAL
