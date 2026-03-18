@@ -19,15 +19,16 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 - **Input Source**:
     1. **PRD**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md`
     2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
-- **Action**: Implement full features in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
+    3. **Blueprint**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md`
+- **Action**: Implement full features in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`, and MUST generate the As-Built report `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`.
 
 ### 🟠 Mode B: Incremental (Legacy/Brownfield)
 - **Trigger**: "Incremental Code", "Fix Bug".
 - **Input Source**:
-    1. **Manifest**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` (The Map).
+    1. **Blueprint**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md` (The Map).
     2. **Design**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md` (The Logic).
     3. **Legacy Code**: Read existing files referenced in Manifest from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/`. **If the `src/` directory is missing, these files will be in the project root `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/`.**
-- **Action**: Modify ONLY the files listed in the Manifest. Save results to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
+- **Action**: Modify ONLY the files listed in the Blueprint. Save results to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`, and MUST generate the As-Built report `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`.
 
 ---
 
