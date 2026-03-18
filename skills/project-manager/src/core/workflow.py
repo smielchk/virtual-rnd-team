@@ -374,8 +374,9 @@ class WorkflowManager:
                 stage_path = self.project_staging_dir / stage_folder
                 if stage_path.exists():
                     shutil.rmtree(stage_path)
+            # [V3.9.3-SCORCHED_EARTH] Completely wipe staging root files to guarantee clean state for next feature
             for file_path in self.project_staging_dir.iterdir():
-                if file_path.is_file() and file_path.name not in ["workflow_state.json", "approval_history.json"]:
+                if file_path.is_file():
                     file_path.unlink()
             
             return True, f"Released {len(promoted)} artifact groups to Baseline & Cloud. Staging cleaned."
