@@ -65,7 +65,7 @@ You must identify the **Project Mode** to know WHERE to read instructions.
         "impact_analysis": [
           {
             "file_path": "src/example.py",
-            "intent": "MODIFY",
+            "intent": "MODIFY",  // 枚举值限定: "MODIFY", "ADD", "DELETE"
             "allowed_symbols": ["func_a", "ClassB"],
             "description": "Implemented logic for REQ_001."
           }
@@ -73,6 +73,7 @@ You must identify the **Project Mode** to know WHERE to read instructions.
         "global_immutable_rules": "除 impact_analysis 列出的文件外，所有 src/ 下的文件均处于 STRICT_PRESERVE 状态，禁止任何修改。"
       }
       ```
+    - **Intent 枚举红线**: `intent` 字段的取值**必须且只能是** `"MODIFY"`、`"ADD"` 或 `"DELETE"`。
     - 对于 `intent: MODIFY` 的文件，你必须保留文件中所有未列在 `allowed_symbols` 里的既有函数、类、注释。
     - 严禁为了简化输出而删除存量代码。
     - **违规警告**：PM 会在代码合并前运行符号级审计。若发现非预期删除，任务将被打回并记录质量缺陷。
