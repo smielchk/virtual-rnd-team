@@ -34,7 +34,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (解剖)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md`
 - **产出 (设计)**:
   - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
-  - (增量模式附加) `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md`
+  - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md`
 - **行为 (评审)**: 验证代码是否偏离设计；防幻觉抽查 `traceability_manifest.json` 中的映射是否在源码中真实存在；必须输出物理签章 `[SA_APPROVED]` 或 `[SA_REJECTED]`。
 - **模板约束 [强制注入]**: PM 调用 `sessions_spawn` 唤醒 SA 进行设计时，**必须**在 `task` 中显式注入硬指令：“【模板强制】在设计前，你必须使用 `read` 工具读取模板文件 `${VRT_WORKSPACE_ROOT}/skills/architect-agent/templates/design_template.md`，并严格遵守其章节结构。”
 - **语言约束**: 任务指令必须显式要求 **简体中文 (Simplified Chinese)**。
@@ -161,8 +161,8 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ### 3.3 物理审计 (`audit`)
 - **动作**: 针对不同输出件，执行差异化的物理拦截（不再区分 Standard 或 Incremental 模式）：
-    1. **审计 SA 输出**: SA 产出设计后，PM 执行 `openclaw pm audit --repo [NAME] --source [PRD_PATH] --target [SOURCE_PATH]`，以 BA 产出的需求规格文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md` 为 `--source`，以 SA 产出的文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md` 为 `--target`，验证需求追溯链条无断裂。
-    2. **审计 Coder 输出**: Coder 产出代码后，要求 Coder 输出的 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` 中的需求序号与 BA 输出的需求规格文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md` 中的需求序号完全一致。如果不一致，必须打回 Coder 重做。
+    1. **审计 SA 输出**: SA 产出设计后，PM 执行 `openclaw pm audit --repo [NAME] --source [PRD_PATH] --target [SOURCE_PATH]`，以 BA 产出的需求规格文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` 为 `--source`，以 SA 产出的文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md` 为 `--target`，验证需求追溯链条无断裂。
+    2. **审计 Coder 输出**: Coder 产出代码后，要求 Coder 输出的 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` 中的需求序号与 BA 输出的需求规格文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` 中的需求序号完全一致。如果不一致，必须打回 Coder 重做。
 
 ### 3.4 专家审批 (`approve`)
 - **用法**: `openclaw pm approve --repo [NAME] --phase [PHASE]`
