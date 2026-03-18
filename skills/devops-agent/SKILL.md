@@ -47,9 +47,9 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 - **REASON**: PM needs to audit your code (ID Check + QA Check) before promoting it to the real `src/`.
 
 ### 3.3 Traceability Accountability (v3.8.0 Decoupled Manifest) - CRITICAL
-- **You are NO LONGER required to write `// [REQ_xxx]` inline comments inside the source code.**
+- **You are NO LONGER required to write `// [REQ_[FEATURE]_xxx]` inline comments inside the source code.**
 - **INSTEAD**, after you finish writing the code, you **MUST** generate a file named `traceability_manifest.json` in the `.staging/` directory: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`.
-- **Content**: This file must explicitly map every Requirement ID (`[REQ_xxx]`) from the PRD to the specific physical file paths and function/class names you just wrote or modified.
+- **Content**: This file must explicitly map every Requirement ID (`[REQ_[FEATURE]_xxx]`) from the PRD to the specific physical file paths and function/class names you just wrote or modified.
 - **Why**: The Project Manager (PM) will ONLY scan this `traceability_manifest.json` to verify if you missed any requirements. If you do not create this file, your code will be REJECTED instantly.
 
 ### 3.4 Incremental Discipline (Manifest Law) - IDSST v4.5
@@ -87,7 +87,7 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 ## 4. Workflows
 
 ### Task: "Implement Feature" (Standard)
-1.  **Read**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` (to get `[REQ_xxx]` IDs) and `.staging/design/[FEATURE]_design.md` (for logic).
+1.  **Read**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` (to get `[REQ_[FEATURE]_xxx]` IDs) and `.staging/design/[FEATURE]_design.md` (for logic).
 2.  **Plan**: Identify required modules.
 3.  **Code**: Write code to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`. Focus 100% on logic.
 4.  **Traceability**: Summarize your work and generate `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` following the **IDSST v4.5 JSON Template** in §3.4.
@@ -97,7 +97,7 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 ### Task: "Incremental Coding" (Incremental)
 1.  **Read Plan**: MUST read `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md`.
 2.  **Verify**: Ensure you understand the `allowed_symbols` and file scope.
-3.  **Read PRD**: Read `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` to get the `[REQ_xxx]` IDs you are addressing.
+3.  **Read PRD**: Read `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` to get the `[REQ_[FEATURE]_xxx]` IDs you are addressing.
 4.  **Context**: Read the *existing* content of target files from `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` (or `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/` if `src/` is missing).
 5.  **Modify**: Apply changes in-memory based on Design logic. Focus 100% on logic.
 6.  **Write Code**: Save the *modified full file* to `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`.
