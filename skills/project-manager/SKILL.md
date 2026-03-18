@@ -34,7 +34,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (解剖)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md`
 - **产出 (设计)**:
   - `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
-  - (增量模式附加) `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md`
+  - (增量模式附加) `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md`
 - **行为 (评审)**: 验证代码是否偏离设计；防幻觉抽查 `traceability_manifest.md` 中的映射是否在源码中真实存在；必须输出物理签章 `[SA_APPROVED]` 或 `[SA_REJECTED]`。
 - **模板约束 [强制注入]**: PM 调用 `sessions_spawn` 唤醒 SA 进行设计时，**必须**在 `task` 中显式注入硬指令：“【模板强制】在设计前，你必须使用 `read` 工具读取模板文件 `${VRT_WORKSPACE_ROOT}/skills/architect-agent/templates/design_template.md`，并严格遵守其章节结构。”
 - **语言约束**: 任务指令必须显式要求 **简体中文 (Simplified Chinese)**。

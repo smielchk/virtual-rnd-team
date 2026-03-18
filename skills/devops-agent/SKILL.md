@@ -53,10 +53,10 @@ You must identify the **Project Mode** to know WHERE to read instructions.
 - **Why**: The Project Manager (PM) will ONLY scan this `traceability_manifest.md` to verify if you missed any requirements. If you do not create this file, your code will be REJECTED instantly.
 
 ### 3.4 Incremental Discipline (Manifest Law) - IDSST v4.5
-- In **Incremental Mode**, if `traceability_manifest.md` is missing in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`:
-    - **STOP**. Tell user: "I cannot code without an approved Manifest in .staging. Please ask SA to design first."
-- **Scope Lock (Physical)**: You are ONLY allowed to touch files listed in `impact_analysis`.
-- **Semantic Integrity (CRITICAL)**:
+- In **Incremental Mode**, if `design_manifest.md` is missing in `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/`:
+    - **STOP**. Tell user: "I cannot code without an approved Design Manifest in .staging. Please ask SA to design first."
+- **Scope Lock (Physical)**: You are ONLY allowed to touch files listed in the `design_manifest.md` (or the `traceability_manifest.md` if updating).
+- **Final Output**: You MUST generate `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.md` as your "As-Built" report.
     - 对于 `intent: MODIFY` 的文件，你必须保留文件中所有未列在 `allowed_symbols` 里的既有函数、类、注释。
     - 严禁为了简化输出而删除存量代码。
     - **违规警告**：PM 会在代码合并前运行符号级审计。若发现非预期删除，任务将被打回并记录质量缺陷。
