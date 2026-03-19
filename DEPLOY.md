@@ -44,14 +44,16 @@ npm i -g opencode-ai
 ---
 
 ## 3. 技能挂载 (Skills Setup)
-建议使用软链接将本项目 `skills/` 下的目录挂载到 OpenClaw 工作区：
-```bash
-# 示例：假设本项目位于 ~/vrt
-ln -s ~/vrt/skills/analyst-agent ~/.openclaw/workspace/skills/
-ln -s ~/vrt/skills/architect-agent ~/.openclaw/workspace/skills/
-ln -s ~/vrt/skills/devops-agent ~/.openclaw/workspace/skills/
-ln -s ~/vrt/skills/project-manager ~/.openclaw/workspace/skills/
+在 `openclaw.json` 中配置 `skills` 字段，直接加载本项目内的技能目录：
+```json
+"skills": {
+  "load": {
+    "extraDirs": ["XXX/virtual-rnd-team/skills"],
+    "watch": true
+  }
+}
 ```
+*(注意：请将 `XXX` 替换为实际的系统绝对路径)*
 
 ---
 
