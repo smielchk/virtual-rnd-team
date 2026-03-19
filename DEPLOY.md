@@ -74,13 +74,26 @@ npm i -g opencode-ai
         "id": "Project-Manager",
         "default": true,
         "name": "Project Manager (Old K)",
+        "skills": ["project-manager"],
         "subagents": {
           "allowAgents": ["analyst-agent", "architect-agent", "devops-agent"]
         }
       },
-      { "id": "analyst-agent", "name": "Analyst Agent" },
-      { "id": "architect-agent", "name": "Architect Agent" },
-      { "id": "devops-agent", "name": "DevOps Agent (Dev & QA)" }
+      { 
+        "id": "analyst-agent", 
+        "name": "Analyst Agent",
+        "skills": ["analyst-agent"]
+      },
+      { 
+        "id": "architect-agent", 
+        "name": "Architect Agent",
+        "skills": ["architect-agent"]
+      },
+      { 
+        "id": "devops-agent", 
+        "name": "DevOps Agent (Dev & QA)",
+        "skills": ["devops-agent"]
+      }
     ]
   },
   "tools": {
