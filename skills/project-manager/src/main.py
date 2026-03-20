@@ -7,6 +7,7 @@ import sys
 import subprocess
 import datetime
 import dotenv
+from pathlib import Path
 
 # Determine paths
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -27,6 +28,8 @@ from src.core.intelligence import IntelligenceEngine
 from src.core.healer import SelfHealer
 from src.connectors.github import GitHubConnector
 from src.connectors.gitcode import GitCodeConnector
+from src.core.session_monitor import SessionMonitor
+from src.core.review_engine import ReviewEngine
 
 # Setup Logger
 logging.basicConfig(
@@ -82,6 +85,19 @@ def main():
     promote_parser = subparsers.add_parser("promote", help="Final atomic promotion to baseline")
     promote_parser.add_argument("--repo", required=True)
 
+    # status
+    status_parser = subparsers.add_parser("status", help="Show project health status")
+    status_parser.add_argument("--repo", required=True)
+    status_parser.add_argument("--json", action="store_true", help="Output in JSON format")
+
+    # review
+    review_parser = subparsers.add_parser("review", help="Auto-review artifact")
+    review_parser.add_argument("--repo", required=True)
+    review_parser.add_argument("--artifact", required=True, help="Path to artifact file")
+    review_parser.add_argument("--type", required=True, 
+                               choices=["requirements", "design", "src", "review", "test"],
+                               help="Artifact type")
+
     args = parser.parse_args()
     if not args.command:
         parser.print_help()
@@ -99,9 +115,41 @@ def main():
     # Initialize Core Hub (If repo is provided)
     if hasattr(args, 'repo') and args.repo:
         repo_id = args.repo.split('/')[-1]
+        
+        # [FIX] For status command, check if project exists before initializing WorkflowManager
+        # (which auto-creates directories)
+        if args.command == "status":
+            vrt_root = os.getenv("VRT_WORKSPACE_ROOT", "/home/rancle/.openclaw/workspace/virtual-rnd-team")
+            # Check both with and without "projects" subdirectory to match WorkflowManager behavior
+            project_dir_with_projects = Path(vrt_root) / "projects" / repo_id
+            project_dir_without_projects = Path(vrt_root) / repo_id
+            
+            # Project exists if either structure has a .staging directory
+            has_staging = ((project_dir_with_projects / ".staging").exists() or 
+                          (project_dir_without_projects / ".staging").exists())
+            
+            if not has_staging:
+                logger.error(f"❌ Project '{args.repo}' not initialized")
+                sys.exit(1)
+        
         wf = WorkflowManager(project_id=repo_id, logger=logger)
     else:
         wf = None
+    
+    # Commands that don't require repo
+    if args.command == "scaffold":
+        engine = IntelligenceEngine(logger=logger, config_path=config_path)
+        tasks = engine.analyze_requirement(args.req)
+        if not tasks: sys.exit(1)
+        
+        feature_code = args.feature.strip().upper()
+        with open(args.out, "w") as f:
+            f.write(f"# Requirements: {args.req}\nStatus: PENDING_APPROVAL\n\n")
+            for i, task in enumerate(tasks):
+                req_id = f"REQ_{feature_code}_{i+1:03}"
+                f.write(f"## [{req_id}] {task.get('title')}\n{task.get('body')}\n\n")
+        logger.info(f"✅ Scaffolded: {args.out} with feature namespace [{feature_code}]")
+        return
     
     if args.command == "init":
         # Determine Path
@@ -135,9 +183,111 @@ def main():
             logger.warning(f"Repo creation skipped/failed: {e}")
 
     elif args.command == "approve":
+        # [Step 4] Pre-approval review gate
         wf.logger.info(f"✍️ Recording Human Approval for {args.phase}...")
-        # Approval logic handled inside main for direct JSON write for now, 
-        # but integrated with WorkflowManager paths.
+        
+        # Phase to artifact mapping
+        phase_artifact_map = {
+            "requirement": {
+                "patterns": ["*_spec.md"],
+                "dir": "specs",
+                "type": "requirements"
+            },
+            "design": {
+                "patterns": ["*_design.md"],
+                "dir": "design",
+                "type": "design"
+            },
+            "dev": {
+                "patterns": ["traceability_manifest.md"],
+                "dir": "src",
+                "type": "src"
+            },
+            "test": {
+                "patterns": ["*_report.md", "*_test_report.md", "test_report.md"],
+                "dir": "tests",
+                "type": "test"
+            },
+            "discovery": {
+                "patterns": ["*.md"],
+                "dir": "docs/reviews",
+                "type": "review"
+            }
+        }
+        
+        # Find artifacts for this phase
+        phase_config = phase_artifact_map.get(args.phase)
+        all_passed = True
+        
+        if phase_config:
+            staging_dir = wf.project_staging_dir
+            artifact_dir = staging_dir / phase_config["dir"]
+            
+            artifacts_to_review = []
+            
+            # First, check workflow_state.json for artifacts
+            if "artifacts" in wf.state:
+                for artifact_name, artifact_info in wf.state["artifacts"].items():
+                    artifact_type = artifact_info.get("type", "")
+                    # Match type (requirements matches requirement phase)
+                    if (artifact_type == phase_config["type"] or 
+                        (phase_config["type"] == "requirements" and artifact_type in ["requirements", "spec"])):
+                        artifact_path = Path(artifact_info.get("staging_path", ""))
+                        if artifact_path.exists():
+                            artifacts_to_review.append(artifact_path)
+                        else:
+                            # Try staging dir + artifact_name
+                            alt_path = staging_dir / artifact_name
+                            if alt_path.exists():
+                                artifacts_to_review.append(alt_path)
+            
+            # If no artifacts found in workflow_state.json, search filesystem
+            if not artifacts_to_review:
+                if artifact_dir.exists():
+                    for pattern in phase_config["patterns"]:
+                        artifacts_to_review.extend(artifact_dir.glob(pattern))
+                
+                # Also check staging root
+                if not artifacts_to_review:
+                    for pattern in phase_config["patterns"]:
+                        artifacts_to_review.extend(staging_dir.glob(pattern))
+            
+            # Remove duplicates
+            artifacts_to_review = list(set(artifacts_to_review))
+            
+            # Review each artifact
+            if artifacts_to_review:
+                for artifact_path in artifacts_to_review:
+                    if not artifact_path.exists():
+                        continue
+                        
+                    result = wf.review_engine.run_review(
+                        artifact_path=str(artifact_path),
+                        artifact_type=phase_config["type"],
+                        session_id="manual"
+                    )
+                    
+                    if not result.passed:
+                        logger.error(f"🚨 Review FAILED [{phase_config['type']}] for {artifact_path.name}")
+                        logger.error(f"   Score: {result.score:.2f}")
+                        for failure in result.blocking_failures:
+                            logger.error(f"   - {failure}")
+                        all_passed = False
+                    else:
+                        logger.info(f"✅ Review PASSED [{phase_config['type']}] for {artifact_path.name} - score: {result.score:.2f}")
+                        if result.non_blocking_warnings:
+                            for warning in result.non_blocking_warnings:
+                                logger.warning(f"   ⚠️  {warning}")
+            else:
+                # No artifacts found for this phase
+                logger.error(f"❌ No artifacts found for phase '{args.phase}', approval blocked")
+                all_passed = False
+        
+        if not all_passed:
+            logger.error(f"❌ Approval blocked: Review failures detected")
+            sys.exit(1)
+        
+        # Original approval logic (if review passed)
         history_path = wf.approval_history_file
         history = []
         if history_path.exists():
@@ -174,18 +324,95 @@ def main():
             logger.error(f"❌ PROMOTION FAILED: {msg}")
             sys.exit(1)
 
-    elif args.command == "scaffold":
-        engine = IntelligenceEngine(logger=logger, config_path=config_path)
-        tasks = engine.analyze_requirement(args.req)
-        if not tasks: sys.exit(1)
+    elif args.command == "status":
+        # Show project health status
+        try:
+            summary = wf.session_monitor.get_summary()
+            stats = summary.get("statistics", {})
+            
+            if args.json:
+                # JSON output
+                output = {
+                    "project": args.repo,
+                    "statistics": stats,
+                    "stuck_sessions": summary.get("stuck_sessions", []),
+                    "failed_sessions": summary.get("failed_sessions", [])
+                }
+                print(json.dumps(output, indent=2, ensure_ascii=False))
+            else:
+                # Human-readable output
+                logger.info(f"📊 项目健康状态: {args.repo}")
+                logger.info(f"   总任务: {stats.get('total', 0)}    "
+                           f"运行中: {stats.get('running', 0)}    "
+                           f"已完成: {stats.get('completed', 0)}    "
+                           f"卡死: {stats.get('stuck', 0)}    "
+                           f"失败: {stats.get('failed', 0)}")
+                
+                # Show stuck sessions
+                stuck = summary.get("stuck_sessions", [])
+                if stuck:
+                    logger.warning(f"⚠️ 卡死任务:")
+                    for sess in stuck:
+                        idle_min = 0
+                        if "lastActivityAt" in sess and sess["lastActivityAt"]:
+                            try:
+                                ts = sess["lastActivityAt"]
+                                if ts.endswith("Z"):
+                                    ts = ts[:-1] + "+00:00"
+                                last = datetime.datetime.fromisoformat(ts)
+                                now = datetime.datetime.now(datetime.timezone.utc)
+                                if last.tzinfo is None:
+                                    last = last.replace(tzinfo=datetime.timezone.utc)
+                                idle_min = int((now - last).total_seconds() / 60)
+                            except (ValueError, TypeError):
+                                idle_min = -1
+                        idle_str = f"{idle_min}min" if idle_min >= 0 else "unknown"
+                        logger.warning(f"   - [{sess.get('agentId', 'unknown')}] {sess.get('label', 'unknown')} "
+                                      f"(idle={idle_str})")
+                
+                # Show failed sessions
+                failed = summary.get("failed_sessions", [])
+                if failed:
+                    logger.error(f"❌ 失败任务:")
+                    for sess in failed:
+                        logger.error(f"   - {sess.get('label', 'unknown')}: {sess.get('lastError', 'unknown')}")
+            
+            sys.exit(0)
+        except Exception as e:
+            logger.error(f"❌ Failed to get status: {e}")
+            sys.exit(1)
+
+    elif args.command == "review":
+        # Auto-review artifact
+        artifact_path = Path(args.artifact)
         
-        feature_code = args.feature.strip().upper()
-        with open(args.out, "w") as f:
-            f.write(f"# Requirements: {args.req}\nStatus: PENDING_APPROVAL\n\n")
-            for i, task in enumerate(tasks):
-                req_id = f"REQ_{feature_code}_{i+1:03}"
-                f.write(f"## [{req_id}] {task.get('title')}\n{task.get('body')}\n\n")
-        logger.info(f"✅ Scaffolded: {args.out} with feature namespace [{feature_code}]")
+        if not artifact_path.exists():
+            logger.error(f"❌ Artifact not found: {artifact_path}")
+            sys.exit(2)
+        
+        try:
+            result = wf.review_engine.run_review(
+                artifact_path=str(artifact_path),
+                artifact_type=args.type,
+                session_id="manual"
+            )
+            
+            if result.passed:
+                logger.info(f"✅ Review PASSED [{args.type}] - score: {result.score:.2f}")
+                if result.non_blocking_warnings:
+                    logger.warning("⚠️ Warnings:")
+                    for warning in result.non_blocking_warnings:
+                        logger.warning(f"   - {warning}")
+                sys.exit(0)
+            else:
+                logger.error(f"🚨 Review FAILED [{args.type}] - score: {result.score:.2f}")
+                logger.error("Blocking Failures:")
+                for failure in result.blocking_failures:
+                    logger.error(f"   - {failure}")
+                sys.exit(1)
+        except Exception as e:
+            logger.error(f"❌ Review failed: {e}")
+            sys.exit(2)
 
 if __name__ == "__main__":
     main()

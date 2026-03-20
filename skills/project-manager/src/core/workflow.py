@@ -8,8 +8,12 @@ import fcntl
 import sys
 import subprocess
 from pathlib import Path
+from typing import Dict, List, Optional
 from dotenv import load_dotenv
 from src.core.audit import AuditEngine
+from src.core.session_monitor import SessionMonitor
+from src.core.review_engine import ReviewEngine
+from src.core.retry_dispatcher import RetryDispatcher
 
 # Path to the .env file in the skill directory
 ENV_PATH = Path(__file__).parent.parent.parent / ".env"
@@ -46,6 +50,11 @@ class WorkflowManager:
         
         # [V3.7.8-HARDEN] Enforce .gitignore for .staging
         self._ensure_gitignore()
+        
+        # [Step 4] Initialize reliability modules
+        self.session_monitor = SessionMonitor(str(self.project_workspace_root), self.logger)
+        self.review_engine = ReviewEngine(self.logger)
+        self.retry_dispatcher = RetryDispatcher(self.session_monitor, self.logger)
         
         self._load_state()
 
@@ -98,9 +107,24 @@ class WorkflowManager:
                     # [V3.6.1] Self-heal project mode if missing
                     if "project_mode" not in self.state:
                         self.state["project_mode"] = "standard"
+                    # [Step 6] Self-heal new fields if missing (backward compatibility)
+                    if "current_phase" not in self.state:
+                        self.state["current_phase"] = None
+                    if "current_session_id" not in self.state:
+                        self.state["current_session_id"] = None
+                    if "checkpoints" not in self.state:
+                        self.state["checkpoints"] = []
                     fcntl.flock(f, fcntl.LOCK_UN)
                 except Exception:
-                    self.state = {"artifacts": {}, "decisions": [], "version": "3.7.5", "project_mode": "standard"}
+                    self.state = {
+                        "artifacts": {}, 
+                        "decisions": [], 
+                        "version": "3.7.5", 
+                        "project_mode": "standard",
+                        "current_phase": None,
+                        "current_session_id": None,
+                        "checkpoints": []
+                    }
         else:
             # [V3.7.6-AUTO] Intelligent Mode Inference
             # If .git exists, it's likely an existing repo -> Incremental Mode
@@ -109,7 +133,15 @@ class WorkflowManager:
                 inferred_mode = "incremental"
                 self.logger.info(f"Existing git repo detected. Auto-setting mode to '{inferred_mode}'.")
             
-            self.state = {"artifacts": {}, "decisions": [], "version": "3.7.6", "project_mode": inferred_mode}
+            self.state = {
+                "artifacts": {}, 
+                "decisions": [], 
+                "version": "3.7.6", 
+                "project_mode": inferred_mode,
+                "current_phase": None,
+                "current_session_id": None,
+                "checkpoints": []
+            }
             # [V3.9.2-FIX] Explicitly write the skeleton to disk so it's visible
             self._save_state()
 
@@ -346,7 +378,7 @@ class WorkflowManager:
 
             # B. Promote loose valid files in .staging root
             for file_path in self.project_staging_dir.iterdir():
-                if file_path.is_file() and file_path.name not in ["workflow_state.json", "approval_history.json"] and not file_path.name.endswith(".sha256"):
+                if file_path.is_file() and file_path.name not in ["workflow_state.json", "approval_history.json", "session_registry.json"] and not file_path.name.endswith(".sha256"):
                     # [V3.9.1-ROUTING] Route loose files correctly based on type
                     if file_path.name.startswith("traceability_manifest") or file_path.name.startswith("CR_") or file_path.name.endswith("_spec.md") or file_path.name.endswith("_design.md"):
                         target_dir = self.project_workspace_root / "docs/reviews"
@@ -388,3 +420,179 @@ class WorkflowManager:
                 subprocess.run(["git", "reset", "--hard"], cwd=git_root, capture_output=True)
                 subprocess.run(["git", "clean", "-fd"], cwd=git_root, capture_output=True)
             return False, f"Release Failed & Rolled Back: {e}"
+    
+    # ============================================================
+    # [Step 6] Workflow State Extension Methods
+    # ============================================================
+    
+    def get_current_state(self) -> Dict:
+        """
+        获取当前工作流状态。
+        
+        Returns:
+            {
+                "current_phase": str | None,
+                "current_session_id": str | None,
+                "last_checkpoint": dict | None,
+                "all_checkpoints": list
+            }
+        """
+        # 确保 state 已加载
+        if not hasattr(self, 'state'):
+            self._load_state()
+        
+        checkpoints = self.state.get("checkpoints", [])
+        last_checkpoint = checkpoints[-1] if checkpoints else None
+        
+        return {
+            "current_phase": self.state.get("current_phase"),
+            "current_session_id": self.state.get("current_session_id"),
+            "last_checkpoint": last_checkpoint,
+            "all_checkpoints": checkpoints
+        }
+    
+    def recover_state(self) -> Dict:
+        """
+        状态恢复：根据当前状态决定恢复策略。
+        
+        Returns:
+            {
+                "action": "START_FRESH" | "CONTINUE_WAITING" | "MANUAL_INTERVENTION",
+                "phase": str | None,
+                "session_id": str | None,
+                "detail": str
+            }
+        """
+        current_state = self.get_current_state()
+        current_phase = current_state["current_phase"]
+        current_session_id = current_state["current_session_id"]
+        
+        # 情况 1: 没有活跃的 session，从头开始
+        if not current_session_id:
+            return {
+                "action": "START_FRESH",
+                "phase": current_phase,
+                "session_id": None,
+                "detail": "没有活跃的 session，从当前阶段开始" + (f"（{current_phase}）" if current_phase else "（从头开始）")
+            }
+        
+        # 情况 2: 检查 session 是否仍在运行
+        session = self.session_monitor.get_session(current_session_id)
+        
+        if session is None:
+            # Session 不在 registry 中，视为丢失
+            return {
+                "action": "START_FRESH",
+                "phase": current_phase,
+                "session_id": current_session_id,
+                "detail": f"Session {current_session_id} 已丢失，需要重新派发"
+            }
+        
+        session_status = session.get("status")
+        
+        if session_status in ["SPAWNED", "RUNNING"]:
+            # Session 仍在运行，继续等待
+            return {
+                "action": "CONTINUE_WAITING",
+                "phase": current_phase,
+                "session_id": current_session_id,
+                "detail": f"Session {current_session_id} 仍在运行，继续等待"
+            }
+        
+        if session_status == "STUCK":
+            # Session 卡住，需要人工介入
+            return {
+                "action": "MANUAL_INTERVENTION",
+                "phase": current_phase,
+                "session_id": current_session_id,
+                "detail": f"Session {current_session_id} 已卡住，需要人工介入"
+            }
+        
+        if session_status == "FAILED":
+            # Session 失败，检查是否可重试
+            can_retry, _ = self.retry_dispatcher.should_retry(current_session_id)
+            if can_retry:
+                return {
+                    "action": "START_FRESH",
+                    "phase": current_phase,
+                    "session_id": current_session_id,
+                    "detail": f"Session {current_session_id} 已失败，需要重新派发（可重试）"
+                }
+            else:
+                return {
+                    "action": "MANUAL_INTERVENTION",
+                    "phase": current_phase,
+                    "session_id": current_session_id,
+                    "detail": f"Session {current_session_id} 已失败且重试次数用尽，需要人工介入"
+                }
+        
+        if session_status == "COMPLETED":
+            # Session 已完成，但没有推进到下一阶段（可能是中断了）
+            return {
+                "action": "START_FRESH",
+                "phase": current_phase,
+                "session_id": current_session_id,
+                "detail": f"Session {current_session_id} 已完成，继续下一阶段"
+            }
+        
+        # 默认：从头开始
+        return {
+            "action": "START_FRESH",
+            "phase": current_phase,
+            "session_id": current_session_id,
+            "detail": "未知状态，从头开始"
+        }
+    
+    def advance_phase(self, new_phase: str, session_id: Optional[str] = None,
+                      artifacts: Optional[List[str]] = None, 
+                      review_result = None) -> Dict:
+        """
+        推进到新阶段，并写入 checkpoint。
+        
+        Args:
+            new_phase: 新阶段名称
+            session_id: 当前 session ID（可选）
+            artifacts: 产出物列表（可选）
+            review_result: 审核结果对象，需要有 score 和 recommendation 属性（可选）
+        
+        Returns:
+            更新后的 state
+        """
+        # 确保 state 已加载
+        if not hasattr(self, 'state'):
+            self._load_state()
+        
+        # 获取当前阶段（推进前）
+        old_phase = self.state.get("current_phase")
+        
+        # 更新当前阶段和 session
+        self.state["current_phase"] = new_phase
+        self.state["current_session_id"] = session_id
+        
+        # 如果有 review_result，写入 checkpoint
+        # 注意：即使 old_phase 为 None，也创建 checkpoint（表示首次阶段设置）
+        if review_result is not None:
+            checkpoint = {
+                "phase": old_phase,  # None 表示这是首次设置阶段
+                "status": "APPROVED",
+                "approvedAt": datetime.datetime.utcnow().isoformat() + "Z",
+                "artifacts": artifacts or [],
+                "sessionId": session_id,
+                "reviewScore": getattr(review_result, 'score', None),
+                "reviewRecommendation": getattr(review_result, 'recommendation', None)
+            }
+            
+            # 确保 checkpoints 列表存在
+            if "checkpoints" not in self.state:
+                self.state["checkpoints"] = []
+            
+            self.state["checkpoints"].append(checkpoint)
+            
+            self.logger.info(f"Checkpoint created: {old_phase} -> {new_phase} (score={checkpoint['reviewScore']})")
+        
+        # 保存状态
+        self._save_state()
+        
+        self.logger.info(f"Phase advanced: {old_phase} -> {new_phase}")
+        
+        return self.state

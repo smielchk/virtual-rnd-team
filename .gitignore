@@ -2,6 +2,9 @@
 projects/
 archive/
 
+# Ignore reliability docs (local / generated)
+docs/reliability/
+
 # Ignore local config/data
 skills/project-manager/data/
 skills/project-manager/.env

@@ -3,7 +3,7 @@ name: project-manager
 description: "智能项目管理专家 v3.8.0 (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
 ---
 
-# 项目经理 Skill (v3.8.0 Smart-Core)
+# 项目经理 Skill (v3.9.0 Smart-Core)
 
 专业研发项目管理与虚拟团队指挥官。
 
@@ -21,6 +21,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **职责**: 需求细化与文档编写
 - **触发**: 收到原始/模糊需求时
 - **产出**: PRD `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
+- **会话注册**: PM 派发后**必须**调用 `SessionMonitor.register_session()` 注册，`agent_id="analyst-agent"`, `phase="requirements"`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径** (如 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/...`)，严禁使用相对路径。
 - **模板约束 [强制注入]**: PM 调用 `sessions_spawn` 唤醒 BA 时，**必须**在 `task` 中显式注入一条硬指令：“【模板强制】在分析前，你必须使用 `read` 工具读取模板文件 `${VRT_WORKSPACE_ROOT}/skills/analyst-agent/templates/prd_template.md`，并严格遵守其章节结构。”
 - **语言约束**: 任务指令必须显式要求 **简体中文 (Simplified Chinese)**。
@@ -41,6 +42,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 - **语言约束**: 设计文档与评审报告必须使用 **简体中文**。
+- **会话注册**: PM 派发后**必须**调用 `SessionMonitor.register_session()` 注册，`agent_id="architect-agent"`, `phase` 按触发类型设为 `"analysis"`/`"design"`/`"review"`
 
 ### 1.3 👨‍💻 开发者 Agent (Coder)
 - **Agent ID**: `devops-agent` (复用全栈能力)
@@ -50,6 +52,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (源码)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`
 - **产出 (审计)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
+- **会话注册**: PM 派发后**必须**调用 `SessionMonitor.register_session()` 注册，`agent_id="devops-agent"`, `phase="dev"`
 
 ### 1.4 🧪 QA Agent (Tester)
 - **Agent ID**: `devops-agent` (复用全栈能力)
@@ -60,6 +63,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (报告)**: 验证日志与覆盖率报告 (Verification Log & Coverage Report)
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 - **语言约束**: 测试报告必须使用 **简体中文**。
+- **会话注册**: PM 派发后**必须**调用 `SessionMonitor.register_session()` 注册，`agent_id="devops-agent"`, `phase="test"`
 
 ---
 
@@ -88,8 +92,16 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 1. **子代理产出暂存 (Strict Staging)**:
    - 任何子代理（BA/SA/Dev/QA）产出的**初次物理文件**，严禁直接写入基线目录。
    - **Staging 产出要求 (Coder)**: 必须包含纯净代码与一份说明映射关系的 `traceability_manifest.json`。
-2. **PM 审核确认 (PM Verification)**:
-   - PM 收到子代理汇报后，必须在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 目录下执行物理文件存在性核实（无需指纹哈希校验，因为侧车机制已废除，防篡改由 Git 与物理权限接管）。
+2. **PM 审核确认 (PM Verification + ReviewEngine 自动审核) [v3.9.0 强化]**:
+   - PM 收到子代理汇报后，必须在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 目录下执行物理文件存在性核实。
+   - **ReviewEngine 自动审核 [强制]**: PM **必须**调用 `ReviewEngine.run_review()` 对子代理产出物进行自动审核：
+     - `artifact_type` 对应：`requirements`(PRD)、`design`(设计)、`src`(代码)、`review`(评审报告)、`test`(测试报告)
+     - `staging_path` 指向产出物在 `.staging/` 下的物理路径
+     - ReviewEngine 会自动调用 OutputProbe 检查产出完整性
+     - **审核结果处理**：
+       - `passed=True` → 继续流程
+       - `passed=False, blocking=True` → **立即拦截**，生成 REWORK 指令打回子代理重做，**不得提交人类审批**
+       - `passed=False, blocking=False` → 记录警告，可继续流程但须在汇报中明确告知人类
    - **ID Scanner 校验**: PM 仅对 `.staging/design_manifest.md` (SA的输出) 执行 PRD 锚点覆盖率扫描。
 3. **正式评审环节 (Peer Review)**:
    - PM 必须派生架构师任务进行 CR。SA/QA 必须抽查 Manifest 中的映射是否与源码逻辑真实吻合（防幻觉）。评审报告也必须先产出在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 下。
@@ -137,9 +149,43 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 1. **全新项目**: PM 必须在独立目录下执行 `git init` 并创建全新的远程仓库。
 2. **存量项目**: PM 必须克隆原始远程仓库至项目目录，所有更新推送到原始仓库。
 
-### 2.8 异步监控协议 (Monitoring & Heartbeat)
-1. **存活轮询**: PM 通过 `sessions_list` 定时（默认 2min）轮询子代理任务状态。
-2. **僵尸任务拦截**: 若子代理超过 30min 无日志产出且未完成，标记为 `STUCK` 并通知人类。
+### 2.8 SessionMonitor 异步监控协议 (Monitoring & Heartbeat) [v3.9.0 重构]
+PM **必须**通过 SessionMonitor 管理所有子代理会话，替代人工轮询。
+
+1. **会话注册 (Register)**: 每次 `sessions_spawn` 派发子代理后，PM **必须**立即调用 `SessionMonitor.register_session()` 注册会话，记录 agentId、phase、label、task_summary、expected_artifacts。
+
+2. **状态轮询 (Poll)**: PM 收到子代理完成汇报时，**必须**调用 `sessions_list` 获取当前会话列表，然后通过 `SessionMonitor.poll_and_update()` 更新注册表状态，处理状态变更事件（COMPLETED/FAILED）。
+
+3. **STUCK 检测 (Detect)**: 在长时间运行的任务（如 Dev 开发、SA 设计）期间，PM **应当**定期（每 5-10 分钟）调用 `SessionMonitor.detect_stuck_sessions()` 检测卡死任务：
+   - 按角色差异化阈值：BA=10min, SA=20min, Dev/QA=40min, 默认=30min
+   - 检测到 STUCK → 调用 `SessionMonitor.mark_failed()` 标记，并转入 §2.9 失败重派流程
+   - 超时检测基于 `lastActivityAt` 字段，PM 在 `poll_and_update` 时自动更新
+
+4. **完成确认 (Complete)**: 子代理汇报完成后，PM **必须**调用 `SessionMonitor.mark_completed()` 标记完成，记录实际产出物路径。
+
+### 2.9 失败重派协议 (Failure & Retry Protocol) [v3.9.0 新增]
+当子代理执行失败（FAILED 或 STUCK）时，PM **必须**按以下流程处理：
+
+1. **失败分类**: 调用 `RetryDispatcher.classify_failure()` 自动分类失败原因：
+   - `TIMEOUT` — 执行超时（默认）
+   - `TRUNCATED` — 输出被截断（末尾含截断标记、代码块未闭合、内容过短）
+   - `API_RATE_LIMIT` — API 限流（含 "rate limit"、"429"、"too many requests"）
+   - `UNKNOWN` — 未知原因
+
+2. **重试决策**: 调用 `RetryDispatcher.should_retry()` 判断：
+   - `retryCount < MAX_RETRIES(1)` → 允许重试
+   - `retryCount >= MAX_RETRIES` → 超限，转入人工介入
+
+3. **重派执行**: 若允许重试，调用 `RetryDispatcher.prepare_retry()` 生成增强指令：
+   - 包含失败原因、特别提示、上次已完成产出、原始任务
+   - 按 failure_type 提供差异化提示（截断→确保完整、限流→已等待退避、超时→优先核心）
+   - 通过 `sessions_spawn` 重新派发，`agent_id` 不变
+   - 调用 `SessionMonitor.record_retry()` 记录重试关系
+
+4. **人工介入**: 若重试超限，调用 `RetryDispatcher.build_human_notification()` 构建通知：
+   - 包含完整失败历史（每次尝试的时间、失败类型）
+   - 提供可选操作：查看日志、调整指令重新派发、取消任务、跳过阶段
+   - **必须**通知人类专家，**不得静默丢弃任务**
 
 ---
 
@@ -210,14 +256,88 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ```json
 {
   "project_mode": "standard | incremental",
-  "version": "3.7.7+",
+  "version": "3.9.0+",
+  "current_phase": "requirements | design | dev | test | review",
+  "current_session_id": "string | null",
   "artifacts": {
     "filename": {
-      "type": "requirements | design | src | tests | review",
+      "type": "requirements | design | src | tests | review | manifest",
       "status": "PENDING_REVIEW | APPROVED | REJECTED",
+      "staging_path": "string",
       "checksum": "sha256_hash",
       "submitted_at": "ISO_TIMESTAMP"
     }
-  }
+  },
+  "checkpoints": [
+    {
+      "phase": "string",
+      "timestamp": "ISO8601",
+      "artifacts": ["list of artifact names"],
+      "review_result": "object | null"
+    }
+  ]
 }
+```
+
+会话注册表物理存储于 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/session_registry.json`，由 SessionMonitor 管理。
+
+---
+
+## 6. 可靠性引擎接口速查 (Reliability Engine Reference) [v3.9.0 新增]
+
+### 6.1 SessionMonitor
+```python
+from src.core.session_monitor import SessionMonitor
+
+monitor = SessionMonitor(project_root, logger)
+
+# 注册会话（sessions_spawn 后立即调用）
+monitor.register_session(session_id, agent_id, phase, label, task_summary, expected_artifacts)
+
+# 轮询更新（子代理汇报时调用）
+events = monitor.poll_and_update(sessions_list_result)
+
+# STUCK 检测（长时间任务期间定期调用）
+stuck = monitor.detect_stuck_sessions()
+
+# 状态变更
+monitor.mark_completed(session_id, artifacts)
+monitor.mark_failed(session_id, failure_type, reason)
+
+# 查询
+monitor.get_summary()
+```
+
+### 6.2 ReviewEngine
+```python
+from src.core.review_engine import ReviewEngine
+
+engine = ReviewEngine(logger)
+
+# 自动审核产出物（子代理汇报后、人类审批前必须调用）
+result = engine.run_review(
+    artifact_path="path/to/artifact",
+    artifact_type="requirements | design | src | review | test",
+    session_id="optional"
+)
+# result.passed / result.blocking_failures / result.warnings
+```
+
+### 6.3 RetryDispatcher
+```python
+from src.core.retry_dispatcher import RetryDispatcher
+
+dispatcher = RetryDispatcher(session_monitor, logger)
+
+# 失败分类
+failure_type = dispatcher.classify_failure(output="agent output text", session_id="xxx")
+
+# 重试决策
+can_retry, reason = dispatcher.should_retry(session_id)
+
+# 准备重派
+decision = dispatcher.prepare_retry(session_id, original_task, output)
+
+# 人工通知
+notification = dispatcher.build_human_notification(session_id, project_name)
 ```
