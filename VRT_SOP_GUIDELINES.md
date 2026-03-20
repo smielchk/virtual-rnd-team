@@ -32,7 +32,7 @@
 *   **执行人**：架构师 (SA)
 *   **输出 (暂存区)**：
     *   `[FEATURE]_design.md`：增量设计方案。
-    *   `traceability_manifest.json`：追溯索引单（新需求 ID 到代码位置的物理映射）。
+    *   `design_manifest.md`：设计级追溯索引单（新需求 ID 到架构模块的逻辑映射）。
 *   **门禁**：设计通过评审后（Gate 2），由于代码未动，文件保留在 `.staging/design/`。
 
 ### 4. 受控代码实现 (Controlled Implementation)
@@ -41,6 +41,7 @@
 *   **执行人**：开发 (Coder)
 *   **输出 (暂存区)**：
     *   `.staging/src/`：带需求 ID 注释的增量源码。
+    *   `traceability_manifest.json`：代码级追溯索引单（需求 ID 到源码位置的物理映射）。
 *   **门禁**：PM 执行 ID 审计，确保代码与索引单 100% 匹配。
 
 ### 5. 全量回归验证 (QA & Regression)
@@ -83,6 +84,7 @@
 *   **执行人**：架构师 (SA)
 *   **输出 (暂存区)**：
     *   `[FEATURE]_design.md`：全量技术方案。
+    *   `design_manifest.md`：设计级追溯索引单（需求 ID 到架构模块的逻辑映射）。
 *   **门禁**：评审通过后（Gate 2），文件保留在 `.staging/design/` 等待代码同步。
 
 ### 4. 受控全量开发 (Greenfield Implementation)
@@ -91,6 +93,7 @@
 *   **执行人**：开发 (Coder)
 *   **输出 (暂存区)**：
     *   `.staging/src/`：全量源码（带 ID 注释）。
+    *   `traceability_manifest.json`：代码级追溯索引单（需求 ID 到源码位置的物理映射）。
 *   **门禁**：PM 执行全量 ID 审计。
 
 ### 5. 集成与全量验收测试 (QA & Verification)
