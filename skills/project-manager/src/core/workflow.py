@@ -185,12 +185,23 @@ class WorkflowManager:
         """[V3.7.4-SOP] Ensures 'Discovery First' for Incremental projects."""
         if self.state.get("project_mode") != "incremental":
             return True, "Standard mode: no discovery required."
-            
-        discovery_report = self.project_workspace_root / "docs/reviews/legacy_code_anatomy.md"
-        if not discovery_report.exists():
-            return False, "🚨 SOP VIOLATION: Incremental projects require 'Discovery First'. Run SA discovery task to produce 'legacy_code_anatomy.md' before analysis."
-        
-        return True, str(discovery_report)
+
+        # Baseline (post-promote) or physical staging (pre-promote) — same artifact, two coordinates
+        name = "legacy_code_anatomy.md"
+        candidates = [
+            self.project_workspace_root / "docs/reviews" / name,
+            self.project_staging_dir / "reviews" / name,
+            self.project_staging_dir / name,
+        ]
+        for discovery_report in candidates:
+            if discovery_report.exists():
+                return True, str(discovery_report)
+
+        return False, (
+            "🚨 SOP VIOLATION: Incremental projects require 'Discovery First'. "
+            "Run SA discovery task to produce 'legacy_code_anatomy.md' under "
+            "`.staging/reviews/` or `docs/reviews/` before analysis."
+        )
 
     def submit_artifact(self, artifact_type, file_path, creator):
         """Registers and moves an artifact to Staging with fingerprinting."""

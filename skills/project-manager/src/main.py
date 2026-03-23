@@ -186,7 +186,7 @@ def main():
         # [Step 4] Pre-approval review gate
         wf.logger.info(f"✍️ Recording Human Approval for {args.phase}...")
         
-        # Phase to artifact mapping
+        # Phase to artifact mapping (dirs are relative to .staging/, aligned with promote_release)
         phase_artifact_map = {
             "requirement": {
                 "patterns": ["*_spec.md"],
@@ -199,7 +199,7 @@ def main():
                 "type": "design"
             },
             "dev": {
-                "patterns": ["traceability_manifest.md"],
+                "patterns": ["traceability_manifest.md", "traceability_manifest.json"],
                 "dir": "src",
                 "type": "src"
             },
@@ -210,7 +210,7 @@ def main():
             },
             "discovery": {
                 "patterns": ["*.md"],
-                "dir": "docs/reviews",
+                "dir": "reviews",
                 "type": "review"
             }
         }
@@ -224,36 +224,43 @@ def main():
             artifact_dir = staging_dir / phase_config["dir"]
             
             artifacts_to_review = []
+            seen_resolved = set()
             
-            # First, check workflow_state.json for artifacts
+            def _add_review_path(candidate: Path) -> None:
+                if not candidate.exists():
+                    return
+                try:
+                    key = candidate.resolve()
+                except OSError:
+                    return
+                if key in seen_resolved:
+                    return
+                seen_resolved.add(key)
+                artifacts_to_review.append(candidate)
+            
+            # 1) Physical staging first (canonical: promote_release uses .staging/<dir>/, not workflow_state)
+            if artifact_dir.exists():
+                for pattern in phase_config["patterns"]:
+                    for p in artifact_dir.glob(pattern):
+                        _add_review_path(p)
+            if not artifacts_to_review:
+                for pattern in phase_config["patterns"]:
+                    for p in staging_dir.glob(pattern):
+                        _add_review_path(p)
+            
+            # 2) workflow_state.json (legacy submit_artifact / approve_artifact paths)
             if "artifacts" in wf.state:
                 for artifact_name, artifact_info in wf.state["artifacts"].items():
                     artifact_type = artifact_info.get("type", "")
-                    # Match type (requirements matches requirement phase)
-                    if (artifact_type == phase_config["type"] or 
-                        (phase_config["type"] == "requirements" and artifact_type in ["requirements", "spec"])):
+                    if (artifact_type == phase_config["type"] or
+                            (phase_config["type"] == "requirements" and artifact_type in ["requirements", "spec"])):
                         artifact_path = Path(artifact_info.get("staging_path", ""))
                         if artifact_path.exists():
-                            artifacts_to_review.append(artifact_path)
+                            _add_review_path(artifact_path)
                         else:
-                            # Try staging dir + artifact_name
                             alt_path = staging_dir / artifact_name
                             if alt_path.exists():
-                                artifacts_to_review.append(alt_path)
-            
-            # If no artifacts found in workflow_state.json, search filesystem
-            if not artifacts_to_review:
-                if artifact_dir.exists():
-                    for pattern in phase_config["patterns"]:
-                        artifacts_to_review.extend(artifact_dir.glob(pattern))
-                
-                # Also check staging root
-                if not artifacts_to_review:
-                    for pattern in phase_config["patterns"]:
-                        artifacts_to_review.extend(staging_dir.glob(pattern))
-            
-            # Remove duplicates
-            artifacts_to_review = list(set(artifacts_to_review))
+                                _add_review_path(alt_path)
             
             # Review each artifact
             if artifacts_to_review:
