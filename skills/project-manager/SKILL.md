@@ -1,11 +1,48 @@
 ---
 name: project-manager
-description: "智能项目管理专家 v3.8.0 (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
+description: "智能项目管理专家 v3.9.0 (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
 ---
 
 # 项目经理 Skill (v3.9.0 Smart-Core)
 
 专业研发项目管理与虚拟团队指挥官。
+
+---
+
+## 📋 协议说明（REQ-005 文档一致性）
+
+> **重要**：本 Skill 中的协议分为**硬约束**和**软约束**两类。硬约束由代码自动执行，软约束需要 PM 主动调用。
+
+### 硬约束（无需 PM 调用，代码自动执行）
+
+| 协议 | 说明 | 实现位置 |
+|------|------|---------|
+| **审核执行** | `approve` 命令自动执行 ReviewEngine 审核 | `src/main.py:approve` |
+| **产出物发现** | `approve` 命令自动发现并审核产出物 | `src/main.py:approve` |
+| **状态持久化** | 所有状态变更自动写入 `workflow_state.json` | `src/core/workflow.py` |
+| **JSON 验证** | `state-get` 命令自动验证 JSON 有效性 | `src/main.py:state-get` |
+| **自动阶段推进** | `approve` 通过后自动推进到下一阶段 | `src/main.py:approve` |
+
+### 软约束（需 PM 调用，有对应的 CLI 命令）
+
+| 优先级 | 协议 | CLI 命令 | 说明 |
+|--------|------|---------|------|
+| **[P0]** | Session 注册 | `pm session-register` | PM 派发子任务后**必须**调用 |
+| **[P0]** | Session 完成 | `pm session-complete` | 子任务完成后**必须**调用 |
+| **[P0]** | Session 失败 | `pm session-fail` | 子任务失败时**必须**调用 |
+| **[P0]** | 失败分类 | `pm retry-classify` | 任务失败后**必须**调用 |
+| **[P0]** | 重试决策 | `pm retry-decide` | 分类后**必须**调用判断是否重试 |
+| **[P0]** | 重派准备 | `pm retry-prepare` | 允许重试时**必须**调用 |
+| **[P0]** | 人工通知 | `pm retry-notify` | 重试超限时**必须**调用 |
+| **[P0]** | 审核确认 | `pm approve` | 人类专家审批时**必须**调用 |
+| **[P0]** | 审批检查 | `pm check` | 流转前**必须**调用验锁 |
+| **[P0]** | 需求追溯 | `pm audit` | 审核设计时**必须**调用 |
+| **[P1]** | 阶段推进 | `pm phase-advance` | 审核通过后应调用（或使用 approve 自动推进） |
+| **[P1]** | 状态获取 | `pm state-get` | 需要了解当前状态时调用 |
+| **[P2]** | STUCK 检测 | `pm session-detect-stuck` | 定期调用（可选） |
+| **[P2]** | 状态恢复 | `pm state-recover` | 状态异常时调用 |
+
+---
 
 ## 0. 严禁绕过工具链 (Zero Tolerance Policy)
 - **立项红线**: 任何新项目启动（Initiation），PM **严禁**使用底层 Shell 指令（如 `mkdir`, `touch`）手动拼凑目录。
@@ -150,39 +187,41 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 2. **存量项目**: PM 必须克隆原始远程仓库至项目目录，所有更新推送到原始仓库。
 
 ### 2.8 SessionMonitor 异步监控协议 (Monitoring & Heartbeat) [v3.9.0 重构]
+
 PM **必须**通过 SessionMonitor 管理所有子代理会话，替代人工轮询。
 
-1. **会话注册 (Register)**: 每次 `sessions_spawn` 派发子代理后，PM **必须**立即调用 `SessionMonitor.register_session()` 注册会话，记录 agentId、phase、label、task_summary、expected_artifacts。
+1. **会话注册 (Register) [P0 - 软约束]**: 每次 `sessions_spawn` 派发子代理后，PM **必须**立即调用 CLI 命令 `pm session-register` 注册会话，记录 agentId、phase、label、task_summary、expected_artifacts。
 
-2. **状态轮询 (Poll)**: PM 收到子代理完成汇报时，**必须**调用 `sessions_list` 获取当前会话列表，然后通过 `SessionMonitor.poll_and_update()` 更新注册表状态，处理状态变更事件（COMPLETED/FAILED）。
+2. **状态轮询 (Poll) [P1 - 软约束]**: PM 收到子代理完成汇报时，**必须**调用 `pm session-poll` 更新会话状态，处理状态变更事件（COMPLETED/FAILED）。
 
-3. **STUCK 检测 (Detect)**: 在长时间运行的任务（如 Dev 开发、SA 设计）期间，PM **应当**定期（每 5-10 分钟）调用 `SessionMonitor.detect_stuck_sessions()` 检测卡死任务：
+3. **STUCK 检测 (Detect) [P2 - 软约束]**: 在长时间运行的任务（如 Dev 开发、SA 设计）期间，PM **应当**定期（每 5-10 分钟）调用 `pm session-detect-stuck` 检测卡死任务：
    - 按角色差异化阈值：BA=10min, SA=20min, Dev/QA=40min, 默认=30min
-   - 检测到 STUCK → 调用 `SessionMonitor.mark_failed()` 标记，并转入 §2.9 失败重派流程
-   - 超时检测基于 `lastActivityAt` 字段，PM 在 `poll_and_update` 时自动更新
+   - 检测到 STUCK → 调用 `pm session-fail` 标记，并转入 §2.9 失败重派流程
+   - 超时检测基于 `lastActivityAt` 字段
 
-4. **完成确认 (Complete)**: 子代理汇报完成后，PM **必须**调用 `SessionMonitor.mark_completed()` 标记完成，记录实际产出物路径。
+4. **完成确认 (Complete) [P0 - 软约束]**: 子代理汇报完成后，PM **必须**调用 `pm session-complete` 标记完成，记录实际产出物路径。
 
 ### 2.9 失败重派协议 (Failure & Retry Protocol) [v3.9.0 新增]
+
 当子代理执行失败（FAILED 或 STUCK）时，PM **必须**按以下流程处理：
 
-1. **失败分类**: 调用 `RetryDispatcher.classify_failure()` 自动分类失败原因：
+1. **失败分类 [P0 - 软约束]**: 调用 CLI 命令 `pm retry-classify` 自动分类失败原因：
    - `TIMEOUT` — 执行超时（默认）
    - `TRUNCATED` — 输出被截断（末尾含截断标记、代码块未闭合、内容过短）
    - `API_RATE_LIMIT` — API 限流（含 "rate limit"、"429"、"too many requests"）
    - `UNKNOWN` — 未知原因
 
-2. **重试决策**: 调用 `RetryDispatcher.should_retry()` 判断：
+2. **重试决策 [P0 - 软约束]**: 调用 CLI 命令 `pm retry-decide` 判断：
    - `retryCount < MAX_RETRIES(1)` → 允许重试
    - `retryCount >= MAX_RETRIES` → 超限，转入人工介入
 
-3. **重派执行**: 若允许重试，调用 `RetryDispatcher.prepare_retry()` 生成增强指令：
+3. **重派执行 [P0 - 软约束]**: 若允许重试，调用 CLI 命令 `pm retry-prepare` 生成增强指令：
    - 包含失败原因、特别提示、上次已完成产出、原始任务
    - 按 failure_type 提供差异化提示（截断→确保完整、限流→已等待退避、超时→优先核心）
-   - 通过 `sessions_spawn` 重新派发，`agent_id` 不变
-   - 调用 `SessionMonitor.record_retry()` 记录重试关系
+   - 通过 `sessions_spawn` 重新派发，`agentId` 不变
+   - 新 session 会自动记录与原 session 的重试关系
 
-4. **人工介入**: 若重试超限，调用 `RetryDispatcher.build_human_notification()` 构建通知：
+4. **人工介入 [P0 - 软约束]**: 若重试超限，调用 CLI 命令 `pm retry-notify` 构建通知：
    - 包含完整失败历史（每次尝试的时间、失败类型）
    - 提供可选操作：查看日志、调整指令重新派发、取消任务、跳过阶段
    - **必须**通知人类专家，**不得静默丢弃任务**
@@ -285,36 +324,24 @@ PM **必须**通过 SessionMonitor 管理所有子代理会话，替代人工轮
 
 ## 6. 可靠性引擎接口速查 (Reliability Engine Reference) [v3.9.0 新增]
 
-### 6.1 SessionMonitor
+> **重要**：以下接口对应 CLI 命令，PM 应优先使用 CLI 命令。Python API 仅供特殊场景使用。
+
+### 6.1 SessionMonitor CLI 命令
+
+| CLI 命令 | 对应 Python API | 优先级 |
+|---------|-----------------|--------|
+| `pm session-register` | `monitor.register_session()` | [P0] |
+| `pm session-poll` | `monitor.poll_and_update()` | [P1] |
+| `pm session-complete` | `monitor.mark_completed()` | [P0] |
+| `pm session-fail` | `monitor.mark_failed()` | [P0] |
+| `pm session-detect-stuck` | `monitor.detect_stuck_sessions()` | [P2] |
+
+### 6.2 ReviewEngine（硬约束，自动执行）
+
+`approve` 命令会自动调用 ReviewEngine，PM 无需手动调用。
+
 ```python
-from src.core.session_monitor import SessionMonitor
-
-monitor = SessionMonitor(project_root, logger)
-
-# 注册会话（sessions_spawn 后立即调用）
-monitor.register_session(session_id, agent_id, phase, label, task_summary, expected_artifacts)
-
-# 轮询更新（子代理汇报时调用）
-events = monitor.poll_and_update(sessions_list_result)
-
-# STUCK 检测（长时间任务期间定期调用）
-stuck = monitor.detect_stuck_sessions()
-
-# 状态变更
-monitor.mark_completed(session_id, artifacts)
-monitor.mark_failed(session_id, failure_type, reason)
-
-# 查询
-monitor.get_summary()
-```
-
-### 6.2 ReviewEngine
-```python
-from src.core.review_engine import ReviewEngine
-
-engine = ReviewEngine(logger)
-
-# 自动审核产出物（子代理汇报后、人类审批前必须调用）
+# 在 approve 命令中自动执行
 result = engine.run_review(
     artifact_path="path/to/artifact",
     artifact_type="requirements | design | src | review | test",
@@ -323,21 +350,20 @@ result = engine.run_review(
 # result.passed / result.blocking_failures / result.warnings
 ```
 
-### 6.3 RetryDispatcher
-```python
-from src.core.retry_dispatcher import RetryDispatcher
+### 6.3 RetryDispatcher CLI 命令
 
-dispatcher = RetryDispatcher(session_monitor, logger)
+| CLI 命令 | 对应 Python API | 优先级 |
+|---------|-----------------|--------|
+| `pm retry-classify` | `dispatcher.classify_failure()` | [P0] |
+| `pm retry-decide` | `dispatcher.should_retry()` | [P0] |
+| `pm retry-prepare` | `dispatcher.prepare_retry()` | [P0] |
+| `pm retry-notify` | `dispatcher.build_human_notification()` | [P0] |
 
-# 失败分类
-failure_type = dispatcher.classify_failure(output="agent output text", session_id="xxx")
+---
 
-# 重试决策
-can_retry, reason = dispatcher.should_retry(session_id)
+## 7. 文档与资源
 
-# 准备重派
-decision = dispatcher.prepare_retry(session_id, original_task, output)
-
-# 人工通知
-notification = dispatcher.build_human_notification(session_id, project_name)
-```
+- **CLI 命令速查表**：[docs/cli_quick_reference.md](docs/cli_quick_reference.md)
+- **错误码参考**：[docs/error_codes.md](docs/error_codes.md)
+- **系统设计**：[docs/system_design.md](docs/system_design.md)
+- **用户手册**：[docs/user_manual.md](docs/user_manual.md)
