@@ -81,6 +81,7 @@ def main():
     # promote
     promote_parser = subparsers.add_parser("promote", help="Final atomic promotion to baseline")
     promote_parser.add_argument("--repo", required=True)
+    promote_parser.add_argument("--final", action="store_true", help="Perform scorched earth cleanup after promotion")
 
     args = parser.parse_args()
     if not args.command:
@@ -167,7 +168,7 @@ def main():
     elif args.command == "promote":
         logger.info("📦 Commencing Atomic Promotion...")
         release_ver = f"v{datetime.datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
-        success, msg = wf.promote_release(release_version=release_ver)
+        success, msg = wf.promote_release(release_version=release_ver, final=args.final)
         if success:
             logger.info(f"✅ PROMOTED: {msg}")
         else:

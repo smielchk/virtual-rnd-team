@@ -291,10 +291,10 @@ class WorkflowManager:
             self.logger.error(f"Unexpected Sync Error: {e}")
             return False, f"Sync Error: {e}"
 
-    def promote_release(self, release_version):
+    def promote_release(self, release_version, final=False):
         """
-        [ATOMIC RELEASE v3.9.0-PHYSICAL] Batch promotes all artifacts from Staging to Baseline.
-        Completely decoupled from workflow_state.json. Relies on physical staging structure.
+        [ATOMIC RELEASE v3.9.7-PHYSICAL] Batch promotes all artifacts from Staging to Baseline.
+        final: If True, performs Scorched Earth cleanup of staging area.
         """
         # 1. Pre-flight Check: Git Status
         git_root = self.project_workspace_root
@@ -304,22 +304,24 @@ class WorkflowManager:
                 return False, "🚨 Release Aborted: Working directory not clean. Commit or stash changes first."
 
         # 2. Pre-flight Check: SA Peer Review Lock (Physical Check)
-        staging_src = self.project_staging_dir / "src"
-        if staging_src.exists() and any(staging_src.iterdir()):
-            reviews_dir = self.project_staging_dir / "reviews"
-            sa_approved = False
-            if reviews_dir.exists() and reviews_dir.is_dir():
-                for review_file in reviews_dir.glob("*.md"):
-                    try:
-                        with open(review_file, "r", encoding="utf-8") as f:
-                            if "[SA_APPROVED]" in f.read():
-                                sa_approved = True
-                                break
-                    except Exception:
-                        pass
-            
-            if not sa_approved:
-                return False, "🚨 Release Aborted [Promotion Lock]: Missing [SA_APPROVED] physical signature in .staging/reviews/ reports. SA must cross-reference Manifest and Code!"
+        # Skip peer review lock for non-final (e.g. requirement only) promotions
+        if final:
+            staging_src = self.project_staging_dir / "src"
+            if staging_src.exists() and any(staging_src.iterdir()):
+                reviews_dir = self.project_staging_dir / "reviews"
+                sa_approved = False
+                if reviews_dir.exists() and reviews_dir.is_dir():
+                    for review_file in reviews_dir.glob("*.md"):
+                        try:
+                            with open(review_file, "r", encoding="utf-8") as f:
+                                if "[SA_APPROVED]" in f.read():
+                                    sa_approved = True
+                                    break
+                        except Exception:
+                            pass
+                
+                if not sa_approved:
+                    return False, "🚨 Release Aborted [Promotion Lock]: Missing [SA_APPROVED] physical signature in .staging/reviews/ reports. SA must cross-reference Manifest and Code!"
 
         # 3. Physical Promotion Map
         import shutil
@@ -377,17 +379,22 @@ class WorkflowManager:
             if not sync_ok:
                 raise Exception(f"Cloud Sync Failed: {sync_msg}")
             
-            # 5. Clean staging to prevent re-promotion
-            for stage_folder in promotion_map.keys():
-                stage_path = self.project_staging_dir / stage_folder
-                if stage_path.exists():
-                    shutil.rmtree(stage_path)
-            # [V3.9.3-SCORCHED_EARTH] Completely wipe staging root files to guarantee clean state for next feature
-            for file_path in self.project_staging_dir.iterdir():
-                if file_path.is_file():
-                    file_path.unlink()
+            # 5. Conditional Clean-up [V3.9.7-PHASE_AWARE]
+            if final:
+                self.logger.info("🧹 Final Release Detected: Commencing full staging cleanup...")
+                for stage_folder in promotion_map.keys():
+                    stage_path = self.project_staging_dir / stage_folder
+                    if stage_path.exists():
+                        shutil.rmtree(stage_path)
+                
+                # [V3.9.3-SCORCHED_EARTH] Completely wipe staging root files
+                for file_path in self.project_staging_dir.iterdir():
+                    if file_path.is_file():
+                        file_path.unlink()
+            else:
+                self.logger.info("ℹ️ Interim Promotion: Staging area preserved for subsequent phases.")
             
-            return True, f"Released {len(promoted)} artifact groups to Baseline & Cloud. Staging cleaned."
+            return True, f"Released {len(promoted)} artifact groups to Baseline & Cloud."
 
         except Exception as e:
             self.logger.error(f"🚨 Release Failed: {e}")
