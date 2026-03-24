@@ -14,9 +14,15 @@
 
 ### 2.1 安装 Git 核心工具 (`git`)
 VRT 的状态机流转与物理部署深度依赖 Git 的本地管理能力。
+
 **Debian/Ubuntu:**
 ```bash
 sudo apt update && sudo apt install git -y
+```
+
+**Windows:**
+```powershell
+winget install --id Git.Git -e --source winget
 ```
 
 ### 2.2 安装 GitHub CLI (`gh`)
@@ -31,7 +37,12 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githu
 sudo apt update && sudo apt install gh -y
 ```
 
-**认证登录:**
+**Windows:**
+```powershell
+winget install --id GitHub.cli
+```
+
+**认证登录 (所有系统通用):**
 ```bash
 gh auth login
 ```
