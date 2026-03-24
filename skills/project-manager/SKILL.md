@@ -9,38 +9,12 @@ description: "智能项目管理专家 v3.9.0 (Smart-Core)。支持多智能体�
 
 ---
 
-## 📋 协议说明（REQ-005 文档一致性）
+## 📋 工具与命令约定（PM 必读）
 
-> **重要**：本 Skill 中的协议分为**硬约束**和**软约束**两类。硬约束由代码自动执行，软约束需要 PM 主动调用。
+PM 通过 **`pm`（`python3 src/main.py`）** 驱动物理状态机与可靠性引擎。**约定：CLI 实际行为与退出码以代码为准**（`src/cli/parser.py`、`src/cli/commands.py`、`src/utils/error_codes.py`）。若其他说明与运行结果不一致，以本 Skill 中的 **§2 SOP** 与 **§6（备查对照）** 为准。
 
-### 硬约束（无需 PM 调用，代码自动执行）
-
-| 协议 | 说明 | 实现位置 |
-|------|------|---------|
-| **审核执行** | `approve` 命令自动执行 ReviewEngine 审核 | `src/main.py:approve` |
-| **产出物发现** | `approve` 命令自动发现并审核产出物 | `src/main.py:approve` |
-| **状态持久化** | 所有状态变更自动写入 `workflow_state.json` | `src/core/workflow.py` |
-| **JSON 验证** | `state-get` 命令自动验证 JSON 有效性 | `src/main.py:state-get` |
-| **自动阶段推进** | `approve` 通过后自动推进到下一阶段 | `src/main.py:approve` |
-
-### 软约束（需 PM 调用，有对应的 CLI 命令）
-
-| 优先级 | 协议 | CLI 命令 | 说明 |
-|--------|------|---------|------|
-| **[P0]** | Session 注册 | `pm session-register` | PM 派发子任务后**必须**调用 |
-| **[P0]** | Session 完成 | `pm session-complete` | 子任务完成后**必须**调用 |
-| **[P0]** | Session 失败 | `pm session-fail` | 子任务失败时**必须**调用 |
-| **[P0]** | 失败分类 | `pm retry-classify` | 任务失败后**必须**调用 |
-| **[P0]** | 重试决策 | `pm retry-decide` | 分类后**必须**调用判断是否重试 |
-| **[P0]** | 重派准备 | `pm retry-prepare` | 允许重试时**必须**调用 |
-| **[P0]** | 人工通知 | `pm retry-notify` | 重试超限时**必须**调用 |
-| **[P0]** | 审核确认 | `pm approve` | 人类专家审批时**必须**调用 |
-| **[P0]** | 审批检查 | `pm check` | 流转前**必须**调用验锁 |
-| **[P0]** | 需求追溯 | `pm audit` | 审核设计时**必须**调用 |
-| **[P1]** | 阶段推进 | `pm phase-advance` | 审核通过后应调用（或使用 approve 自动推进） |
-| **[P1]** | 状态获取 | `pm state-get` | 需要了解当前状态时调用 |
-| **[P2]** | STUCK 检测 | `pm session-detect-stuck` | 定期调用（可选） |
-| **[P2]** | 状态恢复 | `pm state-recover` | 状态异常时调用 |
+- **硬约束**：已由实现自动完成（例如 `approve` 内联 ReviewEngine、产出物发现、状态写入 `workflow_state.json`、`state-get` 校验 JSON 等），PM 不必再手写等效逻辑。
+- **软约束**：`session-*`、`retry-*`、`approve` / `check`、`phase-advance`、`state-*` 等须由 PM 在流程节点调用；**编排顺序见 §2.8–2.9**（**§6** 仅作命令与模块对照，供排障）。本节不展开 BA/SA/Dev/QA 分工、模板、E2E 门禁等（见 **§1–§3、§2.1–2.4**）。
 
 ---
 
@@ -186,45 +160,23 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 1. **全新项目**: PM 必须在独立目录下执行 `git init` 并创建全新的远程仓库。
 2. **存量项目**: PM 必须克隆原始远程仓库至项目目录，所有更新推送到原始仓库。
 
-### 2.8 SessionMonitor 异步监控协议 (Monitoring & Heartbeat) [v3.9.0 重构]
+### 2.8 子代理会话与会话表 (`session-*`)
 
-PM **必须**通过 SessionMonitor 管理所有子代理会话，替代人工轮询。
+- **用途**：在 `.staging/session_registry.json` 中追踪子任务，替代人工轮询；与 **§3.8 `status`** 同属「看清现场」能力。
+- **动作**：
+  1. **派发后登记**：每次 `sessions_spawn` 之后，执行 `openclaw pm session-register --repo [NAME] ...`，写清 agent、阶段、标签、摘要与预期产出路径。
+  2. **汇报时刷新**：收到子代理回执时，执行 `pm session-poll`，同步状态/进度（如 RUNNING、COMPLETED、FAILED）。
+  3. **收尾**：确认完成则 `pm session-complete` 并列出实际产出；失败则 `pm session-fail` 并写明原因。
+  4. **长任务巡检**：开发/设计等长耗时任务，每隔约 5–10 分钟执行 `pm session-detect-stuck`；阈值按角色大致为 BA 10min / SA 20min / Dev·QA 40min（默认 30min），依据 `lastActivityAt`。发现卡死则标记失败并接 **§2.9**。
 
-1. **会话注册 (Register) [P0 - 软约束]**: 每次 `sessions_spawn` 派发子代理后，PM **必须**立即调用 CLI 命令 `pm session-register` 注册会话，记录 agentId、phase、label、task_summary、expected_artifacts。
+### 2.9 失败与重试 (`retry-*`)
 
-2. **状态轮询 (Poll) [P1 - 软约束]**: PM 收到子代理完成汇报时，**必须**调用 `pm session-poll` 更新会话状态，处理状态变更事件（COMPLETED/FAILED）。
-
-3. **STUCK 检测 (Detect) [P2 - 软约束]**: 在长时间运行的任务（如 Dev 开发、SA 设计）期间，PM **应当**定期（每 5-10 分钟）调用 `pm session-detect-stuck` 检测卡死任务：
-   - 按角色差异化阈值：BA=10min, SA=20min, Dev/QA=40min, 默认=30min
-   - 检测到 STUCK → 调用 `pm session-fail` 标记，并转入 §2.9 失败重派流程
-   - 超时检测基于 `lastActivityAt` 字段
-
-4. **完成确认 (Complete) [P0 - 软约束]**: 子代理汇报完成后，PM **必须**调用 `pm session-complete` 标记完成，记录实际产出物路径。
-
-### 2.9 失败重派协议 (Failure & Retry Protocol) [v3.9.0 新增]
-
-当子代理执行失败（FAILED 或 STUCK）时，PM **必须**按以下流程处理：
-
-1. **失败分类 [P0 - 软约束]**: 调用 CLI 命令 `pm retry-classify` 自动分类失败原因：
-   - `TIMEOUT` — 执行超时（默认）
-   - `TRUNCATED` — 输出被截断（末尾含截断标记、代码块未闭合、内容过短）
-   - `API_RATE_LIMIT` — API 限流（含 "rate limit"、"429"、"too many requests"）
-   - `UNKNOWN` — 未知原因
-
-2. **重试决策 [P0 - 软约束]**: 调用 CLI 命令 `pm retry-decide` 判断：
-   - `retryCount < MAX_RETRIES(1)` → 允许重试
-   - `retryCount >= MAX_RETRIES` → 超限，转入人工介入
-
-3. **重派执行 [P0 - 软约束]**: 若允许重试，调用 CLI 命令 `pm retry-prepare` 生成增强指令：
-   - 包含失败原因、特别提示、上次已完成产出、原始任务
-   - 按 failure_type 提供差异化提示（截断→确保完整、限流→已等待退避、超时→优先核心）
-   - 通过 `sessions_spawn` 重新派发，`agentId` 不变
-   - 新 session 会自动记录与原 session 的重试关系
-
-4. **人工介入 [P0 - 软约束]**: 若重试超限，调用 CLI 命令 `pm retry-notify` 构建通知：
-   - 包含完整失败历史（每次尝试的时间、失败类型）
-   - 提供可选操作：查看日志、调整指令重新派发、取消任务、跳过阶段
-   - **必须**通知人类专家，**不得静默丢弃任务**
+- **用途**：子任务 FAILED 或判为卡死后，按固定顺序走「分类 → 是否可重试 → 重派或请人」，避免静默丢单。
+- **动作**（顺序执行）：
+  1. **分类**：`pm retry-classify`，得到原因类型（常见：`TIMEOUT`、`TRUNCATED`、`API_RATE_LIMIT`、`UNKNOWN`）。
+  2. **决策**：`pm retry-decide`，判断是否还能重试；超限则不得再自动重派。
+  3. **重派**：若允许重试，`pm retry-prepare` 生成带上下文的增强任务说明，再 `sessions_spawn` 原 `agentId` 重派；新会话会挂在原会话的重试链上。
+  4. **升级人工**：若不可再重试，`pm retry-notify` 生成通知（含失败历史与可选操作），**必须**让人类可见，不得静默结束。
 
 ---
 
@@ -322,48 +274,21 @@ PM **必须**通过 SessionMonitor 管理所有子代理会话，替代人工轮
 
 ---
 
-## 6. 可靠性引擎接口速查 (Reliability Engine Reference) [v3.9.0 新增]
+## 6. 命令与实现模块对照（备查）
 
-> **重要**：以下接口对应 CLI 命令，PM 应优先使用 CLI 命令。Python API 仅供特殊场景使用。
+日常执行以 **§2.8–2.9** 的流程与 **`openclaw pm …`** 为准；本节仅说明「命令落在哪段代码上」，便于排障或与研发沟通，**不必背诵**。
 
-### 6.1 SessionMonitor CLI 命令
+### 6.1 Session 类命令与 SessionMonitor
 
-| CLI 命令 | 对应 Python API | 优先级 |
-|---------|-----------------|--------|
-| `pm session-register` | `monitor.register_session()` | [P0] |
-| `pm session-poll` | `monitor.poll_and_update()` | [P1] |
-| `pm session-complete` | `monitor.mark_completed()` | [P0] |
-| `pm session-fail` | `monitor.mark_failed()` | [P0] |
-| `pm session-detect-stuck` | `monitor.detect_stuck_sessions()` | [P2] |
+- **用法**：即 **§2.8** 所列 `pm session-register` / `session-poll` / `session-complete` / `session-fail` / `session-detect-stuck`。
+- **动作**：读写 `.staging/session_registry.json`，实现为 `SessionMonitor`（`register_session`、`mark_completed`、`mark_failed`、`detect_stuck_sessions` 等）。PM 侧始终走 CLI，无需直接 import。
 
-### 6.2 ReviewEngine（硬约束，自动执行）
+### 6.2 审批与 ReviewEngine
 
-`approve` 命令会自动调用 ReviewEngine，PM 无需手动调用。
+- **用法**：人类专家放行走 **§3.4** `pm approve`（或经 `openclaw` 包装的等价命令）。
+- **动作**：CLI 在 `approve` 路径内自动调用 `ReviewEngine.run_review` 按产出物类型做门禁；`passed=False` 且为阻断项时打回子代理，**不得**当作已过关送人类。PM 一般不直接调 Python API。
 
-```python
-# 在 approve 命令中自动执行
-result = engine.run_review(
-    artifact_path="path/to/artifact",
-    artifact_type="requirements | design | src | review | test",
-    session_id="optional"
-)
-# result.passed / result.blocking_failures / result.warnings
-```
+### 6.3 Retry 类命令与 RetryDispatcher
 
-### 6.3 RetryDispatcher CLI 命令
-
-| CLI 命令 | 对应 Python API | 优先级 |
-|---------|-----------------|--------|
-| `pm retry-classify` | `dispatcher.classify_failure()` | [P0] |
-| `pm retry-decide` | `dispatcher.should_retry()` | [P0] |
-| `pm retry-prepare` | `dispatcher.prepare_retry()` | [P0] |
-| `pm retry-notify` | `dispatcher.build_human_notification()` | [P0] |
-
----
-
-## 7. 文档与资源
-
-- **CLI 命令速查表**：[docs/cli_quick_reference.md](docs/cli_quick_reference.md)
-- **错误码参考**：[docs/error_codes.md](docs/error_codes.md)
-- **系统设计**：[docs/system_design.md](docs/system_design.md)
-- **用户手册**：[docs/user_manual.md](docs/user_manual.md)
+- **用法**：即 **§2.9** 所列 `pm retry-classify` / `retry-decide` / `retry-prepare` / `retry-notify`。
+- **动作**：实现为 `RetryDispatcher`（分类、退避、增强任务文案、人工通知等），与 **§2.9** 步骤一一对应；同样以 CLI 为唯一操作面即可。
