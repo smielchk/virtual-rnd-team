@@ -41,6 +41,17 @@ from src.utils.error_codes import (
     ERR_STATE_NOT_FOUND, ERR_STATE_CORRUPTED, ERR_STATE_DISK_FULL, ERR_STATE_PERMISSION, ERR_STATE_CONFLICT
 )
 
+def _exit_phase_value_error(err: ValueError) -> None:
+    """Map advance_phase ValueError messages to REQ-005 exit codes."""
+    msg = str(err)
+    if "无效的阶段名称" in msg:
+        sys.exit(ERR_PHASE_NOT_FOUND)
+    if "不允许回退" in msg:
+        sys.exit(ERR_PHASE_ROLLBACK)
+    if "不允许跳过" in msg:
+        sys.exit(ERR_PHASE_SKIP)
+    sys.exit(ERR_PHASE_INVALID_TRANSITION)
+
 # Setup Logger
 logging.basicConfig(
     level=logging.INFO,
@@ -935,9 +946,8 @@ PM 在收到子代理完成汇报后必须调用此命令。
             sys.exit(0)
             
         except ValueError as e:
-            # 阶段转换验证失败
             logger.error(f"❌ {e}")
-            sys.exit(1)
+            _exit_phase_value_error(e)
         except Exception as e:
             logger.error(f"❌ 阶段推进失败: {e}")
             sys.exit(1)
@@ -954,7 +964,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
                 except json.JSONDecodeError as e:
                     logger.error(f"❌ workflow_state.json 损坏: {e}")
                     logger.info("💡 提示: 请手动修复文件或重新初始化项目")
-                    sys.exit(1)
+                    sys.exit(ERR_STATE_CORRUPTED)
             
             # 获取当前状态
             state = wf.get_current_state()
@@ -1026,7 +1036,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             existing = wf.session_monitor.get_session(args.session_id)
             if existing:
                 logger.error(f"❌ Session {args.session_id} 已存在")
-                sys.exit(1)
+                sys.exit(ERR_SESSION_EXISTS)
             
             # 注册新 session
             new_session = wf.session_monitor.register_session(
@@ -1054,7 +1064,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             session = wf.session_monitor.get_session(args.session_id)
             if not session:
                 logger.error(f"❌ Session {args.session_id} 不存在")
-                sys.exit(1)
+                sys.exit(ERR_SESSION_NOT_FOUND)
             
             # 更新状态（通过内部方法更新字段）
             if args.status:
@@ -1083,7 +1093,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             session = wf.session_monitor.get_session(args.session_id)
             if not session:
                 logger.error(f"❌ Session {args.session_id} 不存在")
-                sys.exit(1)
+                sys.exit(ERR_SESSION_NOT_FOUND)
             
             # 标记完成
             updated = wf.session_monitor.mark_completed(
