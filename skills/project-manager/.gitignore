@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 reports/
 .DS_Store
+
+# 测试目录仅本地保留，不入库
+tests/

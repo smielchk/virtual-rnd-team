@@ -7,9 +7,16 @@ import hashlib
 import fcntl
 import sys
 import subprocess
+import time
+import copy
 from pathlib import Path
+from typing import Dict, List, Optional, Any
 from dotenv import load_dotenv
 from src.core.audit import AuditEngine
+from src.core.session_monitor import SessionMonitor
+from src.core.review_engine import ReviewEngine
+from src.core.retry_dispatcher import RetryDispatcher
+from src.utils.atomic_write import atomic_write_json, FileLock
 
 # Path to the .env file in the skill directory
 ENV_PATH = Path(__file__).parent.parent.parent / ".env"
@@ -46,6 +53,11 @@ class WorkflowManager:
         
         # [V3.7.8-HARDEN] Enforce .gitignore for .staging
         self._ensure_gitignore()
+        
+        # [Step 4] Initialize reliability modules
+        self.session_monitor = SessionMonitor(str(self.project_workspace_root), self.logger)
+        self.review_engine = ReviewEngine(self.logger)
+        self.retry_dispatcher = RetryDispatcher(self.session_monitor, self.logger)
         
         self._load_state()
 
@@ -89,18 +101,44 @@ class WorkflowManager:
         return self.project_workspace_root
 
     def _load_state(self):
-        """Loads state with mandatory file locking."""
+        """
+        [REQ-004] 加载状态并进行数据迁移
+        
+        策略：
+        1. 使用文件锁确保并发安全
+        2. 如果文件损坏，使用默认值
+        3. 自动迁移旧版本数据（补全缺失字段）
+        """
         if self.state_file.exists():
-            with open(self.state_file, 'r') as f:
-                try:
-                    fcntl.flock(f, fcntl.LOCK_SH)
+            # 使用文件锁读取
+            lock_path = str(self.state_file) + ".lock"
+            lock_file = None
+            
+            try:
+                lock_file = open(lock_path, 'w')
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_SH)
+                
+                with open(self.state_file, 'r', encoding='utf-8') as f:
                     self.state = json.load(f)
-                    # [V3.6.1] Self-heal project mode if missing
-                    if "project_mode" not in self.state:
-                        self.state["project_mode"] = "standard"
-                    fcntl.flock(f, fcntl.LOCK_UN)
-                except Exception:
-                    self.state = {"artifacts": {}, "decisions": [], "version": "3.7.5", "project_mode": "standard"}
+                
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+                lock_file.close()
+                lock_file = None
+                
+            except Exception as e:
+                self.logger.warning(f"加载状态失败（使用默认值）: {e}")
+                self.state = self._get_default_state()
+                
+            finally:
+                if lock_file:
+                    try:
+                        fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+                        lock_file.close()
+                    except Exception:
+                        pass
+            
+            # [REQ-004 §4.7] 数据迁移：补全缺失字段
+            self._migrate_state()
         else:
             # [V3.7.6-AUTO] Intelligent Mode Inference
             # If .git exists, it's likely an existing repo -> Incremental Mode
@@ -109,9 +147,130 @@ class WorkflowManager:
                 inferred_mode = "incremental"
                 self.logger.info(f"Existing git repo detected. Auto-setting mode to '{inferred_mode}'.")
             
-            self.state = {"artifacts": {}, "decisions": [], "version": "3.7.6", "project_mode": inferred_mode}
+            self.state = self._get_default_state(inferred_mode)
             # [V3.9.2-FIX] Explicitly write the skeleton to disk so it's visible
             self._save_state()
+    
+    def _get_default_state(self, mode: str = "standard") -> Dict:
+        """
+        [REQ-004] 获取默认状态结构
+        
+        Args:
+            mode: 项目模式（"standard" 或 "incremental"）
+            
+        Returns:
+            默认状态字典
+        """
+        return {
+            "artifacts": {},
+            "decisions": [],
+            "version": "3.7.6",
+            "project_mode": mode,
+            "current_phase": None,  # 首次阶段未设置
+            "current_session_id": None,
+            "checkpoints": [],
+            "phases": {},
+            "sessions": {}
+        }
+    
+    def _migrate_state(self):
+        """
+        [REQ-004 §4.7] 数据迁移：补全缺失字段
+        
+        在 _load_state() 中执行，静默自动补全缺失字段。
+        """
+        MIGRATION_DEFAULTS = {
+            "project_mode": "standard",
+            "current_phase": None,
+            "current_session_id": None,
+            "checkpoints": [],
+            "phases": {},
+            "sessions": {}
+        }
+        
+        migrated = False
+        for key, default in MIGRATION_DEFAULTS.items():
+            if key not in self.state:
+                self.state[key] = copy.deepcopy(default)
+                self.logger.warning(f"[迁移] workflow_state.json 缺少字段 '{key}'，已初始化为默认值")
+                migrated = True
+        
+        # 如果进行了迁移，立即保存（下次写入会持久化）
+        if migrated:
+            self.logger.info(f"[迁移] 数据迁移完成，将在下次保存时持久化")
+    
+    def _validate_advance_phase_params(self, new_phase: str, session_id: Optional[str], 
+                                        context: Optional[Dict]) -> None:
+        """
+        [REQ-004 §4.3] 验证 advance_phase 参数
+        
+        Args:
+            new_phase: 新阶段名称
+            session_id: Session ID
+            context: 上下文信息
+            
+        Raises:
+            ValueError: 参数验证失败
+        """
+        # 验证 phase
+        if not new_phase or not new_phase.strip():
+            raise ValueError("phase 不能为空")
+        
+        # 验证 session_id
+        if session_id is not None:
+            if not session_id or not session_id.strip():
+                raise ValueError("session_id cannot be empty")
+            if len(session_id) > 1000:
+                raise ValueError("session_id too long (max 1000 characters)")
+        
+        # 验证 context
+        if context is not None:
+            if not isinstance(context, dict):
+                raise ValueError("context must be a dictionary")
+            # 检查是否可序列化
+            try:
+                json.dumps(context)
+            except (TypeError, ValueError) as e:
+                raise ValueError(f"context is not JSON serializable: {e}")
+    
+    def _cleanup_checkpoints(self, max_count: int = 100, max_age_days: int = 30) -> None:
+        """
+        [REQ-004 §4.5] 清理旧的 checkpoint 记录
+        
+        策略：保留最近 N 条，删除超过 M 天的记录
+        
+        Args:
+            max_count: 最多保留的 checkpoint 数量
+            max_age_days: 保留的天数范围
+        """
+        if "checkpoints" not in self.state:
+            return
+        
+        checkpoints = self.state["checkpoints"]
+        if not checkpoints:
+            return
+        
+        now = time.time()
+        max_age_seconds = max_age_days * 24 * 3600
+        
+        # 第一步：删除超过 M 天的记录
+        within_age = [
+            cp for cp in checkpoints
+            if now - cp.get("timestamp", 0) < max_age_seconds
+        ]
+        
+        # 第二步：保留最近 N 条
+        result = within_age[-max_count:] if len(within_age) > max_count else within_age
+        
+        # 按时间排序（升序，最早的在前）
+        result.sort(key=lambda x: x.get("timestamp", 0))
+        
+        # 更新 state
+        if len(result) < len(checkpoints):
+            removed_count = len(checkpoints) - len(result)
+            self.logger.info(f"[REQ-004] 清理了 {removed_count} 个旧 checkpoint")
+        
+        self.state["checkpoints"] = result
 
     def set_project_mode(self, mode):
         """[MODE_SENSITIVE] Sets the project to 'standard' or 'incremental'."""
@@ -121,11 +280,20 @@ class WorkflowManager:
             self.logger.info(f"Project mode set to: {mode}")
 
     def _save_state(self):
-        """Saves state with exclusive file locking."""
-        with open(self.state_file, 'w') as f:
-            fcntl.flock(f, fcntl.LOCK_EX)
-            json.dump(self.state, f, indent=2)
-            fcntl.flock(f, fcntl.LOCK_UN)
+        """
+        [REQ-004] 使用原子写入保存状态
+        
+        策略：
+        1. 使用文件锁确保并发安全
+        2. 使用 tempfile + os.rename 实现原子写入
+        3. 失败时不破坏原有数据
+        """
+        try:
+            # 使用原子写入（内部已包含文件锁）
+            atomic_write_json(self.state_file, self.state, self.logger)
+        except Exception as e:
+            self.logger.error(f"保存状态失败: {e}")
+            raise
 
     def _generate_checksum(self, content):
         if isinstance(content, str):
@@ -153,12 +321,23 @@ class WorkflowManager:
         """[V3.7.4-SOP] Ensures 'Discovery First' for Incremental projects."""
         if self.state.get("project_mode") != "incremental":
             return True, "Standard mode: no discovery required."
-            
-        discovery_report = self.project_workspace_root / "docs/reviews/legacy_code_anatomy.md"
-        if not discovery_report.exists():
-            return False, "🚨 SOP VIOLATION: Incremental projects require 'Discovery First'. Run SA discovery task to produce 'legacy_code_anatomy.md' before analysis."
-        
-        return True, str(discovery_report)
+
+        # Baseline (post-promote) or physical staging (pre-promote) — same artifact, two coordinates
+        name = "legacy_code_anatomy.md"
+        candidates = [
+            self.project_workspace_root / "docs/reviews" / name,
+            self.project_staging_dir / "reviews" / name,
+            self.project_staging_dir / name,
+        ]
+        for discovery_report in candidates:
+            if discovery_report.exists():
+                return True, str(discovery_report)
+
+        return False, (
+            "🚨 SOP VIOLATION: Incremental projects require 'Discovery First'. "
+            "Run SA discovery task to produce 'legacy_code_anatomy.md' under "
+            "`.staging/reviews/` or `docs/reviews/` before analysis."
+        )
 
     def submit_artifact(self, artifact_type, file_path, creator):
         """Registers and moves an artifact to Staging with fingerprinting."""
@@ -348,8 +527,12 @@ class WorkflowManager:
 
             # B. Promote loose valid files in .staging root
             for file_path in self.project_staging_dir.iterdir():
-                if file_path.is_file() and file_path.name not in ["workflow_state.json", "approval_history.json"] and not file_path.name.endswith(".sha256"):
-                    
+                if file_path.is_file() and file_path.name not in [
+                    "workflow_state.json",
+                    "approval_history.json",
+                    "session_registry.json",
+                ] and not file_path.name.endswith(".sha256"):
+
                     # [V3.9.5-INTERNAL] Filter out internal VRT manifests from promotion
                     if file_path.name in ["design_manifest.md", "legacy_code_anatomy.md"]:
                         continue
@@ -403,3 +586,246 @@ class WorkflowManager:
                 subprocess.run(["git", "reset", "--hard"], cwd=git_root, capture_output=True)
                 subprocess.run(["git", "clean", "-fd"], cwd=git_root, capture_output=True)
             return False, f"Release Failed & Rolled Back: {e}"
+    
+    # ============================================================
+    # [Step 6] Workflow State Extension Methods
+    # ============================================================
+    
+    def get_current_state(self) -> Dict:
+        """
+        获取当前工作流状态。
+        
+        Returns:
+            {
+                "current_phase": str | None,
+                "current_session_id": str | None,
+                "last_checkpoint": dict | None,
+                "all_checkpoints": list
+            }
+        """
+        # 确保 state 已加载
+        if not hasattr(self, 'state'):
+            self._load_state()
+        
+        checkpoints = self.state.get("checkpoints", [])
+        last_checkpoint = checkpoints[-1] if checkpoints else None
+        
+        return {
+            "current_phase": self.state.get("current_phase"),
+            "current_session_id": self.state.get("current_session_id"),
+            "last_checkpoint": last_checkpoint,
+            "all_checkpoints": checkpoints
+        }
+    
+    def recover_state(self) -> Dict:
+        """
+        状态恢复：根据当前状态决定恢复策略。
+        
+        Returns:
+            {
+                "action": "START_FRESH" | "CONTINUE_WAITING" | "MANUAL_INTERVENTION",
+                "phase": str | None,
+                "session_id": str | None,
+                "detail": str
+            }
+        """
+        current_state = self.get_current_state()
+        current_phase = current_state["current_phase"]
+        current_session_id = current_state["current_session_id"]
+        
+        # 情况 1: 没有活跃的 session，从头开始
+        if not current_session_id:
+            return {
+                "action": "START_FRESH",
+                "phase": current_phase,
+                "session_id": None,
+                "detail": "没有活跃的 session，从当前阶段开始" + (f"（{current_phase}）" if current_phase else "（从头开始）")
+            }
+        
+        # 情况 2: 检查 session 是否仍在运行
+        session = self.session_monitor.get_session(current_session_id)
+        
+        if session is None:
+            # Session 不在 registry 中，视为丢失
+            return {
+                "action": "START_FRESH",
+                "phase": current_phase,
+                "session_id": current_session_id,
+                "detail": f"Session {current_session_id} 已丢失，需要重新派发"
+            }
+        
+        session_status = session.get("status")
+        
+        if session_status in ["SPAWNED", "RUNNING"]:
+            # Session 仍在运行，继续等待
+            return {
+                "action": "CONTINUE_WAITING",
+                "phase": current_phase,
+                "session_id": current_session_id,
+                "detail": f"Session {current_session_id} 仍在运行，继续等待"
+            }
+        
+        if session_status == "STUCK":
+            # Session 卡住，需要人工介入
+            return {
+                "action": "MANUAL_INTERVENTION",
+                "phase": current_phase,
+                "session_id": current_session_id,
+                "detail": f"Session {current_session_id} 已卡住，需要人工介入"
+            }
+        
+        if session_status == "FAILED":
+            # Session 失败，检查是否可重试
+            can_retry, _ = self.retry_dispatcher.should_retry(current_session_id)
+            if can_retry:
+                return {
+                    "action": "START_FRESH",
+                    "phase": current_phase,
+                    "session_id": current_session_id,
+                    "detail": f"Session {current_session_id} 已失败，需要重新派发（可重试）"
+                }
+            else:
+                return {
+                    "action": "MANUAL_INTERVENTION",
+                    "phase": current_phase,
+                    "session_id": current_session_id,
+                    "detail": f"Session {current_session_id} 已失败且重试次数用尽，需要人工介入"
+                }
+        
+        if session_status == "COMPLETED":
+            # Session 已完成，但没有推进到下一阶段（可能是中断了）
+            return {
+                "action": "START_FRESH",
+                "phase": current_phase,
+                "session_id": current_session_id,
+                "detail": f"Session {current_session_id} 已完成，继续下一阶段"
+            }
+        
+        # 默认：从头开始
+        return {
+            "action": "START_FRESH",
+            "phase": current_phase,
+            "session_id": current_session_id,
+            "detail": "未知状态，从头开始"
+        }
+    
+    def advance_phase(self, new_phase: str, session_id: Optional[str] = None,
+                      artifacts: Optional[List[str]] = None, 
+                      review_result = None,
+                      force: bool = False,
+                      force_reason: Optional[str] = None,
+                      context: Optional[Dict[str, Any]] = None) -> Dict:
+        """
+        推进到新阶段，并写入 checkpoint。
+        
+        Args:
+            new_phase: 新阶段名称
+            session_id: 当前 session ID（可选）
+            artifacts: 产出物列表（可选）
+            review_result: 审核结果对象，需要有 score 和 recommendation 属性（可选）
+            force: 是否强制推进（跳过阶段转换验证）
+            force_reason: 强制推进的原因（配合 force 使用）
+        
+        Returns:
+            更新后的 state
+            
+        Raises:
+            ValueError: 阶段转换非法且未使用 force 参数
+        """
+        # 确保 state 已加载
+        if not hasattr(self, 'state'):
+            self._load_state()
+        
+        # [REQ-004 §4.3] 字段验证
+        if hasattr(self, '_validate_advance_phase_params'):
+            self._validate_advance_phase_params(new_phase, session_id, context)
+        
+        # 获取当前阶段（推进前）
+        old_phase = self.state.get("current_phase")
+        
+        # [REQ-003] 阶段转换验证（除非使用 --force）
+        PHASE_ORDER = ["discovery", "requirement", "architect", "code", "review", "approve", "merge"]
+        
+        if new_phase not in PHASE_ORDER:
+            raise ValueError(f"无效的阶段名称: {new_phase}。有效阶段: {', '.join(PHASE_ORDER)}")
+        
+        if not force:
+            # 验证阶段转换
+            if old_phase is None:
+                # 首次设置阶段，允许设置为任意阶段
+                pass
+            else:
+                try:
+                    old_idx = PHASE_ORDER.index(old_phase)
+                    new_idx = PHASE_ORDER.index(new_phase)
+                    
+                    # 不允许回退
+                    if new_idx < old_idx:
+                        raise ValueError(
+                            f"不允许回退到已完成阶段 '{new_phase}'（当前阶段: '{old_phase}'）。"
+                            f"如需回退，请使用 --force 参数并说明原因。"
+                        )
+                    
+                    # 不允许跳过（只能推进到下一阶段）
+                    if new_idx > old_idx + 1:
+                        skipped_phases = PHASE_ORDER[old_idx + 1:new_idx]
+                        raise ValueError(
+                            f"不允许跳过中间阶段: {', '.join(skipped_phases)}。"
+                            f"如需跳过，请使用 --force 参数并说明原因。"
+                        )
+                except ValueError as e:
+                    # 如果 old_phase 不在 PHASE_ORDER 中，重新抛出
+                    if "not in list" in str(e):
+                        raise ValueError(f"当前阶段 '{old_phase}' 无效，请检查 workflow_state.json")
+                    raise
+        
+        # 更新当前阶段和 session
+        self.state["current_phase"] = new_phase
+        self.state["current_session_id"] = session_id
+        
+        # [REQ-004 §4.2] 创建 checkpoint（每次推进都创建）
+        checkpoint = {
+            "checkpoint_id": f"cp_{datetime.datetime.utcnow().strftime('%Y%m%d_%H%M%S')}_{os.urandom(4).hex()}",
+            "phase": old_phase,  # 从哪个阶段推进而来（None 表示首次设置）
+            "new_phase": new_phase,
+            "timestamp": time.time(),
+            "session_id": session_id,
+            "context": context or {},
+            "artifacts": artifacts or []
+        }
+        
+        # 如果有 review_result，添加审核信息
+        if review_result is not None:
+            checkpoint["status"] = "APPROVED"
+            checkpoint["reviewScore"] = getattr(review_result, "score", None)
+            checkpoint["reviewRecommendation"] = getattr(review_result, "recommendation", None)
+            checkpoint["approvedAt"] = datetime.datetime.utcnow().isoformat() + "Z"
+        
+        # [REQ-003] 如果使用 --force，记录原因
+        if force and force_reason:
+            checkpoint["status"] = "FORCE_ADVANCED"
+            checkpoint["forceReason"] = force_reason
+            checkpoint["forcedAt"] = datetime.datetime.utcnow().isoformat() + "Z"
+        
+        # 确保 checkpoints 列表存在
+        if "checkpoints" not in self.state:
+            self.state["checkpoints"] = []
+        
+        # 添加 checkpoint
+        self.state["checkpoints"].append(checkpoint)
+        
+        # [REQ-004 §4.5] Checkpoint 清理策略
+        if hasattr(self, '_cleanup_checkpoints'):
+            self._cleanup_checkpoints()
+        
+        self.logger.info(
+            f"[REQ-004] Checkpoint created: {old_phase} -> {new_phase} "
+            f"(checkpoint_id={checkpoint['checkpoint_id']})"
+        )
+        
+        # 保存状态
+        self._save_state()
+        
+        self.logger.info(f"Phase advanced: {old_phase} -> {new_phase}")
+        
+        return self.state

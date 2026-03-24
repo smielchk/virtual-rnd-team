@@ -41,16 +41,7 @@ class SelfHealer:
                 with open(gitkeep_path, "w") as f:
                     f.write("")
 
-        # 2. [V3.6.2] Missing Sidecar Recovery
-        if workflow_manager and hasattr(workflow_manager, 'state'):
-            self.logger.info("  [Audit] Verifying physical sidecar integrity...")
-            for filename, artifact in workflow_manager.state.get("artifacts", {}).items():
-                staging_path = Path(artifact.get("staging_path", ""))
-                if staging_path.exists():
-                    sidecar_path = Path(str(staging_path) + ".sha256")
-                    if not sidecar_path.exists():
-                        self.logger.info(f"  [Fix] Restoring missing sidecar for: {filename}")
-                        workflow_manager._write_sidecar(staging_path, artifact["checksum"])
+        # 2. *.sha256 sidecars were removed (v3.8+); do not call removed APIs on workflow_manager.
 
         self.logger.info("✅ Environment is now compliant and self-healed.")
         return True
