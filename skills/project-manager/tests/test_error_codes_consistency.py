@@ -2,7 +2,7 @@
 """
 REQ-005: 错误码一致性测试
 
-验证 CLI 命令返回的退出码与 docs/error_codes.md 文档中定义的一致。
+验证 CLI 命令返回的退出码与 src/utils/error_codes.py / REQ-005 分区一致。
 
 错误码分区规范：
 - 0-9: 通用错误（0=成功, 1=参数错误, 2=资源不存在, 5=内部错误）
@@ -182,17 +182,7 @@ class TestPhaseErrorCodes(ErrorCodesTestBase):
 # ============================================================
 
 class TestDocumentationConsistency(ErrorCodesTestBase):
-    """验证代码行为与文档一致"""
-
-    def test_error_codes_md_exists(self):
-        """错误码文档应存在"""
-        doc_path = PROJECT_ROOT / "docs" / "error_codes.md"
-        assert doc_path.exists(), "docs/error_codes.md 应存在"
-
-    def test_cli_quick_reference_exists(self):
-        """CLI 速查表应存在"""
-        doc_path = PROJECT_ROOT / "docs" / "cli_quick_reference.md"
-        assert doc_path.exists(), "docs/cli_quick_reference.md 应存在"
+    """验证 CLI 行为（错误码以 src/utils/error_codes.py 为准）"""
 
     def test_all_cli_commands_have_help(self, temp_workspace):
         """所有 CLI 命令应有帮助信息"""
