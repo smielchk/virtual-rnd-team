@@ -12,7 +12,14 @@
 
 ## 2. 核心工具安装与环境补全
 
-### 2.1 安装 GitHub CLI (`gh`)
+### 2.1 安装 Git 核心工具 (`git`)
+VRT 的状态机流转与物理部署深度依赖 Git 的本地管理能力。
+**Debian/Ubuntu:**
+```bash
+sudo apt update && sudo apt install git -y
+```
+
+### 2.2 安装 GitHub CLI (`gh`)
 系统深度依赖 `gh` 执行自动化操作，请确保其已正确安装并认证。
 
 **Debian/Ubuntu:**
@@ -29,13 +36,13 @@ sudo apt update && sudo apt install gh -y
 gh auth login
 ```
 
-### 2.2 安装 Python 依赖库
+### 2.3 安装 Python 依赖库
 虚拟团队的管理脚本需要以下三方库：
 ```bash
 pip install requests python-dotenv
 ```
 
-### 2.3 [可选/暂未使用] 安装 AI-IDE 工具 (`opencode`)
+### 2.4 [可选/暂未使用] 安装 AI-IDE 工具 (`opencode`)
 > **[老K 批注 - 2026-03-24]**: 经段博确认，当前 VRT 架构方案暂未使用 `opencode` 进行代码重构。DevOps 代理依托原生工具链与 `traceability_manifest.json` 机制运转。此步骤暂行挂起。
 ```bash
 # npm i -g opencode-ai (当前方案不依赖此工具)
