@@ -82,17 +82,20 @@ pip install requests python-dotenv
       { 
         "id": "analyst-agent", 
         "name": "Analyst Agent",
-        "skills": ["analyst-agent"]
+        "skills": ["analyst-agent"],
+        "tools": { "fs": { "workspaceOnly": false } }
       },
       { 
         "id": "architect-agent", 
         "name": "Architect Agent",
-        "skills": ["architect-agent"]
+        "skills": ["architect-agent"],
+        "tools": { "fs": { "workspaceOnly": false } }
       },
       { 
         "id": "devops-agent", 
         "name": "DevOps Agent (Dev & QA)",
-        "skills": ["devops-agent"]
+        "skills": ["devops-agent"],
+        "tools": { "fs": { "workspaceOnly": false } }
       }
     ]
   },
