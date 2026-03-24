@@ -28,8 +28,8 @@ from src.utils.error_codes import (
 )
 from src.cli.helpers import (
     exit_phase_value_error,
-    get_next_phase,
     get_current_session_id,
+    next_workflow_phase_after_approve,
 )
 
 
@@ -212,9 +212,9 @@ def dispatch(args, wf, ctx):
         with open(history_path, "w") as f: json.dump(history, f, indent=2)
         logger.info(f"✅ UNLOCKED: {args.phase}")
         
-        # [REQ-003] 新增：审核通过后自动推进阶段
+        # [REQ-003] 审核通过后自动推进：CLI 阶段名 → 工作流阶段名（见 helpers.next_workflow_phase_after_approve）
         try:
-            next_phase = get_next_phase(args.phase)
+            next_phase = next_workflow_phase_after_approve(args.phase)
             if not next_phase:
                 logger.info(f"ℹ️  {args.phase} 是最后一个阶段，无需推进")
             else:
@@ -225,6 +225,8 @@ def dispatch(args, wf, ctx):
                 )
                 logger.info(f"✅ 阶段已自动推进: {args.phase} → {next_phase}")
                 print(json.dumps(advance_result, indent=2, ensure_ascii=False))
+        except ValueError as e:
+            logger.warning(f"⚠️  自动推进阶段失败（但不影响审核）: {e}")
         except Exception as e:
             logger.warning(f"⚠️  自动推进阶段失败（但不影响审核）: {e}")
 
@@ -246,7 +248,8 @@ def dispatch(args, wf, ctx):
     elif args.command == "promote":
         logger.info("📦 Commencing Atomic Promotion...")
         release_ver = f"v{datetime.datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
-        success, msg = wf.promote_release(release_version=release_ver)
+        final = getattr(args, "final", False)
+        success, msg = wf.promote_release(release_version=release_ver, final=final)
         if success:
             logger.info(f"✅ PROMOTED: {msg}")
         else:

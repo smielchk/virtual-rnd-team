@@ -161,6 +161,11 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter
     )
     promote_parser.add_argument("--repo", required=True, help="项目名称")
+    promote_parser.add_argument(
+        "--final",
+        action="store_true",
+        help="最终发布：执行晋升后清空 .staging（与 promote_release(..., final=True) 一致）",
+    )
 
     # status - 项目状态
     status_parser = subparsers.add_parser(

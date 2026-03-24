@@ -25,8 +25,36 @@ def exit_phase_value_error(err: ValueError) -> None:
     sys.exit(ERR_PHASE_INVALID_TRANSITION)
 
 
+# approve/check 子命令使用的阶段名（与 artifact 门禁一致）
+# 与工作流 PHASE_ORDER（architect/code/review…）不同，不可混用。
+_APPROVE_PHASE_TO_NEXT_WORKFLOW = {
+    "discovery": "requirement",
+    "requirement": "architect",
+    "design": "code",
+    "dev": "review",
+    "test": "approve",
+}
+
+
+def next_workflow_phase_after_approve(approved_phase: str):
+    """
+    将 `pm approve --phase <x>` 中的 x 映射为 `advance_phase(new_phase=…)` 使用的工作流阶段名。
+
+    见 docs/reliability / REQ-003：CLI 仍为 design/dev/test 命名，内核为 architect/code/review。
+    """
+    if not approved_phase:
+        return None
+    key = approved_phase.strip()
+    if key not in _APPROVE_PHASE_TO_NEXT_WORKFLOW:
+        raise ValueError(
+            f"Invalid approve phase: {approved_phase!r}. "
+            f"Expected one of: {list(_APPROVE_PHASE_TO_NEXT_WORKFLOW)}"
+        )
+    return _APPROVE_PHASE_TO_NEXT_WORKFLOW[key]
+
+
 def get_next_phase(current_phase):
-    """根据当前阶段确定下一阶段。"""
+    """根据当前**工作流**阶段名确定下一阶段（用于已处于 PHASE_ORDER 上的状态）。"""
     phase_order = [
         "discovery", "requirement", "architect", "code", "review", "approve", "merge"
     ]
