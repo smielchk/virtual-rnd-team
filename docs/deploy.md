@@ -35,10 +35,10 @@ gh auth login
 pip install requests python-dotenv
 ```
 
-### 2.3 安装 AI-IDE 工具 (`opencode`)
-用于 DevOps 代理进行高精度的代码重构与维护：
+### 2.3 [可选/暂未使用] 安装 AI-IDE 工具 (`opencode`)
+> **[老K 批注 - 2026-03-24]**: 经段博确认，当前 VRT 架构方案暂未使用 `opencode` 进行代码重构。DevOps 代理依托原生工具链与 `traceability_manifest.json` 机制运转。此步骤暂行挂起。
 ```bash
-npm i -g opencode-ai
+# npm i -g opencode-ai (当前方案不依赖此工具)
 ```
 
 ---
