@@ -44,14 +44,16 @@ npm i -g opencode-ai
 ---
 
 ## 3. 技能挂载 (Skills Setup)
-建议使用软链接将本项目 `skills/` 下的目录挂载到 OpenClaw 工作区：
-```bash
-# 示例：假设本项目位于 ~/vrt
-ln -s ~/vrt/skills/analyst-agent ~/.openclaw/workspace/skills/
-ln -s ~/vrt/skills/architect-agent ~/.openclaw/workspace/skills/
-ln -s ~/vrt/skills/devops-agent ~/.openclaw/workspace/skills/
-ln -s ~/vrt/skills/project-manager ~/.openclaw/workspace/skills/
+在 `openclaw.json` 中配置 `skills` 字段，直接加载本项目内的技能目录：
+```json
+"skills": {
+  "load": {
+    "extraDirs": ["XXX/virtual-rnd-team/skills"],
+    "watch": true
+  }
+}
 ```
+*(注意：请将 `XXX` 替换为实际的系统绝对路径)*
 
 ---
 
@@ -72,13 +74,26 @@ ln -s ~/vrt/skills/project-manager ~/.openclaw/workspace/skills/
         "id": "Project-Manager",
         "default": true,
         "name": "Project Manager (Old K)",
+        "skills": ["project-manager"],
         "subagents": {
           "allowAgents": ["analyst-agent", "architect-agent", "devops-agent"]
         }
       },
-      { "id": "analyst-agent", "name": "Analyst Agent" },
-      { "id": "architect-agent", "name": "Architect Agent" },
-      { "id": "devops-agent", "name": "DevOps Agent (Dev & QA)" }
+      { 
+        "id": "analyst-agent", 
+        "name": "Analyst Agent",
+        "skills": ["analyst-agent"]
+      },
+      { 
+        "id": "architect-agent", 
+        "name": "Architect Agent",
+        "skills": ["architect-agent"]
+      },
+      { 
+        "id": "devops-agent", 
+        "name": "DevOps Agent (Dev & QA)",
+        "skills": ["devops-agent"]
+      }
     ]
   },
   "tools": {
@@ -96,12 +111,10 @@ ln -s ~/vrt/skills/project-manager ~/.openclaw/workspace/skills/
 | 变量名 | 必须 | 说明 |
 | :--- | :--- | :--- |
 | `VRT_WORKSPACE_ROOT` | **是** | **核心基准路径**。定义存放项目的物理根目录。 |
-| `LLM_API_KEY` | **是** | 推理算力密钥 (Google Gemini)。 |
 | `GITCODE_TOKEN` | **是** | GitCode 远程仓库凭证 (Personal Access Token)。 |
-| `GITHUB_TOKEN` | 否 | GitHub 凭证（使用 GitHub 时必填）。 |
+| `GITHUB_TOKEN` | **是** | GitHub 凭证（使用 GitHub 时必填）。 |
 | `VRT_SC_PROVIDER` | 是 | 托管商 (gitcode 或 github，默认 github)。 |
 | `VRT_SC_NAMESPACE` | 是 | 仓库命名空间 (GitCode 组或用户名)。 |
-| `JWT_SECRET` | 否 | 业务开发密钥（用于认证模块测试）。 |
 
 ---
 
