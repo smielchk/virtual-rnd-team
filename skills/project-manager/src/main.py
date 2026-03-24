@@ -624,7 +624,8 @@ PM 在收到子代理完成汇报后必须调用此命令。
     if args.command == "scaffold":
         engine = IntelligenceEngine(logger=logger, config_path=config_path)
         tasks = engine.analyze_requirement(args.req)
-        if not tasks: sys.exit(1)
+        if not tasks:
+            sys.exit(ERR_PARAM_INVALID)
         
         feature_code = args.feature.strip().upper()
         with open(args.out, "w") as f:
@@ -819,7 +820,8 @@ PM 在收到子代理完成汇报后必须调用此命令。
     elif args.command == "audit":
         auditor = AuditEngine(logger=logger)
         success, _ = auditor.verify_traceability(args.source, args.target)
-        if not success: sys.exit(1)
+        if not success:
+            sys.exit(ERR_INTERNAL)
 
     elif args.command == "promote":
         logger.info("📦 Commencing Atomic Promotion...")
@@ -829,7 +831,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             logger.info(f"✅ PROMOTED: {msg}")
         else:
             logger.error(f"❌ PROMOTION FAILED: {msg}")
-            sys.exit(1)
+            sys.exit(ERR_INTERNAL)
 
     elif args.command == "status":
         # Show project health status
@@ -887,7 +889,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             sys.exit(0)
         except Exception as e:
             logger.error(f"❌ Failed to get status: {e}")
-            sys.exit(1)
+            sys.exit(ERR_INTERNAL)
 
     elif args.command == "review":
         # Auto-review artifact
@@ -895,7 +897,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
         
         if not artifact_path.exists():
             logger.error(f"❌ Artifact not found: {artifact_path}")
-            sys.exit(2)
+            sys.exit(ERR_RESOURCE_NOT_FOUND)
         
         try:
             result = wf.review_engine.run_review(
@@ -916,10 +918,10 @@ PM 在收到子代理完成汇报后必须调用此命令。
                 logger.error("Blocking Failures:")
                 for failure in result.blocking_failures:
                     logger.error(f"   - {failure}")
-                sys.exit(1)
+                sys.exit(ERR_PHASE_APPROVE_FAILED)
         except Exception as e:
             logger.error(f"❌ Review failed: {e}")
-            sys.exit(2)
+            sys.exit(ERR_INTERNAL)
 
     # ============================================================
     # [REQ-003] 新增命令处理
@@ -931,7 +933,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             # 验证 --force 参数需要 --reason
             if args.force and not args.reason:
                 logger.error("❌ --force 参数需要 --reason 说明")
-                sys.exit(1)
+                sys.exit(ERR_PARAM_INVALID)
             
             # [REQ-003] 调用 advance_phase，传递 --force 和 --reason 参数
             advance_result = wf.advance_phase(
@@ -950,7 +952,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             _exit_phase_value_error(e)
         except Exception as e:
             logger.error(f"❌ 阶段推进失败: {e}")
-            sys.exit(1)
+            sys.exit(ERR_INTERNAL)
     
     elif args.command == "state-get":
         """获取当前工作流状态"""
@@ -988,10 +990,10 @@ PM 在收到子代理完成汇报后必须调用此命令。
             
         except FileNotFoundError:
             logger.error("❌ workflow_state.json 不存在，请先初始化项目")
-            sys.exit(1)
+            sys.exit(ERR_STATE_NOT_FOUND)
         except Exception as e:
             logger.error(f"❌ 获取状态失败: {e}")
-            sys.exit(1)
+            sys.exit(ERR_INTERNAL)
     
     elif args.command == "state-recover":
         """恢复工作流状态"""
@@ -1015,10 +1017,10 @@ PM 在收到子代理完成汇报后必须调用此命令。
             
         except FileNotFoundError:
             logger.error("❌ workflow_state.json 不存在")
-            sys.exit(1)
+            sys.exit(ERR_STATE_NOT_FOUND)
         except Exception as e:
             logger.error(f"❌ 状态恢复失败: {e}")
-            sys.exit(1)
+            sys.exit(ERR_INTERNAL)
 
     # ============================================================
     # [REQ-001] SessionMonitor CLI 命令处理
@@ -1030,7 +1032,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             # 验证必填参数非空
             if not args.session_id or not args.session_id.strip():
                 logger.error("❌ --session-id 不能为空")
-                sys.exit(1)
+                sys.exit(ERR_PARAM_INVALID)
             
             # 检查是否已存在
             existing = wf.session_monitor.get_session(args.session_id)
@@ -1055,7 +1057,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             
         except Exception as e:
             logger.error(f"❌ 注册失败: {e}")
-            sys.exit(1)
+            sys.exit(ERR_INTERNAL)
     
     elif args.command == "session-poll":
         """轮询更新会话状态"""
@@ -1084,7 +1086,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             
         except Exception as e:
             logger.error(f"❌ 更新失败: {e}")
-            sys.exit(1)
+            sys.exit(ERR_INTERNAL)
     
     elif args.command == "session-complete":
         """标记会话完成"""
@@ -1107,11 +1109,11 @@ PM 在收到子代理完成汇报后必须调用此命令。
                 sys.exit(0)
             else:
                 logger.error(f"❌ 标记完成失败")
-                sys.exit(1)
+                sys.exit(ERR_SESSION_INVALID_STATE)
             
         except Exception as e:
             logger.error(f"❌ 标记完成失败: {e}")
-            sys.exit(1)
+            sys.exit(ERR_INTERNAL)
     
     elif args.command == "session-fail":
         """标记会话失败"""
@@ -1120,7 +1122,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             session = wf.session_monitor.get_session(args.session_id)
             if not session:
                 logger.error(f"❌ Session {args.session_id} 不存在")
-                sys.exit(1)
+                sys.exit(ERR_SESSION_NOT_FOUND)
             
             # 解析失败类型
             try:
@@ -1141,11 +1143,11 @@ PM 在收到子代理完成汇报后必须调用此命令。
                 sys.exit(0)
             else:
                 logger.error(f"❌ 标记失败失败")
-                sys.exit(1)
+                sys.exit(ERR_SESSION_INVALID_STATE)
             
         except Exception as e:
             logger.error(f"❌ 标记失败失败: {e}")
-            sys.exit(1)
+            sys.exit(ERR_INTERNAL)
     
     elif args.command == "session-detect-stuck":
         """检测并标记卡死的会话"""
@@ -1170,7 +1172,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             
         except Exception as e:
             logger.error(f"❌ 检测失败: {e}")
-            sys.exit(1)
+            sys.exit(ERR_INTERNAL)
 
     # ============================================================
     # [REQ-002] RetryDispatcher CLI 命令处理
@@ -1186,7 +1188,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             session = wf.session_monitor.get_session(args.session_id)
             if not session:
                 logger.error(f"❌ Session {args.session_id} 不存在")
-                sys.exit(1)
+                sys.exit(ERR_SESSION_NOT_FOUND)
             
             # 检查 session 状态是否为 FAILED
             if session.get("status") != "FAILED":
@@ -1208,7 +1210,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             
         except Exception as e:
             logger.error(f"❌ 分类失败: {e}")
-            sys.exit(1)
+            sys.exit(ERR_INTERNAL)
     
     elif args.command == "retry-decide":
         """重试决策"""
@@ -1220,14 +1222,16 @@ PM 在收到子代理完成汇报后必须调用此命令。
             session = wf.session_monitor.get_session(args.session_id)
             if not session:
                 logger.error(f"❌ Session {args.session_id} 不存在")
-                sys.exit(1)
+                sys.exit(ERR_SESSION_NOT_FOUND)
             
             # 获取重试决策
             should_retry, reason = retry_dispatcher.should_retry(args.session_id)
             
-            # 计算退避时间（指数退避: 10 * 2^retryCount）
+            # 计算退避时间（指数退避: 10 * 2^retryCount，与 RetryDispatcher 一致）
             retry_count = session.get("retryCount", 0)
-            backoff_seconds = 10 * (2 ** retry_count) if should_retry else 0
+            backoff_seconds = (
+                RetryDispatcher.backoff_seconds_for_retry(retry_count) if should_retry else 0
+            )
             
             result = {
                 "session_id": args.session_id,
@@ -1244,7 +1248,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             
         except Exception as e:
             logger.error(f"❌ 决策失败: {e}")
-            sys.exit(1)
+            sys.exit(ERR_INTERNAL)
     
     elif args.command == "retry-prepare":
         """准备重派任务"""
@@ -1256,7 +1260,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             session = wf.session_monitor.get_session(args.session_id)
             if not session:
                 logger.error(f"❌ Session {args.session_id} 不存在")
-                sys.exit(1)
+                sys.exit(ERR_SESSION_NOT_FOUND)
             
             # 准备重派决策
             decision = retry_dispatcher.prepare_retry(
@@ -1312,7 +1316,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             
         except Exception as e:
             logger.error(f"❌ 准备重派失败: {e}")
-            sys.exit(1)
+            sys.exit(ERR_RETRY_PREPARE_FAILED)
     
     elif args.command == "retry-notify":
         """生成人工介入通知"""
@@ -1324,7 +1328,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             session = wf.session_monitor.get_session(args.session_id)
             if not session:
                 logger.error(f"❌ Session {args.session_id} 不存在")
-                sys.exit(1)
+                sys.exit(ERR_SESSION_NOT_FOUND)
             
             # 构建通知
             notification = retry_dispatcher.build_human_notification(
@@ -1348,11 +1352,15 @@ PM 在收到子代理完成汇报后必须调用此命令。
             except Exception as e:
                 logger.warning(f"⚠️  保存通知文件失败: {e}")
             
-            # 输出通知
+            # 输出通知（exists() 在目录不可读时可能 OSError，与写入失败一致处理）
+            try:
+                saved = notification_file.exists()
+            except OSError:
+                saved = False
             result = {
                 "session_id": args.session_id,
                 "notification": notification,
-                "file_path": str(notification_file) if notification_file.exists() else None
+                "file_path": str(notification_file) if saved else None
             }
             
             logger.info(f"✅ 人工介入通知已生成: {args.session_id}")
@@ -1361,7 +1369,7 @@ PM 在收到子代理完成汇报后必须调用此命令。
             
         except Exception as e:
             logger.error(f"❌ 生成通知失败: {e}")
-            sys.exit(1)
+            sys.exit(ERR_RETRY_NOTIFY_FAILED)
 
 # ============================================================
 # [REQ-003] 辅助函数

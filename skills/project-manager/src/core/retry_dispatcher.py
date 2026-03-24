@@ -88,8 +88,16 @@ class RetryDispatcher:
     负责失败分类、重试决策、增强指令构建、人工通知。
     """
     
-    BACKOFF_STRATEGY = [60]   # 只重试 1 次，退避 60 秒
     MAX_RETRIES = MAX_RETRIES  # 与 SessionMonitor.MAX_RETRIES 保持一致
+
+    @staticmethod
+    def backoff_seconds_for_retry(retry_count: int) -> int:
+        """
+        指数退避秒数：10 * 2^retry_count（与 REQ-002、CLI retry-decide 一致）。
+        retry_count 为当前已重试次数（0 表示首次重派前等待 10s）。
+        """
+        rc = max(0, int(retry_count))
+        return 10 * (2 ** rc)
     
     def __init__(self, session_monitor: SessionMonitor, logger: Optional[logging.Logger] = None):
         """
@@ -242,8 +250,8 @@ class RetryDispatcher:
             original_task=original_task
         )
         
-        # 8. 确定退避时间
-        backoff_seconds = self.BACKOFF_STRATEGY[0] if self.BACKOFF_STRATEGY else 60
+        # 8. 确定退避时间（指数退避，与 prepare_retry 决策一致）
+        backoff_seconds = self.backoff_seconds_for_retry(retry_count)
         
         self.logger.info(f"准备重试: session={session_id}, attempt={attempt}, type={failure_type}")
         
