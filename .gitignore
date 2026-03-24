@@ -7,3 +7,8 @@ skills/project-manager/data/
 skills/project-manager/.env
 **/__pycache__/
 *.pyc
+
+# Local-only: reliability / REQ 文档（不上库）
+docs/reliability-requirements/
+docs/reliability/
+docs/requirements/

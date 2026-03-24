@@ -39,8 +39,6 @@ _APPROVE_PHASE_TO_NEXT_WORKFLOW = {
 def next_workflow_phase_after_approve(approved_phase: str):
     """
     将 `pm approve --phase <x>` 中的 x 映射为 `advance_phase(new_phase=…)` 使用的工作流阶段名。
-
-    见 docs/requirements（REQ-003）：CLI 仍为 design/dev/test 命名，内核为 architect/code/review。
     """
     if not approved_phase:
         return None
