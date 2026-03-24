@@ -83,8 +83,10 @@ class OutputProbe:
         # 2. 读取内容
         try:
             content = path.read_text(encoding='utf-8')
-        except Exception as e:
-            return False, [f"读取失败: {e}"], None
+        except UnicodeDecodeError as e:
+            return False, [f"编码错误（需 UTF-8）: {e}"], None
+        except (OSError, PermissionError) as e:
+            return False, [f"读取失败（权限或系统错误）: {e}"], None
         
         # 3. 文件大小
         if len(content.strip()) < self.MIN_FILE_SIZE:

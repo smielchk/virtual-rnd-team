@@ -7,6 +7,8 @@ import sys
 import datetime
 from pathlib import Path
 
+from src.utils.utc_time import utc_now
+
 from src.core.audit import AuditEngine
 from src.core.intelligence import IntelligenceEngine
 from src.core.healer import SelfHealer
@@ -30,6 +32,8 @@ from src.cli.helpers import (
     exit_phase_value_error,
     get_current_session_id,
     next_workflow_phase_after_approve,
+    resolve_existing_path_for_review,
+    write_retry_notification_file,
 )
 
 
@@ -124,7 +128,13 @@ def dispatch(args, wf, ctx):
         phase_config = phase_artifact_map.get(args.phase)
         all_passed = True
         
-        if phase_config:
+        skip_review = getattr(args, "skip_review", False)
+        if skip_review:
+            logger.warning(
+                "⚠️ 已使用 --skip-review：跳过 ReviewEngine 自动审核（请确保人工已审阅产出物）"
+            )
+
+        if phase_config and not skip_review:
             staging_dir = wf.project_staging_dir
             artifact_dir = staging_dir / phase_config["dir"]
             
@@ -132,11 +142,8 @@ def dispatch(args, wf, ctx):
             seen_resolved = set()
             
             def _add_review_path(candidate: Path) -> None:
-                if not candidate.exists():
-                    return
-                try:
-                    key = candidate.resolve()
-                except OSError:
+                key = resolve_existing_path_for_review(candidate, logger)
+                if key is None:
                     return
                 if key in seen_resolved:
                     return
@@ -194,7 +201,10 @@ def dispatch(args, wf, ctx):
                 # No artifacts found for this phase
                 logger.error(f"❌ No artifacts found for phase '{args.phase}', approval blocked")
                 all_passed = False
-        
+        elif phase_config and skip_review:
+            # 跳过审核时不再要求本阶段产出物存在（紧急放行）
+            all_passed = True
+
         if not all_passed:
             logger.error(f"❌ Approval blocked: Review failures detected")
             sys.exit(ERR_PHASE_APPROVE_FAILED)  # REQ-005: 35
@@ -207,7 +217,7 @@ def dispatch(args, wf, ctx):
         
         history.append({
             "phase": args.phase, "approver": "Human Expert",
-            "timestamp": datetime.datetime.utcnow().isoformat(), "status": "APPROVED"
+            "timestamp": utc_now().isoformat(), "status": "APPROVED"
         })
         with open(history_path, "w") as f: json.dump(history, f, indent=2)
         logger.info(f"✅ UNLOCKED: {args.phase}")
@@ -247,7 +257,7 @@ def dispatch(args, wf, ctx):
 
     elif args.command == "promote":
         logger.info("📦 Commencing Atomic Promotion...")
-        release_ver = f"v{datetime.datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
+        release_ver = f"v{utc_now().strftime('%Y%m%d%H%M%S')}"
         final = getattr(args, "final", False)
         success, msg = wf.promote_release(release_version=release_ver, final=final)
         if success:
@@ -575,16 +585,9 @@ def dispatch(args, wf, ctx):
     elif args.command == "session-detect-stuck":
         """检测并标记卡死的会话"""
         try:
-            # 如果指定了超时时间，临时覆盖阈值
-            if args.timeout:
-                # 临时修改默认阈值
-                from src.core import session_monitor as sm_module
-                original_default = sm_module.STUCK_THRESHOLDS["_default"]
-                sm_module.STUCK_THRESHOLDS["_default"] = args.timeout
-                stuck_sessions = wf.session_monitor.detect_stuck_sessions()
-                sm_module.STUCK_THRESHOLDS["_default"] = original_default
-            else:
-                stuck_sessions = wf.session_monitor.detect_stuck_sessions()
+            stuck_sessions = wf.session_monitor.detect_stuck_sessions(
+                override_default_threshold_sec=args.timeout
+            )
             
             logger.info(f"✅ 检测完成: 发现 {len(stuck_sessions)} 个卡死任务")
             print(json.dumps({
@@ -764,22 +767,11 @@ def dispatch(args, wf, ctx):
             notifications_dir.mkdir(parents=True, exist_ok=True)
             
             # 使用 session ID 和时间戳生成文件名
-            timestamp = datetime.datetime.utcnow().strftime("%Y%m%d%H%M%S")
+            timestamp = utc_now().strftime("%Y%m%d%H%M%S")
             safe_session_id = args.session_id.replace(":", "_").replace("/", "_")
             notification_file = notifications_dir / f"human_intervention_{safe_session_id}_{timestamp}.md"
             
-            try:
-                with open(notification_file, "w", encoding="utf-8") as f:
-                    f.write(notification)
-                logger.info(f"✅ 通知已保存: {notification_file}")
-            except Exception as e:
-                logger.warning(f"⚠️  保存通知文件失败: {e}")
-            
-            # 输出通知（exists() 在目录不可读时可能 OSError，与写入失败一致处理）
-            try:
-                saved = notification_file.exists()
-            except OSError:
-                saved = False
+            saved = write_retry_notification_file(notification_file, notification, logger)
             result = {
                 "session_id": args.session_id,
                 "notification": notification,

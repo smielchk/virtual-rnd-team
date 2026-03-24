@@ -62,9 +62,17 @@ class ReviewEngine:
         self._review_cache: Dict[str, Tuple[ReviewResult, float]] = {}
         self._cache_ttl = 300  # 5分钟缓存
 
+    def _canonical_artifact_path(self, artifact_path: str) -> str:
+        """规范化路径，避免 `./x` 与 `x` 产生多条缓存。"""
+        try:
+            return str(Path(artifact_path).resolve())
+        except OSError:
+            return str(Path(artifact_path))
+
     def _get_cache_key(self, artifact_path: str, artifact_type: str) -> str:
         """生成缓存键（基于路径 + 类型 + 内容checksum）"""
-        path = Path(artifact_path)
+        norm = self._canonical_artifact_path(artifact_path)
+        path = Path(norm)
         if path.exists():
             if path.is_dir():
                 file_list = sorted(str(f) for f in path.rglob("*") if f.is_file())
@@ -74,14 +82,15 @@ class ReviewEngine:
                 content_hash = hashlib.md5(content).hexdigest()[:8]
         else:
             content_hash = "missing"
-        return f"{artifact_path}:{artifact_type}:{content_hash}"
+        return f"{norm}:{artifact_type}:{content_hash}"
 
     def invalidate_cache(self, artifact_path: str = None):
         """使缓存失效"""
         if artifact_path:
+            prefix = self._canonical_artifact_path(artifact_path)
             self._review_cache = {
                 k: v for k, v in self._review_cache.items()
-                if not k.startswith(artifact_path)
+                if not k.startswith(prefix + ":")
             }
         else:
             self._review_cache.clear()
@@ -466,11 +475,16 @@ class ReviewEngine:
 
         # SRC-04: test files (non-blocking)
         search_dir = path if path.is_dir() else path.parent
-        has_test = any(
-            f.name.startswith("test_") or f.name.startswith("test-")
-            for f in search_dir.iterdir()
-            if f.is_file()
-        )
+        has_test = False
+        try:
+            has_test = any(
+                f.name.startswith("test_") or f.name.startswith("test-")
+                for f in search_dir.iterdir()
+                if f.is_file()
+            )
+        except OSError as e:
+            self.logger.warning(f"枚举目录失败（SRC-04）: {search_dir}: {e}")
+
         checks.append(CheckResult(
             check_id="SRC-04", description="存在对应的测试文件",
             passed=has_test, is_blocking=False,
@@ -478,9 +492,14 @@ class ReviewEngine:
         ))
 
         # SRC-05: hardcoded secrets
-        secrets_found = []
-        files_to_check = list(search_dir.rglob("*.py")) if search_dir.is_dir() else [path]
+        files_to_check: List[Path] = []
+        try:
+            files_to_check = list(search_dir.rglob("*.py")) if search_dir.is_dir() else [path]
+        except OSError as e:
+            self.logger.warning(f"扫描源码失败（SRC-05）: {search_dir}: {e}")
+            files_to_check = [path] if path.is_file() else []
 
+        secrets_found = []
         pattern = r'(password|secret|api_key|token)\s*=\s*["\'][^"\']+["\']'
         for f in files_to_check:
             if f.is_file():

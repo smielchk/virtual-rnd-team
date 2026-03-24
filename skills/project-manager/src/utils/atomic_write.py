@@ -6,11 +6,13 @@
 使用 tempfile.mkstemp + os.rename 策略。
 """
 import os
+import errno
 import json
 import tempfile
+import time
 import fcntl
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Union
 import logging
 
 
@@ -19,7 +21,7 @@ class AtomicWriteError(Exception):
     pass
 
 
-def atomic_write_json(filepath: str or Path, data: Dict[str, Any], logger: logging.Logger = None) -> None:
+def atomic_write_json(filepath: Union[str, Path], data: Dict[str, Any], logger: logging.Logger = None) -> None:
     """
     原子写入 JSON 文件
     
@@ -100,7 +102,7 @@ class FileLock:
     提供跨进程的文件锁定能力，确保并发安全。
     """
     
-    def __init__(self, lock_path: str or Path, logger: logging.Logger = None):
+    def __init__(self, lock_path: Union[str, Path], logger: logging.Logger = None):
         """
         初始化文件锁
         
@@ -114,41 +116,48 @@ class FileLock:
     
     def acquire(self, exclusive: bool = True, timeout: float = 10.0) -> bool:
         """
-        获取文件锁
-        
+        获取文件锁（仅非阻塞轮询 + sleep，在 timeout 内重试；**不会**无限阻塞）。
+
         Args:
             exclusive: 是否为排他锁（True: LOCK_EX, False: LOCK_SH）
-            timeout: 超时时间（秒）
-            
+            timeout: 超时时间（秒），<=0 时仅尝试一次非阻塞获取
+
         Returns:
             是否成功获取锁
-            
+
         Raises:
-            TimeoutError: 超时
+            TimeoutError: 在 timeout 内未能获取锁
         """
         try:
-            # 确保锁文件存在
             self.lock_path.parent.mkdir(parents=True, exist_ok=True)
-            
-            # 打开锁文件
-            self.lock_file = open(self.lock_path, 'w')
-            
-            # 获取锁类型
+            self.lock_file = open(self.lock_path, "w")
             lock_type = fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH
-            
-            # 尝试非阻塞获取锁
-            try:
-                fcntl.flock(self.lock_file.fileno(), lock_type | fcntl.LOCK_NB)
-                self.logger.debug(f"获取文件锁成功: {self.lock_path}")
-                return True
-            except (IOError, OSError):
-                # 如果非阻塞失败，使用阻塞方式（带超时）
-                # 注意：fcntl.flock 不支持超时，这里简单处理
-                # 实际生产环境可能需要更复杂的超时机制
-                fcntl.flock(self.lock_file.fileno(), lock_type)
-                self.logger.debug(f"获取文件锁成功（阻塞）: {self.lock_path}")
-                return True
-                
+            deadline = time.monotonic() + max(0.0, float(timeout))
+
+            while True:
+                try:
+                    fcntl.flock(self.lock_file.fileno(), lock_type | fcntl.LOCK_NB)
+                    self.logger.debug(f"获取文件锁成功: {self.lock_path}")
+                    return True
+                except BlockingIOError:
+                    pass
+                except OSError as e:
+                    err = getattr(e, "errno", None)
+                    if err not in (errno.EAGAIN, errno.EWOULDBLOCK):
+                        raise
+
+                if time.monotonic() >= deadline:
+                    self.lock_file.close()
+                    self.lock_file = None
+                    raise TimeoutError(
+                        f"获取文件锁超时 ({timeout}s): {self.lock_path}"
+                    )
+
+                remaining = deadline - time.monotonic()
+                time.sleep(min(0.05, max(remaining, 0.001)))
+
+        except TimeoutError:
+            raise
         except Exception as e:
             self.logger.error(f"获取文件锁失败: {self.lock_path}, 错误: {e}")
             if self.lock_file:
@@ -182,7 +191,7 @@ class FileLock:
 
 
 def atomic_write_json_with_lock(
-    filepath: str or Path,
+    filepath: Union[str, Path],
     data: Dict[str, Any],
     logger: logging.Logger = None
 ) -> None:

@@ -81,6 +81,9 @@ RATE_LIMIT_PATTERNS = ["rate limit", "429", "too many requests"]
 # 文件内容最小长度（字节）
 MIN_CONTENT_LENGTH = 200
 
+# 指数退避秒数上限（避免 retry_count 极大时数值爆炸）
+MAX_BACKOFF_SECONDS = 300
+
 
 class RetryDispatcher:
     """
@@ -93,11 +96,11 @@ class RetryDispatcher:
     @staticmethod
     def backoff_seconds_for_retry(retry_count: int) -> int:
         """
-        指数退避秒数：10 * 2^retry_count（与 REQ-002、CLI retry-decide 一致）。
+        指数退避秒数：min(10 * 2^retry_count, MAX_BACKOFF_SECONDS)（与 REQ-002、CLI retry-decide 一致）。
         retry_count 为当前已重试次数（0 表示首次重派前等待 10s）。
         """
         rc = max(0, int(retry_count))
-        return 10 * (2 ** rc)
+        return min(10 * (2 ** rc), MAX_BACKOFF_SECONDS)
     
     def __init__(self, session_monitor: SessionMonitor, logger: Optional[logging.Logger] = None):
         """

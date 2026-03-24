@@ -15,8 +15,10 @@ import json
 import fcntl
 import logging
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime
 from typing import Dict, List, Optional, Any
+
+from src.utils.utc_time import utc_now
 from dataclasses import dataclass, field, asdict
 from enum import Enum
 
@@ -101,35 +103,47 @@ class SessionMonitor:
         # 初始化 registry 文件（如果不存在）
         self._ensure_registry()
     
+    def _empty_registry_dict(self) -> Dict[str, Any]:
+        """内存中的空 registry 结构（与磁盘骨架一致）。"""
+        return {
+            "schema_version": "1.0",
+            "project_id": self.project_staging_dir.parent.name,
+            "updated_at": self._get_utc_timestamp(),
+            "sessions": [],
+            "statistics": {
+                "total": 0,
+                "running": 0,
+                "completed": 0,
+                "stuck": 0,
+                "failed": 0,
+            },
+        }
+
     def _ensure_registry(self):
         """确保 registry 文件存在，不存在则创建骨架"""
         if not self.registry_file.exists():
-            skeleton = {
-                "schema_version": "1.0",
-                "project_id": self.project_staging_dir.parent.name,
-                "updated_at": self._get_utc_timestamp(),
-                "sessions": [],
-                "statistics": {
-                    "total": 0,
-                    "running": 0,
-                    "completed": 0,
-                    "stuck": 0,
-                    "failed": 0
-                }
-            }
+            skeleton = self._empty_registry_dict()
             self._write_registry(skeleton)
             self.logger.info(f"创建 session_registry.json 骨架")
     
     def _get_utc_timestamp(self) -> str:
         """获取 ISO8601 UTC 时间戳（以 Z 结尾）"""
-        return datetime.utcnow().isoformat() + "Z"
+        return utc_now().isoformat() + "Z"
     
     def _read_registry(self) -> Dict:
-        """读取 registry 文件（带文件锁）"""
+        """读取 registry 文件（带文件锁）。JSON 损坏时返回空骨架并打 ERROR 日志。"""
         with open(self.registry_file, 'r', encoding='utf-8') as f:
             fcntl.flock(f, fcntl.LOCK_SH)  # 共享锁
             try:
-                data = json.load(f)
+                try:
+                    data = json.load(f)
+                except json.JSONDecodeError as e:
+                    self.logger.error(
+                        "session_registry.json 无法解析，将使用空会话列表；"
+                        "请检查或从备份恢复该文件。错误: %s",
+                        e,
+                    )
+                    data = self._empty_registry_dict()
             finally:
                 fcntl.flock(f, fcntl.LOCK_UN)  # 释放锁
         return data
@@ -322,17 +336,21 @@ class SessionMonitor:
     
     # ── 检测 ──
     
-    def detect_stuck_sessions(self) -> List[Dict]:
+    def detect_stuck_sessions(self, override_default_threshold_sec: Optional[int] = None) -> List[Dict]:
         """
         检测并标记 STUCK 的 session（按角色差异化阈值）
-        
+
+        Args:
+            override_default_threshold_sec: 若设置，仅覆盖「走默认阈值」的 session（与 CLI --timeout 一致），
+                **不修改**模块全局 ``STUCK_THRESHOLDS``。
+
         Returns:
             被标记为 STUCK 的 session 列表
         """
         self.logger.debug("detect_stuck_sessions called")
         
         data = self._read_registry()
-        now = datetime.utcnow()
+        now = utc_now()
         stuck_sessions = []
         
         for idx, session in enumerate(data["sessions"]):
@@ -344,7 +362,7 @@ class SessionMonitor:
             
             # 获取角色对应的阈值
             agent_id = session.get("agentId", "")
-            threshold = self._get_stuck_threshold(agent_id)
+            threshold = self._get_stuck_threshold(agent_id, override_default_threshold_sec)
             
             # 计算 idle 时间
             last_activity_str = session.get("lastActivityAt")
@@ -384,8 +402,10 @@ class SessionMonitor:
         
         return stuck_sessions
     
-    def _get_stuck_threshold(self, agent_id: str) -> int:
-        """获取角色的超时阈值"""
+    def _get_stuck_threshold(
+        self, agent_id: str, override_default_threshold_sec: Optional[int] = None
+    ) -> int:
+        """获取角色的超时阈值（仅对「无匹配角色」时使用 override_default_threshold_sec）。"""
         # 尝试匹配完整 agent_id
         if agent_id in STUCK_THRESHOLDS:
             return STUCK_THRESHOLDS[agent_id]
@@ -395,7 +415,9 @@ class SessionMonitor:
             if key != "_default" and key in agent_id:
                 return threshold
         
-        # 使用默认值
+        # 使用 CLI 覆盖或模块默认（不修改全局 STUCK_THRESHOLDS）
+        if override_default_threshold_sec is not None:
+            return int(override_default_threshold_sec)
         return STUCK_THRESHOLDS["_default"]
     
     # ── 状态变更 ──
@@ -613,13 +635,22 @@ class SessionMonitor:
         
         old_session = data["sessions"][target_index]
         
-        # 增加 retryCount（不超过 MAX_RETRIES）
-        retry_count = old_session.get("retryCount", 0)
-        if retry_count < MAX_RETRIES:
-            old_session["retryCount"] = retry_count + 1
+        # 增加 retryCount（不超过 MAX_RETRIES；损坏的大值先钳制）
+        try:
+            rc = int(old_session.get("retryCount", 0))
+        except (TypeError, ValueError):
+            rc = 0
+        rc = min(rc, MAX_RETRIES)
+        if rc < MAX_RETRIES:
+            old_session["retryCount"] = rc + 1
+        else:
+            old_session["retryCount"] = rc
         
         # 更新状态为 RETRYING
         old_session["status"] = SessionStatus.RETRYING.value
+        
+        if not isinstance(old_session.get("retryHistory"), list):
+            old_session["retryHistory"] = []
         
         # 添加到 retryHistory
         retry_entry = {

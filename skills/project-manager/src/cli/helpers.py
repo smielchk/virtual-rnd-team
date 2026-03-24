@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """CLI 辅助函数（阶段与审批相关）。"""
-import datetime
 import json
+import logging
 import os
 import sys
+from pathlib import Path
+from typing import Optional
 
+from src.utils.utc_time import utc_now
 from src.utils.error_codes import (
     ERR_PHASE_INVALID_TRANSITION,
     ERR_PHASE_NOT_FOUND,
@@ -76,6 +79,36 @@ def get_current_session_id() -> str:
     return os.getenv("PM_CURRENT_SESSION", "agent:pm:main")
 
 
+def resolve_existing_path_for_review(candidate: Path, logger: logging.Logger) -> Optional[Path]:
+    """
+    用于 approve 审核列表去重：路径存在则 ``resolve()``，失败则打 debug 并返回 ``None``。
+    """
+    if not candidate.exists():
+        return None
+    try:
+        return candidate.resolve()
+    except OSError as e:
+        logger.debug("无法解析审核路径（已忽略）: %s: %s", candidate, e)
+        return None
+
+
+def write_retry_notification_file(
+    notification_file: Path, notification: str, logger: logging.Logger
+) -> bool:
+    """
+    写入人工介入通知文件。成功返回 True；失败打 warning 并返回 False。
+    （调用方需已保证父目录可写或已创建。）
+    """
+    try:
+        with open(notification_file, "w", encoding="utf-8") as f:
+            f.write(notification)
+        logger.info("✅ 通知已保存: %s", notification_file)
+        return True
+    except Exception as e:
+        logger.warning("⚠️  保存通知文件失败: %s", e)
+        return False
+
+
 def write_approval_history(wf, phase, result) -> None:
     """写入审核历史到 approval_history.json。"""
     history_path = wf.approval_history_file
@@ -87,7 +120,7 @@ def write_approval_history(wf, phase, result) -> None:
     history.append({
         "phase": phase,
         "approver": "Human Expert",
-        "timestamp": datetime.datetime.utcnow().isoformat(),
+        "timestamp": utc_now().isoformat(),
         "status": "APPROVED",
         "items_reviewed": result.items_reviewed,
         "review_score": result.score if hasattr(result, "score") else None,

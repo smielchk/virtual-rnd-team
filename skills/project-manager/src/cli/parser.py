@@ -96,6 +96,11 @@ def build_parser() -> argparse.ArgumentParser:
     approve_parser.add_argument("--phase", required=True, 
                                choices=["discovery", "requirement", "design", "dev", "test"],
                                help="要审批的阶段")
+    approve_parser.add_argument(
+        "--skip-review",
+        action="store_true",
+        help="跳过 ReviewEngine 自动审核（仅紧急放行；需人工已确认产出物）",
+    )
 
     # check - 验证审批锁
     check_parser = subparsers.add_parser(

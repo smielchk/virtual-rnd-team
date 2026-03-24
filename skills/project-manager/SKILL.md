@@ -243,34 +243,48 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ## 5. 核心资产状态机结构 (State Schema)
 
-项目状态机物理存储于 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/workflow_state.json`，结构如下：
+**本节在 Skill 中的定位**：只写 PM/Agent **编排时必须遵守的约定**——状态文件路径、阶段**用词**、与「会话真源」的边界；**不**承担源码级说明（字段是否在某一函数内被读取等以仓库实现为准）。
+
+### 5.1 两套「阶段」用语（易错，须区分）
+
+- **`workflow_state.json` 里的 `current_phase`（工作流阶段）**  
+  - 仅与 **`pm phase-advance --phase`** 及阶段推进一致，有序列为：  
+    `discovery` → `requirement` → `architect` → `code` → `review` → `approve` → `merge`（未推进前可为 `null`）。  
+  - **禁止**把下面「门禁阶段名」直接当作 `current_phase` 抄进状态机。
+
+- **`pm approve` / `pm check` 的 `--phase`（门禁阶段名）**  
+  - 只能是：`discovery` | `requirement` | `design` | `dev` | `test`。  
+  - 与上一套**不是同一组字符串**；人类放行后，由 CLI **映射**到下一个工作流阶段再推进（勿手改 JSON 冒充进度）。
+
+### 5.2 `workflow_state.json`（项目编排状态）
+
+- **路径**：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/workflow_state.json`
+- **PM 须掌握的含义**（编排相关）：
+  - **`project_mode`**：`standard` 与 `incremental` 决定增量门禁等策略，勿混用。
+  - **`current_phase` / `current_session_id`**：当前工作流阶段与关联会话（含义见 §5.1）。
+  - **`artifacts`**：暂存产出物登记（类型、指纹、审批状态等）。
+  - **`checkpoints`**：阶段推进产生的检查点列表（排障、回溯时查阅）。
+
+以下为与当前初始化骨架一致的**结构示例**（具体键值以磁盘为准；旧项目可能多出历史字段）：
+
 ```json
 {
   "project_mode": "standard | incremental",
   "version": "3.9.0+",
-  "current_phase": "requirements | design | dev | test | review",
+  "current_phase": "discovery | requirement | architect | code | review | approve | merge | null",
   "current_session_id": "string | null",
-  "artifacts": {
-    "filename": {
-      "type": "requirements | design | src | tests | review | manifest",
-      "status": "PENDING_REVIEW | APPROVED | REJECTED",
-      "staging_path": "string",
-      "checksum": "sha256_hash",
-      "submitted_at": "ISO_TIMESTAMP"
-    }
-  },
-  "checkpoints": [
-    {
-      "phase": "string",
-      "timestamp": "ISO8601",
-      "artifacts": ["list of artifact names"],
-      "review_result": "object | null"
-    }
-  ]
+  "artifacts": {},
+  "decisions": [],
+  "checkpoints": [],
+  "phases": {},
+  "sessions": {}
 }
 ```
 
-会话注册表物理存储于 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/session_registry.json`，由 SessionMonitor 管理。
+### 5.3 `session_registry.json`（子任务会话真源）
+
+- **路径**：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/session_registry.json`
+- **规则**：**子代理会话的登记、卡死检测、重试链** 一律以本文件为准；**不要**用 `workflow_state.json` 里可能存在的 `sessions` 空对象推断现场任务。会话类 CLI 见 **§2.8** / **§6.1**。
 
 ---
 

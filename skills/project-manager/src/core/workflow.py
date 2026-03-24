@@ -2,7 +2,6 @@
 import os
 import json
 import logging
-import datetime
 import hashlib
 import fcntl
 import sys
@@ -17,6 +16,7 @@ from src.core.session_monitor import SessionMonitor
 from src.core.review_engine import ReviewEngine
 from src.core.retry_dispatcher import RetryDispatcher
 from src.utils.atomic_write import atomic_write_json, FileLock
+from src.utils.utc_time import utc_now
 
 # Path to the .env file in the skill directory
 ENV_PATH = Path(__file__).parent.parent.parent / ".env"
@@ -164,13 +164,14 @@ class WorkflowManager:
         return {
             "artifacts": {},
             "decisions": [],
-            "version": "3.7.6",
+            "version": "3.9.0+",
             "project_mode": mode,
             "current_phase": None,  # 首次阶段未设置
             "current_session_id": None,
             "checkpoints": [],
+            # 以下为迁移/扩展占位：当前 advance_phase / submit_artifact 等路径未读写
             "phases": {},
-            "sessions": {}
+            "sessions": {},
         }
     
     def _migrate_state(self):
@@ -252,12 +253,18 @@ class WorkflowManager:
         
         now = time.time()
         max_age_seconds = max_age_days * 24 * 3600
-        
-        # 第一步：删除超过 M 天的记录
-        within_age = [
-            cp for cp in checkpoints
-            if now - cp.get("timestamp", 0) < max_age_seconds
-        ]
+        # FORCE_ADVANCED 检查点延长保留（避免与「仅按天裁剪」冲突）
+        force_extra_seconds = 60 * 24 * 3600
+
+        def _within_age(cp: Dict) -> bool:
+            ts = cp.get("timestamp", 0)
+            age = now - ts
+            if cp.get("status") == "FORCE_ADVANCED":
+                return age < max_age_seconds + force_extra_seconds
+            return age < max_age_seconds
+
+        # 第一步：删除超过保留期的记录（强制推进类更久）
+        within_age = [cp for cp in checkpoints if _within_age(cp)]
         
         # 第二步：保留最近 N 条
         result = within_age[-max_count:] if len(within_age) > max_count else within_age
@@ -357,7 +364,7 @@ class WorkflowManager:
             "type": artifact_type,
             "creator": creator,
             "status": "PENDING_REVIEW",
-            "submitted_at": datetime.datetime.utcnow().isoformat(),
+            "submitted_at": utc_now().isoformat(),
             "staging_path": str(staging_path),
             "checksum": checksum
         }
@@ -438,7 +445,7 @@ class WorkflowManager:
             subprocess.run(["git", "add", "."], cwd=git_root, check=True, capture_output=True)
             
             # 3. Commit (Allow empty)
-            timestamp = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+            timestamp = utc_now().strftime("%Y-%m-%d %H:%M UTC")
             full_msg = f"feat(vrt): {commit_msg} [Auto-Promote]\n\nSynced at {timestamp} by VRT Manager."
             commit_res = subprocess.run(["git", "commit", "-m", full_msg, "--allow-empty"], cwd=git_root, capture_output=True, text=True)
             if commit_res.returncode != 0 and "nothing to commit" not in commit_res.stdout:
@@ -755,29 +762,27 @@ class WorkflowManager:
                 # 首次设置阶段，允许设置为任意阶段
                 pass
             else:
-                try:
-                    old_idx = PHASE_ORDER.index(old_phase)
-                    new_idx = PHASE_ORDER.index(new_phase)
-                    
-                    # 不允许回退
-                    if new_idx < old_idx:
-                        raise ValueError(
-                            f"不允许回退到已完成阶段 '{new_phase}'（当前阶段: '{old_phase}'）。"
-                            f"如需回退，请使用 --force 参数并说明原因。"
-                        )
-                    
-                    # 不允许跳过（只能推进到下一阶段）
-                    if new_idx > old_idx + 1:
-                        skipped_phases = PHASE_ORDER[old_idx + 1:new_idx]
-                        raise ValueError(
-                            f"不允许跳过中间阶段: {', '.join(skipped_phases)}。"
-                            f"如需跳过，请使用 --force 参数并说明原因。"
-                        )
-                except ValueError as e:
-                    # 如果 old_phase 不在 PHASE_ORDER 中，重新抛出
-                    if "not in list" in str(e):
-                        raise ValueError(f"当前阶段 '{old_phase}' 无效，请检查 workflow_state.json")
-                    raise
+                if old_phase not in PHASE_ORDER:
+                    raise ValueError(
+                        f"当前阶段 '{old_phase}' 无效，请检查 workflow_state.json"
+                    )
+                old_idx = PHASE_ORDER.index(old_phase)
+                new_idx = PHASE_ORDER.index(new_phase)
+
+                # 不允许回退
+                if new_idx < old_idx:
+                    raise ValueError(
+                        f"不允许回退到已完成阶段 '{new_phase}'（当前阶段: '{old_phase}'）。"
+                        f"如需回退，请使用 --force 参数并说明原因。"
+                    )
+
+                # 不允许跳过（只能推进到下一阶段）
+                if new_idx > old_idx + 1:
+                    skipped_phases = PHASE_ORDER[old_idx + 1:new_idx]
+                    raise ValueError(
+                        f"不允许跳过中间阶段: {', '.join(skipped_phases)}。"
+                        f"如需跳过，请使用 --force 参数并说明原因。"
+                    )
         
         # 更新当前阶段和 session
         self.state["current_phase"] = new_phase
@@ -785,7 +790,7 @@ class WorkflowManager:
         
         # [REQ-004 §4.2] 创建 checkpoint（每次推进都创建）
         checkpoint = {
-            "checkpoint_id": f"cp_{datetime.datetime.utcnow().strftime('%Y%m%d_%H%M%S')}_{os.urandom(4).hex()}",
+            "checkpoint_id": f"cp_{utc_now().strftime('%Y%m%d_%H%M%S')}_{os.urandom(4).hex()}",
             "phase": old_phase,  # 从哪个阶段推进而来（None 表示首次设置）
             "new_phase": new_phase,
             "timestamp": time.time(),
@@ -799,13 +804,13 @@ class WorkflowManager:
             checkpoint["status"] = "APPROVED"
             checkpoint["reviewScore"] = getattr(review_result, "score", None)
             checkpoint["reviewRecommendation"] = getattr(review_result, "recommendation", None)
-            checkpoint["approvedAt"] = datetime.datetime.utcnow().isoformat() + "Z"
+            checkpoint["approvedAt"] = utc_now().isoformat() + "Z"
         
         # [REQ-003] 如果使用 --force，记录原因
         if force and force_reason:
             checkpoint["status"] = "FORCE_ADVANCED"
             checkpoint["forceReason"] = force_reason
-            checkpoint["forcedAt"] = datetime.datetime.utcnow().isoformat() + "Z"
+            checkpoint["forcedAt"] = utc_now().isoformat() + "Z"
         
         # 确保 checkpoints 列表存在
         if "checkpoints" not in self.state:
