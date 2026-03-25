@@ -38,7 +38,7 @@ description: "业务分析师 (BA) 智能体。擅长需求获取、竞品调研
 **目标**: 编写清晰、独立的业务需求。
 **输出路径**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
 **模板**: 
-**必须**读取并使用以下模板作为强制基线: `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/analyst-agent/templates/prd_template.md`。 
+**必须**读取并使用以下模板作为强制基线: `${VRT_WORKSPACE_ROOT}/skills/analyst-agent/templates/prd_template.md`。 
 - **严禁**遗漏或重命名核心章节；如果不适用，请使用 "N/A (不适用)"。
 - 如果功能需要特定领域的分析，**鼓励**追加额外的专业章节。
 - 确保所有需求点均使用 `[REQ_[FEATURE]_xxx]` 格式。
@@ -47,7 +47,7 @@ description: "业务分析师 (BA) 智能体。擅长需求获取、竞品调研
 **目标**: 编写尊重存量逻辑约束的增量需求。
 **输出路径**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
 **模板**: 
-**必须**读取并使用以下模板作为强制基线: `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/analyst-agent/templates/prd_template.md`。 
+**必须**读取并使用以下模板作为强制基线: `${VRT_WORKSPACE_ROOT}/skills/analyst-agent/templates/prd_template.md`。 
 - 将来自 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/legacy_code_anatomy.md` 的 "业务上下文 (Business Context)" 合并到适用章节中。
 - 正确记录 "存量锚点" 及其影响。
 - **严禁**遗漏或重命名核心章节；如果不适用，请使用 "N/A (不适用)"。
