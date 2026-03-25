@@ -1,11 +1,22 @@
 ---
 name: project-manager
-description: "智能项目管理专家 v3.8.0 (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
+description: "智能项目管理专家 v3.9.0 (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
 ---
 
-# 项目经理 Skill (v3.8.0 Smart-Core)
+# 项目经理 Skill (v3.9.0 Smart-Core)
 
 专业研发项目管理与虚拟团队指挥官。
+
+---
+
+## 📋 工具与命令约定（PM 必读）
+
+PM 通过 **`pm`（`python3 src/main.py`）** 驱动物理状态机与可靠性引擎。**约定：CLI 实际行为与退出码以代码为准**（`src/cli/parser.py`、`src/cli/commands.py`、`src/utils/error_codes.py`）。若其他说明与运行结果不一致，以本 Skill 中的 **§2 SOP** 与 **§6（备查对照）** 为准。
+
+- **硬约束**：已由实现自动完成（例如 `approve` 内联 ReviewEngine、产出物发现、状态写入 `workflow_state.json`、`state-get` 校验 JSON 等），PM 不必再手写等效逻辑。
+- **软约束**：`session-*`、`retry-*`、`approve` / `check`、`phase-advance`、`state-*` 等须由 PM 在流程节点调用；**编排顺序见 §2.8–2.9**（**§6** 仅作命令与模块对照，供排障）。本节不展开 BA/SA/Dev/QA 分工、模板、E2E 门禁等（见 **§1–§3、§2.1–2.4**）。
+
+---
 
 ## 0. 严禁绕过工具链 (Zero Tolerance Policy)
 - **立项红线**: 任何新项目启动（Initiation），PM **严禁**使用底层 Shell 指令（如 `mkdir`, `touch`）手动拼凑目录。
@@ -21,6 +32,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **职责**: 需求细化与文档编写
 - **触发**: 收到原始/模糊需求时
 - **产出**: PRD `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
+- **会话注册**: PM 派发后**必须**调用 `SessionMonitor.register_session()` 注册，`agent_id="analyst-agent"`, `phase="requirements"`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径** (如 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/...`)，严禁使用相对路径。
 - **模板约束 [强制注入]**: PM 调用 `sessions_spawn` 唤醒 BA 时，**必须**在 `task` 中显式注入一条硬指令：“【模板强制】在分析前，你必须使用 `read` 工具读取模板文件 `${VRT_WORKSPACE_ROOT}/skills/analyst-agent/templates/prd_template.md`，并严格遵守其章节结构。”
 - **语言约束**: 任务指令必须显式要求 **简体中文 (Simplified Chinese)**。
@@ -41,6 +53,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (评审)**: 评审报告 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/cr_[FEATURE].md`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 - **语言约束**: 设计文档与评审报告必须使用 **简体中文**。
+- **会话注册**: PM 派发后**必须**调用 `SessionMonitor.register_session()` 注册，`agent_id="architect-agent"`, `phase` 按触发类型设为 `"analysis"`/`"design"`/`"review"`
 
 ### 1.3 👨‍💻 开发者 Agent (Coder)
 - **Agent ID**: `devops-agent` (复用全栈能力)
@@ -50,6 +63,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (源码)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`
 - **产出 (审计)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
+- **会话注册**: PM 派发后**必须**调用 `SessionMonitor.register_session()` 注册，`agent_id="devops-agent"`, `phase="dev"`
 
 ### 1.4 🧪 QA Agent (Tester)
 - **Agent ID**: `devops-agent` (复用全栈能力)
@@ -60,6 +74,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **产出 (报告)**: 验证日志与覆盖率报告 (Verification Log & Coverage Report)
 - **路径约束**: 任务指令中涉及的所有文件路径，必须使用**绝对路径**。
 - **语言约束**: 测试报告必须使用 **简体中文**。
+- **会话注册**: PM 派发后**必须**调用 `SessionMonitor.register_session()` 注册，`agent_id="devops-agent"`, `phase="test"`
 
 ---
 
@@ -88,8 +103,16 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 1. **子代理产出暂存 (Strict Staging)**:
    - 任何子代理（BA/SA/Dev/QA）产出的**初次物理文件**，严禁直接写入基线目录。
    - **Staging 产出要求 (Coder)**: 必须包含纯净代码与一份说明映射关系的 `traceability_manifest.json`。
-2. **PM 审核确认 (PM Verification)**:
-   - PM 收到子代理汇报后，必须在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 目录下执行物理文件存在性核实（无需指纹哈希校验，因为侧车机制已废除，防篡改由 Git 与物理权限接管）。
+2. **PM 审核确认 (PM Verification + ReviewEngine 自动审核) [v3.9.0 强化]**:
+   - PM 收到子代理汇报后，必须在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 目录下执行物理文件存在性核实。
+   - **ReviewEngine 自动审核 [强制]**: PM **必须**调用 `ReviewEngine.run_review()` 对子代理产出物进行自动审核：
+     - `artifact_type` 对应：`requirements`(PRD)、`design`(设计)、`src`(代码)、`review`(评审报告)、`test`(测试报告)
+     - `staging_path` 指向产出物在 `.staging/` 下的物理路径
+     - ReviewEngine 会自动调用 OutputProbe 检查产出完整性
+     - **审核结果处理**：
+       - `passed=True` → 继续流程
+       - `passed=False, blocking=True` → **立即拦截**，生成 REWORK 指令打回子代理重做，**不得提交人类审批**
+       - `passed=False, blocking=False` → 记录警告，可继续流程但须在汇报中明确告知人类
    - **ID Scanner 校验**: PM 仅对 `.staging/design_manifest.md` (SA的输出) 执行 PRD 锚点覆盖率扫描。
 3. **正式评审环节 (Peer Review)**:
    - PM 必须派生架构师任务进行 CR。SA/QA 必须抽查 Manifest 中的映射是否与源码逻辑真实吻合（防幻觉）。评审报告也必须先产出在 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 下。
@@ -137,9 +160,23 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 1. **全新项目**: PM 必须在独立目录下执行 `git init` 并创建全新的远程仓库。
 2. **存量项目**: PM 必须克隆原始远程仓库至项目目录，所有更新推送到原始仓库。
 
-### 2.8 异步监控协议 (Monitoring & Heartbeat)
-1. **存活轮询**: PM 通过 `sessions_list` 定时（默认 2min）轮询子代理任务状态。
-2. **僵尸任务拦截**: 若子代理超过 30min 无日志产出且未完成，标记为 `STUCK` 并通知人类。
+### 2.8 子代理会话与会话表 (`session-*`)
+
+- **用途**：在 `.staging/session_registry.json` 中追踪子任务，替代人工轮询；与 **§3.8 `status`** 同属「看清现场」能力。
+- **动作**：
+  1. **派发后登记**：每次 `sessions_spawn` 之后，执行 `openclaw pm session-register --repo [NAME] ...`，写清 agent、阶段、标签、摘要与预期产出路径。
+  2. **汇报时刷新**：收到子代理回执时，执行 `pm session-poll`，同步状态/进度（如 RUNNING、COMPLETED、FAILED）。
+  3. **收尾**：确认完成则 `pm session-complete` 并列出实际产出；失败则 `pm session-fail` 并写明原因。
+  4. **长任务巡检**：开发/设计等长耗时任务，每隔约 5–10 分钟执行 `pm session-detect-stuck`；阈值按角色大致为 BA 10min / SA 20min / Dev·QA 40min（默认 30min），依据 `lastActivityAt`。发现卡死则标记失败并接 **§2.9**。
+
+### 2.9 失败与重试 (`retry-*`)
+
+- **用途**：子任务 FAILED 或判为卡死后，按固定顺序走「分类 → 是否可重试 → 重派或请人」，避免静默丢单。
+- **动作**（顺序执行）：
+  1. **分类**：`pm retry-classify`，得到原因类型（常见：`TIMEOUT`、`TRUNCATED`、`API_RATE_LIMIT`、`UNKNOWN`）。
+  2. **决策**：`pm retry-decide`，判断是否还能重试；超限则不得再自动重派。
+  3. **重派**：若允许重试，`pm retry-prepare` 生成带上下文的增强任务说明，再 `sessions_spawn` 原 `agentId` 重派；新会话会挂在原会话的重试链上。
+  4. **升级人工**：若不可再重试，`pm retry-notify` 生成通知（含失败历史与可选操作），**必须**让人类可见，不得静默结束。
 
 ---
 
@@ -206,18 +243,66 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ## 5. 核心资产状态机结构 (State Schema)
 
-项目状态机物理存储于 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/workflow_state.json`，结构如下：
+**本节在 Skill 中的定位**：只写 PM/Agent **编排时必须遵守的约定**——状态文件路径、阶段**用词**、与「会话真源」的边界；**不**承担源码级说明（字段是否在某一函数内被读取等以仓库实现为准）。
+
+### 5.1 两套「阶段」用语（易错，须区分）
+
+- **`workflow_state.json` 里的 `current_phase`（工作流阶段）**  
+  - 仅与 **`pm phase-advance --phase`** 及阶段推进一致，有序列为：  
+    `discovery` → `requirement` → `architect` → `code` → `review` → `approve` → `merge`（未推进前可为 `null`）。  
+  - **禁止**把下面「门禁阶段名」直接当作 `current_phase` 抄进状态机。
+
+- **`pm approve` / `pm check` 的 `--phase`（门禁阶段名）**  
+  - 只能是：`discovery` | `requirement` | `design` | `dev` | `test`。  
+  - 与上一套**不是同一组字符串**；人类放行后，由 CLI **映射**到下一个工作流阶段再推进（勿手改 JSON 冒充进度）。
+
+### 5.2 `workflow_state.json`（项目编排状态）
+
+- **路径**：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/workflow_state.json`
+- **PM 须掌握的含义**（编排相关）：
+  - **`project_mode`**：`standard` 与 `incremental` 决定增量门禁等策略，勿混用。
+  - **`current_phase` / `current_session_id`**：当前工作流阶段与关联会话（含义见 §5.1）。
+  - **`artifacts`**：暂存产出物登记（类型、指纹、审批状态等）。
+  - **`checkpoints`**：阶段推进产生的检查点列表（排障、回溯时查阅）。
+
+以下为与当前初始化骨架一致的**结构示例**（具体键值以磁盘为准；旧项目可能多出历史字段）：
+
 ```json
 {
   "project_mode": "standard | incremental",
-  "version": "3.7.7+",
-  "artifacts": {
-    "filename": {
-      "type": "requirements | design | src | tests | review",
-      "status": "PENDING_REVIEW | APPROVED | REJECTED",
-      "checksum": "sha256_hash",
-      "submitted_at": "ISO_TIMESTAMP"
-    }
-  }
+  "version": "3.9.0+",
+  "current_phase": "discovery | requirement | architect | code | review | approve | merge | null",
+  "current_session_id": "string | null",
+  "artifacts": {},
+  "decisions": [],
+  "checkpoints": [],
+  "phases": {},
+  "sessions": {}
 }
 ```
+
+### 5.3 `session_registry.json`（子任务会话真源）
+
+- **路径**：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/session_registry.json`
+- **规则**：**子代理会话的登记、卡死检测、重试链** 一律以本文件为准；**不要**用 `workflow_state.json` 里可能存在的 `sessions` 空对象推断现场任务。会话类 CLI 见 **§2.8** / **§6.1**。
+
+---
+
+## 6. 命令与实现模块对照（备查）
+
+日常执行以 **§2.8–2.9** 的流程与 **`openclaw pm …`** 为准；本节仅说明「命令落在哪段代码上」，便于排障或与研发沟通，**不必背诵**。
+
+### 6.1 Session 类命令与 SessionMonitor
+
+- **用法**：即 **§2.8** 所列 `pm session-register` / `session-poll` / `session-complete` / `session-fail` / `session-detect-stuck`。
+- **动作**：读写 `.staging/session_registry.json`，实现为 `SessionMonitor`（`register_session`、`mark_completed`、`mark_failed`、`detect_stuck_sessions` 等）。PM 侧始终走 CLI，无需直接 import。
+
+### 6.2 审批与 ReviewEngine
+
+- **用法**：人类专家放行走 **§3.4** `pm approve`（或经 `openclaw` 包装的等价命令）。
+- **动作**：CLI 在 `approve` 路径内自动调用 `ReviewEngine.run_review` 按产出物类型做门禁；`passed=False` 且为阻断项时打回子代理，**不得**当作已过关送人类。PM 一般不直接调 Python API。
+
+### 6.3 Retry 类命令与 RetryDispatcher
+
+- **用法**：即 **§2.9** 所列 `pm retry-classify` / `retry-decide` / `retry-prepare` / `retry-notify`。
+- **动作**：实现为 `RetryDispatcher`（分类、退避、增强任务文案、人工通知等），与 **§2.9** 步骤一一对应；同样以 CLI 为唯一操作面即可。

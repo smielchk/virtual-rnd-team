@@ -58,6 +58,10 @@ cp skills/project-manager/.env.example skills/project-manager/.env
 }
 ```
 
+### 3.2 审核产物类型（`pm review --type`）
+
+支持的类型包括：`requirements`、`design`、`src`、`test`、`review`，以及 **`anatomy`**（解剖/结构化说明类产出，由 ReviewEngine 的 anatomy 检查清单处理）。
+
 ---
 
 ## 4. 全流程演示剧本 (End-to-End Demo Script)

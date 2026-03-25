@@ -2,20 +2,26 @@
 import os
 import json
 import logging
-import datetime
 import hashlib
 import fcntl
-import sys
 import subprocess
+import copy
 from pathlib import Path
+from typing import Dict
 from dotenv import load_dotenv
 from src.core.audit import AuditEngine
+from src.core.session_monitor import SessionMonitor
+from src.core.review_engine import ReviewEngine
+from src.core.retry_dispatcher import RetryDispatcher
+from src.utils.atomic_write import atomic_write_json
+from src.utils.utc_time import utc_now
+from src.core.workflow_reliability import WorkflowReliabilityMixin
 
 # Path to the .env file in the skill directory
 ENV_PATH = Path(__file__).parent.parent.parent / ".env"
 load_dotenv(ENV_PATH)
 
-class WorkflowManager:
+class WorkflowManager(WorkflowReliabilityMixin):
     """
     [VRT CORE v3.6.0] Unified Physical Orchestration Hub.
     Consolidates file staging, human approval gates, and automated ID traceability.
@@ -46,6 +52,11 @@ class WorkflowManager:
         
         # [V3.7.8-HARDEN] Enforce .gitignore for .staging
         self._ensure_gitignore()
+        
+        # [Step 4] Initialize reliability modules
+        self.session_monitor = SessionMonitor(str(self.project_workspace_root), self.logger)
+        self.review_engine = ReviewEngine(self.logger)
+        self.retry_dispatcher = RetryDispatcher(self.session_monitor, self.logger)
         
         self._load_state()
 
@@ -89,18 +100,44 @@ class WorkflowManager:
         return self.project_workspace_root
 
     def _load_state(self):
-        """Loads state with mandatory file locking."""
+        """
+        [REQ-004] 加载状态并进行数据迁移
+        
+        策略：
+        1. 使用文件锁确保并发安全
+        2. 如果文件损坏，使用默认值
+        3. 自动迁移旧版本数据（补全缺失字段）
+        """
         if self.state_file.exists():
-            with open(self.state_file, 'r') as f:
-                try:
-                    fcntl.flock(f, fcntl.LOCK_SH)
+            # 使用文件锁读取
+            lock_path = str(self.state_file) + ".lock"
+            lock_file = None
+            
+            try:
+                lock_file = open(lock_path, 'w')
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_SH)
+                
+                with open(self.state_file, 'r', encoding='utf-8') as f:
                     self.state = json.load(f)
-                    # [V3.6.1] Self-heal project mode if missing
-                    if "project_mode" not in self.state:
-                        self.state["project_mode"] = "standard"
-                    fcntl.flock(f, fcntl.LOCK_UN)
-                except Exception:
-                    self.state = {"artifacts": {}, "decisions": [], "version": "3.7.5", "project_mode": "standard"}
+                
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+                lock_file.close()
+                lock_file = None
+                
+            except Exception as e:
+                self.logger.warning(f"加载状态失败（使用默认值）: {e}")
+                self.state = self._get_default_state()
+                
+            finally:
+                if lock_file:
+                    try:
+                        fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+                        lock_file.close()
+                    except Exception:
+                        pass
+            
+            # [REQ-004 §4.7] 数据迁移：补全缺失字段
+            self._migrate_state()
         else:
             # [V3.7.6-AUTO] Intelligent Mode Inference
             # If .git exists, it's likely an existing repo -> Incremental Mode
@@ -109,9 +146,58 @@ class WorkflowManager:
                 inferred_mode = "incremental"
                 self.logger.info(f"Existing git repo detected. Auto-setting mode to '{inferred_mode}'.")
             
-            self.state = {"artifacts": {}, "decisions": [], "version": "3.7.6", "project_mode": inferred_mode}
+            self.state = self._get_default_state(inferred_mode)
             # [V3.9.2-FIX] Explicitly write the skeleton to disk so it's visible
             self._save_state()
+    
+    def _get_default_state(self, mode: str = "standard") -> Dict:
+        """
+        [REQ-004] 获取默认状态结构
+        
+        Args:
+            mode: 项目模式（"standard" 或 "incremental"）
+            
+        Returns:
+            默认状态字典
+        """
+        return {
+            "artifacts": {},
+            "decisions": [],
+            "version": "3.9.0+",
+            "project_mode": mode,
+            "current_phase": None,  # 首次阶段未设置
+            "current_session_id": None,
+            "checkpoints": [],
+            # 以下为迁移/扩展占位：当前 advance_phase / submit_artifact 等路径未读写
+            "phases": {},
+            "sessions": {},
+        }
+    
+    def _migrate_state(self):
+        """
+        [REQ-004 §4.7] 数据迁移：补全缺失字段
+        
+        在 _load_state() 中执行，静默自动补全缺失字段。
+        """
+        MIGRATION_DEFAULTS = {
+            "project_mode": "standard",
+            "current_phase": None,
+            "current_session_id": None,
+            "checkpoints": [],
+            "phases": {},
+            "sessions": {}
+        }
+        
+        migrated = False
+        for key, default in MIGRATION_DEFAULTS.items():
+            if key not in self.state:
+                self.state[key] = copy.deepcopy(default)
+                self.logger.warning(f"[迁移] workflow_state.json 缺少字段 '{key}'，已初始化为默认值")
+                migrated = True
+        
+        # 如果进行了迁移，立即保存（下次写入会持久化）
+        if migrated:
+            self.logger.info(f"[迁移] 数据迁移完成，将在下次保存时持久化")
 
     def set_project_mode(self, mode):
         """[MODE_SENSITIVE] Sets the project to 'standard' or 'incremental'."""
@@ -121,11 +207,20 @@ class WorkflowManager:
             self.logger.info(f"Project mode set to: {mode}")
 
     def _save_state(self):
-        """Saves state with exclusive file locking."""
-        with open(self.state_file, 'w') as f:
-            fcntl.flock(f, fcntl.LOCK_EX)
-            json.dump(self.state, f, indent=2)
-            fcntl.flock(f, fcntl.LOCK_UN)
+        """
+        [REQ-004] 使用原子写入保存状态
+        
+        策略：
+        1. 使用文件锁确保并发安全
+        2. 使用 tempfile + os.rename 实现原子写入
+        3. 失败时不破坏原有数据
+        """
+        try:
+            # 使用原子写入（内部已包含文件锁）
+            atomic_write_json(self.state_file, self.state, self.logger)
+        except Exception as e:
+            self.logger.error(f"保存状态失败: {e}")
+            raise
 
     def _generate_checksum(self, content):
         if isinstance(content, str):
@@ -153,12 +248,23 @@ class WorkflowManager:
         """[V3.7.4-SOP] Ensures 'Discovery First' for Incremental projects."""
         if self.state.get("project_mode") != "incremental":
             return True, "Standard mode: no discovery required."
-            
-        discovery_report = self.project_workspace_root / "docs/reviews/legacy_code_anatomy.md"
-        if not discovery_report.exists():
-            return False, "🚨 SOP VIOLATION: Incremental projects require 'Discovery First'. Run SA discovery task to produce 'legacy_code_anatomy.md' before analysis."
-        
-        return True, str(discovery_report)
+
+        # Baseline (post-promote) or physical staging (pre-promote) — same artifact, two coordinates
+        name = "legacy_code_anatomy.md"
+        candidates = [
+            self.project_workspace_root / "docs/reviews" / name,
+            self.project_staging_dir / "reviews" / name,
+            self.project_staging_dir / name,
+        ]
+        for discovery_report in candidates:
+            if discovery_report.exists():
+                return True, str(discovery_report)
+
+        return False, (
+            "🚨 SOP VIOLATION: Incremental projects require 'Discovery First'. "
+            "Run SA discovery task to produce 'legacy_code_anatomy.md' under "
+            "`.staging/reviews/` or `docs/reviews/` before analysis."
+        )
 
     def submit_artifact(self, artifact_type, file_path, creator):
         """Registers and moves an artifact to Staging with fingerprinting."""
@@ -178,7 +284,7 @@ class WorkflowManager:
             "type": artifact_type,
             "creator": creator,
             "status": "PENDING_REVIEW",
-            "submitted_at": datetime.datetime.utcnow().isoformat(),
+            "submitted_at": utc_now().isoformat(),
             "staging_path": str(staging_path),
             "checksum": checksum
         }
@@ -259,7 +365,7 @@ class WorkflowManager:
             subprocess.run(["git", "add", "."], cwd=git_root, check=True, capture_output=True)
             
             # 3. Commit (Allow empty)
-            timestamp = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+            timestamp = utc_now().strftime("%Y-%m-%d %H:%M UTC")
             full_msg = f"feat(vrt): {commit_msg} [Auto-Promote]\n\nSynced at {timestamp} by VRT Manager."
             commit_res = subprocess.run(["git", "commit", "-m", full_msg, "--allow-empty"], cwd=git_root, capture_output=True, text=True)
             if commit_res.returncode != 0 and "nothing to commit" not in commit_res.stdout:
@@ -348,8 +454,12 @@ class WorkflowManager:
 
             # B. Promote loose valid files in .staging root
             for file_path in self.project_staging_dir.iterdir():
-                if file_path.is_file() and file_path.name not in ["workflow_state.json", "approval_history.json"] and not file_path.name.endswith(".sha256"):
-                    
+                if file_path.is_file() and file_path.name not in [
+                    "workflow_state.json",
+                    "approval_history.json",
+                    "session_registry.json",
+                ] and not file_path.name.endswith(".sha256"):
+
                     # [V3.9.5-INTERNAL] Filter out internal VRT manifests from promotion
                     if file_path.name in ["design_manifest.md", "legacy_code_anatomy.md"]:
                         continue
