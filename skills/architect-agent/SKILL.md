@@ -67,7 +67,7 @@ description: "系统架构师 (SA) 智能体。擅长深度技术设计，将 PR
 **输出 1**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
 **输出 2**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md`
 **内容**: 
-**必须**读取并使用以下模板作为强制基线: `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/architect-agent/templates/design_template.md`。
+**必须**读取并使用以下模板作为强制基线: `${VRT_WORKSPACE_ROOT}/skills/architect-agent/templates/design_template.md`。
 - **严禁**遗漏或重命名核心章节；如果不适用，请使用 "N/A (不适用)"。
 - 如果特定功能需要特定领域的分析，**鼓励**追加额外的专业章节。
 - 确保所有指向 `[REQ_[FEATURE]_xxx]` 的追溯映射都是准确的。
@@ -79,7 +79,7 @@ description: "系统架构师 (SA) 智能体。擅长深度技术设计，将 PR
 **输入**: 读取已批准的 PRD (`[REQ_[FEATURE]_xxx]`) + 已批准的解剖报告 (来自 `.staging/`)。
 **输出 1**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/[FEATURE]_design.md`
 **内容**: 
-**必须**读取并使用以下模板作为强制基线: `${VRT_WORKSPACE_ROOT}/virtual-rnd-team/skills/architect-agent/templates/design_template.md`。
+**必须**读取并使用以下模板作为强制基线: `${VRT_WORKSPACE_ROOT}/skills/architect-agent/templates/design_template.md`。
 - 详细说明显示与遗留代码交互的流程图 (Mermaid)。
 - 提供 API、数据库的全面变更，以及映射回 PRD 的逻辑。
 - **严禁**遗漏或重命名核心章节；如果不适用，请使用 "N/A (不适用)"。
