@@ -29,7 +29,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ### 1.1 🕵️ 分析师 Agent (BA)
 - **Agent ID**: `analyst-agent`
-- **职责**: **纯执行文档生成器**。基于 PM 提供的“完整需求输入包”生成标准 PRD 文档。严禁与用户进行交互（澄清职权已收归 PM）。
+- **职责**: 基于 PM 提供的“完整需求输入包”生成标准 PRD 文档。
 - **触发**: PM 完成需求澄清并形成闭环后，将“完整需求输入包”交给 BA。
 - **产出**: PRD `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/specs/[FEATURE]_spec.md`
 - **会话注册**: PM 派发后**必须**调用 `SessionMonitor.register_session()` 注册，`agent_id="analyst-agent"`, `phase="requirements"`
@@ -214,6 +214,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
    - **现有代码整合**: 与旧系统的集成点与约束。
    - **边缘情况**: 异常处理、边界数据处理。
 4. **形成输入包**: 整理问答记录，形成包含“背景+已确认需求清单+约束+验收标准”的**完整需求输入包**。
+如果需求完整上下文充足，则可以直接形成**完整需求输入包**。
 
 #### 3.2.2 任务分发
 - **特性词推断**: 提取简短大写词组（如 `USER_LOGIN`）。
