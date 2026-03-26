@@ -192,7 +192,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
      - 若目录为空或仅为代码仓空壳，才允许执行：`openclaw pm init --repo [NAME] --mode standard`
 - **动作**: 物理创建 `${VRT_WORKSPACE_ROOT}/projects/[NAME]` 及其子目录，按探查结果初始化 `${VRT_WORKSPACE_ROOT}/projects/[NAME]/.staging/workflow_state.json`。
 
-### 3.2 需求路由与澄清 (`route_req`)
+### 3.2 需求澄清与任务分发 (`route_req`)
 **PM 是需求澄清的唯一入口**。PM 接收到模糊需求时，严禁直接转发给 BA。
 
 #### 3.2.1 需求澄清流程 (PM Duty)
@@ -217,8 +217,8 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 如果需求完整上下文充足，则可以直接形成**完整需求输入包**。
 
 #### 3.2.2 任务分发
-- **特性词推断**: 提取简短大写词组（如 `USER_LOGIN`）。
-- **分发给 BA**: 调用 `sessions_spawn` (agentId: `analyst-agent`)，将**完整需求输入包**交给 BA。BA 此时仅执行文档生成。
+- **特性词推断**: 当人类用户使用自然语言下达需求时，PM 仅需利用自身思维提取/推断出一个简短的大写特性词组（如 `LOGIN`, `PAYMENT`, `UNDO`），以此作为物理目录和文件名的隔离边界。
+- **需求分发**: PM 必须通过 `sessions_spawn` (指定 `agentId: "analyst-agent"`)，将**完整需求输入包**和“推断出的特性词组”打包发送给 BA。由 BA 独占完成 PRD 编写与 `[REQ_[FEATURE]_xxx]` 锚点生成，产出物理文件。
 
 ### 3.3 物理审计 (`audit`)
 - **动作**: 针对不同输出件，执行差异化的物理拦截（不再区分 Standard 或 Incremental 模式）：
