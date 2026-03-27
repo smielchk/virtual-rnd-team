@@ -42,18 +42,50 @@ def run_init(args, wf, ctx):
     gitignore_path = wf.project_workspace_root / ".gitignore"
     if not gitignore_path.exists():
         with open(gitignore_path, "w") as f:
-            f.write(".staging/\n.env\n__pycache__/\n*.pyc\nvenv/\n.venv/\n*.log\n*.sha256\n")
+            f.write(".staging/\n.env\n__pycache__/\n*.pyc\nvenv/\n.venv/\n*.log\n*.sha256\nworkflow_state.json.lock\n.gitkeep\n")
         logger.info("✅ Created .gitignore with Hardened filters.")
 
     if args.mode:
         wf.set_project_mode(args.mode)
 
+    remote_url = ""
     try:
         if provider == "gitcode":
             connector = GitCodeConnector(logger=logger)
             connector.create_repo(full_repo_path, description=args.desc)
+            # Fetch token to construct authenticated URL
+            import os
+            token = os.environ.get("GITCODE_TOKEN", "")
+            remote_url = f"https://oauth2:{token}@gitcode.com/{full_repo_path}.git" if token else f"https://gitcode.com/{full_repo_path}.git"
         else:
             subprocess.run(["gh", "repo", "create", full_repo_path, "--private", "--add-readme"], check=False)
+            remote_url = f"https://github.com/{full_repo_path}.git"
         logger.info(f"✅ Remote repository ready: {full_repo_path}")
     except Exception as e:
         logger.warning(f"Repo creation skipped/failed: {e}")
+
+    # Local Git initialization and tracking
+    repo_dir = str(wf.project_workspace_root)
+    try:
+        if not (wf.project_workspace_root / ".git").exists():
+            subprocess.run(["git", "init"], cwd=repo_dir, check=True, capture_output=True)
+            logger.info("✅ Local git repository initialized.")
+            
+        if remote_url:
+            # Check if remote exists
+            remotes = subprocess.run(["git", "remote"], cwd=repo_dir, capture_output=True, text=True).stdout
+            if "origin" in remotes:
+                subprocess.run(["git", "remote", "remove", "origin"], cwd=repo_dir, check=True)
+            subprocess.run(["git", "remote", "add", "origin", remote_url], cwd=repo_dir, check=True)
+            logger.info("✅ Remote 'origin' configured.")
+            
+            # Initial commit to allow setting upstream
+            subprocess.run(["git", "add", "."], cwd=repo_dir, check=True)
+            # Only commit if there are changes
+            status = subprocess.run(["git", "status", "--porcelain"], cwd=repo_dir, capture_output=True, text=True).stdout
+            if status.strip():
+                subprocess.run(["git", "commit", "-m", "chore: initial commit"], cwd=repo_dir, check=True, capture_output=True)
+                subprocess.run(["git", "push", "-u", "origin", "master"], cwd=repo_dir, check=True, capture_output=True)
+                logger.info("✅ Initial commit pushed and tracking branch set.")
+    except Exception as e:
+        logger.error(f"Failed to setup local git tracking: {e}")

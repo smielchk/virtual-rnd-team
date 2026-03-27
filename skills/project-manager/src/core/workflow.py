@@ -63,7 +63,7 @@ class WorkflowManager(WorkflowReliabilityMixin):
     def _ensure_gitignore(self):
         """[HARDENED v3.8.2] Physically ensures .staging/ and *.sha256 are ignored by git."""
         gitignore_path = self.project_workspace_root / ".gitignore"
-        ignore_entries = [".staging/", "*.sha256"]
+        ignore_entries = [".staging/", "*.sha256", "workflow_state.json.lock", ".gitkeep"]
         
         try:
             if not gitignore_path.exists():
