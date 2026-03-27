@@ -64,28 +64,33 @@ def run_init(args, wf, ctx):
     except Exception as e:
         logger.warning(f"Repo creation skipped/failed: {e}")
 
-    # Local Git initialization and tracking
+    # Local Git initialization and tracking (strictly isolated to standard new projects)
     repo_dir = str(wf.project_workspace_root)
-    try:
-        if not (wf.project_workspace_root / ".git").exists():
+    is_incremental = getattr(args, "mode", None) == "incremental"
+    has_git = (wf.project_workspace_root / ".git").exists()
+    
+    if not has_git and not is_incremental:
+        try:
             subprocess.run(["git", "init"], cwd=repo_dir, check=True, capture_output=True)
             logger.info("✅ Local git repository initialized.")
             
-        if remote_url:
-            # Check if remote exists
-            remotes = subprocess.run(["git", "remote"], cwd=repo_dir, capture_output=True, text=True).stdout
-            if "origin" in remotes:
-                subprocess.run(["git", "remote", "remove", "origin"], cwd=repo_dir, check=True)
-            subprocess.run(["git", "remote", "add", "origin", remote_url], cwd=repo_dir, check=True)
-            logger.info("✅ Remote 'origin' configured.")
-            
-            # Initial commit to allow setting upstream
-            subprocess.run(["git", "add", "."], cwd=repo_dir, check=True)
-            # Only commit if there are changes
-            status = subprocess.run(["git", "status", "--porcelain"], cwd=repo_dir, capture_output=True, text=True).stdout
-            if status.strip():
-                subprocess.run(["git", "commit", "-m", "chore: initial commit"], cwd=repo_dir, check=True, capture_output=True)
-                subprocess.run(["git", "push", "-u", "origin", "master"], cwd=repo_dir, check=True, capture_output=True)
-                logger.info("✅ Initial commit pushed and tracking branch set.")
-    except Exception as e:
-        logger.error(f"Failed to setup local git tracking: {e}")
+            if remote_url:
+                # Check if remote exists
+                remotes = subprocess.run(["git", "remote"], cwd=repo_dir, capture_output=True, text=True).stdout
+                if "origin" in remotes:
+                    subprocess.run(["git", "remote", "remove", "origin"], cwd=repo_dir, check=True)
+                subprocess.run(["git", "remote", "add", "origin", remote_url], cwd=repo_dir, check=True)
+                logger.info("✅ Remote 'origin' configured.")
+                
+                # Initial commit to allow setting upstream
+                subprocess.run(["git", "add", "."], cwd=repo_dir, check=True)
+                # Only commit if there are changes
+                status = subprocess.run(["git", "status", "--porcelain"], cwd=repo_dir, capture_output=True, text=True).stdout
+                if status.strip():
+                    subprocess.run(["git", "commit", "-m", "chore: initial commit"], cwd=repo_dir, check=True, capture_output=True)
+                    subprocess.run(["git", "push", "-u", "origin", "master"], cwd=repo_dir, check=True, capture_output=True)
+                    logger.info("✅ Initial commit pushed and tracking branch set.")
+        except Exception as e:
+            logger.error(f"Failed to setup local git tracking: {e}")
+    else:
+        logger.info("ℹ️ Skipped local Git initialization (Incremental mode or .git already exists).")
