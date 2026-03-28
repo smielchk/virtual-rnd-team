@@ -148,3 +148,16 @@ pip install requests python-dotenv
 ---
 **版本**: 3.7.2 (依赖完备版)
 **签发人**: 老K经理 (Manager Old K)
+
+## 7. 📊 可视化监控面板 (OpenClaw Agent Dashboard)
+
+为 VRT 提供配套的 Web 可视化监控能力，实时展示多 Agent 协作状态、会话日志、工具调用链路等关键运行指标。
+
+- **项目地址**: [openclaw-agent-dashboard](https://github.com/Umarchen/openclaw-agent-dashboard)
+- **安装方式**: 在 OpenClaw 环境中执行以下命令即可一键安装：
+
+```bash
+openclaw plugins install openclaw-agent-dashboard@latest
+```
+
+安装完成后，Dashboard 将随 Gateway 自动启动，通过本地浏览器访问控制面板即可监控整个虚拟研发团队的实时运行状态。
