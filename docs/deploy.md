@@ -146,8 +146,6 @@ pip install requests python-dotenv
 如果老K 能正确列出上述四个 Agent 且不报错，且物理路径核验正常，则部署成功。
 
 ---
-**版本**: 3.7.2 (依赖完备版)
-**签发人**: 老K经理 (Manager Old K)
 
 ## 7. 📊 可视化监控面板 (OpenClaw Agent Dashboard)
 
@@ -161,3 +159,7 @@ openclaw plugins install openclaw-agent-dashboard@latest
 ```
 
 安装完成后，Dashboard 将随 Gateway 自动启动，通过本地浏览器访问控制面板即可监控整个虚拟研发团队的实时运行状态。
+
+---
+**版本**: 3.8.0 (Smart-Core)
+**签发人**: 老K经理 (Manager Old K)
