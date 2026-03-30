@@ -4,7 +4,7 @@
 
 ## 🌟 核心价值
 *   **物理隔离 (Strict Staging)**：所有产出先入 `.staging` 暂存区，通过原子晋升锁拦截污染，保障基线绝对纯净。
-*   **解耦追溯 (Decoupled Traceability)**：废除侵入式的源码内联注释。通过独立的 `traceability_manifest.md` 物理桥接需求与代码，100% 释放 AI 编码算力。
+*   **解耦追溯 (Decoupled Traceability)**：废除侵入式的源码内联注释。通过独立的 `traceability_manifest.json` 物理桥接需求与代码，100% 释放 AI 编码算力。
 *   **防幻觉审查 (Anti-Hallucination Lock)**：架构师 (SA) 强制执行“账实比对”交叉审查，拒绝伪造映射，没有 `[SA_APPROVED]` 物理签章严禁代码合入基线。
 *   **数据完整性 (GitOps Integrity)**：废弃低效的本地哈希侧车，拥抱基于内存态哈希校验与 Git 原生状态监控的轻量级防篡改机制。
 
