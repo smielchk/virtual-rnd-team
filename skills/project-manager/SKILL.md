@@ -188,8 +188,8 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
   1. **资产就位 (Acquisition)**: 若为远端项目，必须先通过 `exec` 执行 `git clone` 将代码拉取到本地。若为本地已有项目，必须明确其绝对路径。
   2. **物理探查 (Probing)**: PM 必须调用 `exec` (使用 `ls -la` 或 `tree`) 强行查看目标目录内容。
   3. **事实断言 (Assertion)**: 
-     - 若目录内包含业务资产（如 `src/`, `package.json`, `*.py` 等，排除 `.git` 与 `README`），则**强制认定为增量开发**，执行：`openclaw pm init --repo [NAME] --mode incremental`
-     - 若目录为空或仅为代码仓空壳，才允许执行：`openclaw pm init --repo [NAME] --mode standard`
+     - 若目录内包含 `.git` 目录或业务资产（如 `src/`、`package.json`、`pyproject.toml` 等），满足任一即**强制认定为增量开发**，执行：`openclaw pm init --repo [NAME] --mode incremental`
+     - 若目录为空或仅为代码仓空壳（无 `.git` 且无业务资产），才允许执行：`openclaw pm init --repo [NAME] --mode standard`
 - **动作**: 物理创建 `${VRT_WORKSPACE_ROOT}/projects/[NAME]` 及其子目录，按探查结果初始化 `${VRT_WORKSPACE_ROOT}/projects/[NAME]/.staging/workflow_state.json`。
 
 ### 3.2 需求澄清与任务分发 (`route_req`)

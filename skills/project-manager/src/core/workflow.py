@@ -140,11 +140,24 @@ class WorkflowManager(WorkflowReliabilityMixin):
             self._migrate_state()
         else:
             # [V3.7.6-AUTO] Intelligent Mode Inference
-            # If .git exists, it's likely an existing repo -> Incremental Mode
+            # If .git exists OR business assets detected -> Incremental Mode
             inferred_mode = "standard"
-            if (self.project_workspace_root / ".git").exists():
+            has_git = (self.project_workspace_root / ".git").exists()
+            has_business_assets = any(
+                (self.project_workspace_root / d).exists()
+                for d in ["src", "lib", "app", "pkg"]
+            ) or any(
+                (self.project_workspace_root / f).exists()
+                for f in ["package.json", "pyproject.toml", "pom.xml", "go.mod", "Cargo.toml", "requirements.txt", "Makefile"]
+            )
+            if has_git or has_business_assets:
                 inferred_mode = "incremental"
-                self.logger.info(f"Existing git repo detected. Auto-setting mode to '{inferred_mode}'.")
+                reason = []
+                if has_git:
+                    reason.append(".git directory found")
+                if has_business_assets:
+                    reason.append("business assets detected")
+                self.logger.info(f"Incremental mode inferred: {', '.join(reason)}")
             
             self.state = self._get_default_state(inferred_mode)
             # [V3.9.2-FIX] Explicitly write the skeleton to disk so it's visible
