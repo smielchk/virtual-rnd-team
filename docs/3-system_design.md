@@ -319,6 +319,259 @@ discovery → requirement → architect → code → review → approve → merg
 - **环境变量**: `VRT_WORKSPACE_ROOT`、`VRT_SC_PROVIDER`、`VRT_SC_NAMESPACE`、`GITHUB_TOKEN`、`GITCODE_TOKEN`
 
 ---
+
+## 11. 数据流与状态机设计 (Data Flow & State Machine)
+
+> **与 §5 的关系**: §5 为精炼概览，本节为完整实现级细节，含 Mermaid 图、JSON 结构定义及端到端时序。
+
+### 11.1 研发生命周期状态机
+
+> **⚠️ 阶段命名说明**：本状态机使用工作流阶段名（`current_phase`），与门禁阶段名（`--phase` 参数）不同。详见 §11.4 对照表。
+
+```mermaid
+stateDiagram-v2
+    [*] --> discovery: pm init --mode incremental
+    discovery --> requirement: Anatomy完成
+    discovery --> requirement: pm init --mode standard (跳过)
+    requirement --> architect: approve requirement
+    requirement --> requirement: Rework
+    architect --> code: approve design
+    architect --> architect: Rework
+    code --> review: Code + Manifest完成
+    review --> approve: CR Pass [SA_APPROVED]
+    review --> code: CR Fail
+    approve --> merge: approve dev
+    approve --> code: Test Fail
+    merge --> [*]: promote --final
+
+    note right of discovery: SA存量解剖\nlegacy_code_anatomy.md
+    note right of requirement: BA产PRD\n需求锚点审计
+    note right of architect: SA产TDD\n设计引证审计
+    note right of code: Coder实现\ntraceability_manifest.json
+    note right of review: SA执行CR\n物理签章[SA_APPROVED]
+    note right of approve: QA测试\n回归+功能验证
+    note right of merge: 全家桶核对\n原子晋升到基线
+```
+
+### 11.4 阶段命名对照表（易混淆，必读）
+
+> **关键区分**：工作流阶段（`workflow_state.json` 的 `current_phase`）与门禁阶段（`pm approve/check --phase` 参数）使用**不同的命名空间**。
+
+| 用途 | 字段/参数 | 可选值 |
+|------|-----------|--------|
+| **工作流阶段** (`current_phase`) | | `discovery` → `requirement` → `architect` → `code` → `review` → `approve` → `merge` |
+| **门禁阶段** (`--phase`) | | `discovery` \| `requirement` \| `design` \| `dev` \| `test` |
+
+**映射关系**：
+
+| 工作流阶段 | 对应门禁阶段 | 说明 |
+|------------|--------------|------|
+| `discovery` | `discovery` | 存量逻辑解剖（仅 incremental 模式） |
+| `requirement` | `requirement` | 需求分析阶段 |
+| `architect` | `design` | 架构设计阶段 |
+| `code` | `dev` | 编码实现阶段 |
+| `review` | `dev`（同一门禁） | 代码评审（属于 dev 阶段的一部分） |
+| `approve` | `test` | 测试验收阶段 |
+| `merge` | 无（最终晋升） | 原子晋升到基线 |
+
+**常见错误**：
+- ❌ `pm approve --phase architect` — 门禁阶段没有 `architect`
+- ❌ `workflow_state.json` 中写入 `current_phase: "design"` — 工作流阶段应为 `architect`
+- ✅ `pm approve --phase design` + `workflow_state.current_phase: "architect"`
+
+### 11.2 workflow_state.json 结构（项目编排状态）
+
+> **⚠️ 重要区分**：本文件存储项目工作流状态，**门禁审批记录存储在独立的 `approval_history.json`**。
+
+**文件路径**：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/workflow_state.json`
+
+**实际实现结构**（基于 `workflow.py:_get_default_state()`）：
+
+```json
+{
+  "project_mode": "standard | incremental",
+  "version": "3.9.0+",
+  "current_phase": "discovery | requirement | architect | code | review | approve | merge | null",
+  "current_session_id": "string | null",
+  "artifacts": {
+    "[file_name]": {
+      "type": "requirements | design | src | manifest | review | test",
+      "creator": "Agent ID",
+      "status": "PENDING_REVIEW | APPROVED",
+      "submitted_at": "ISO-8601",
+      "staging_path": ".staging/...",
+      "checksum": "sha256:..."
+    }
+  },
+  "decisions": [],
+  "checkpoints": [
+    {
+      "phase": "requirement",
+      "timestamp": "ISO-8601",
+      "session_id": "..."
+    }
+  ],
+  "phases": {},
+  "sessions": {}
+}
+```
+
+**字段说明**：
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `project_mode` | string | 研发模式：`standard`（新项目）或 `incremental`（存量项目） |
+| `current_phase` | string | 当前工作流阶段（见 §11.4 阶段命名对照表） |
+| `current_session_id` | string | 当前关联的子代理会话 ID |
+| `artifacts` | dict | 暂存产出物登记表（文件名 → 元数据） |
+| `checkpoints` | array | 阶段推进产生的检查点列表 |
+
+### 11.2.1 approval_history.json 结构（门禁审批记录）
+
+> **⚠️ 关键**：门禁状态**不在** `workflow_state.json` 中，而是存储在此独立文件。
+
+**文件路径**：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/approval_history.json`
+
+**结构示例**：
+
+```json
+[
+  {
+    "phase": "requirement",
+    "status": "APPROVED",
+    "timestamp": "2026-04-01T10:00:00Z",
+    "approver": "human_expert",
+    "comment": "PRD 审核通过"
+  },
+  {
+    "phase": "design",
+    "status": "APPROVED",
+    "timestamp": "2026-04-01T14:00:00Z",
+    "approver": "human_expert",
+    "comment": "设计方案符合预期"
+  },
+  {
+    "phase": "dev",
+    "status": "APPROVED",
+    "timestamp": "2026-04-02T09:00:00Z",
+    "approver": "human_expert",
+    "comment": "CR 通过，代码质量达标"
+  }
+]
+```
+
+**门禁检查方法**（`workflow.py:check_human_approval()`）：
+
+```python
+def check_human_approval(self, phase):
+    """物理验证指定阶段是否已被人类专家 APPROVED"""
+    if not self.approval_history_file.exists():
+        return False, "No approval history found"
+    with open(self.approval_history_file, "r") as f:
+        history = json.load(f)
+    approved = any(
+        entry.get("phase") == phase and entry.get("status") == "APPROVED"
+        for entry in history
+    )
+    return approved, f"Phase {phase} is {'approved' if approved else 'not approved'}"
+```
+
+### 11.2.2 session_registry.json 结构（子任务会话真源）
+
+> 子代理会话的登记、卡死检测、重试链以此文件为准。
+
+**文件路径**：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/session_registry.json`
+
+**结构示例**：
+
+```json
+{
+  "sessions": {
+    "sess_abc123": {
+      "agent_id": "analyst-agent",
+      "phase": "requirement",
+      "label": "PRD-analysis-user-auth",
+      "status": "COMPLETED | RUNNING | FAILED",
+      "created_at": "ISO-8601",
+      "last_activity_at": "ISO-8601",
+      "expected_output": ".staging/specs/[FEATURE]_spec.md",
+      "actual_output": null,
+      "retry_count": 0,
+      "retry_chain": []
+    }
+  }
+}
+```
+
+### 11.3 核心数据流图
+
+```mermaid
+sequenceDiagram
+    participant User as 用户
+    participant PM as PM Agent
+    participant BA as BA Agent (analyst-agent)
+    participant SA as SA Agent (architect-agent)
+    participant Coder as Coder Agent (devops-agent)
+    participant QA as QA Agent (devops-agent)
+    participant Git as Git Repository
+
+    User->>PM: pm init --repo demo --mode standard
+    PM->>PM: 创建 .staging/ 目录结构
+    PM->>PM: 初始化 workflow_state.json
+    PM->>Git: git init (如需要)
+    PM-->>User: 项目初始化完成
+
+    User->>PM: 需求澄清 → 形成"完整需求输入包"
+    PM->>BA: sessions_spawn(agentId: analyst-agent)
+    BA->>BA: 分析需求 + 生成 REQ_ID
+    BA->>PM: 提交 PRD 到 .staging/specs/
+    PM->>PM: ReviewEngine.run_review(artifact_type=requirements)
+    PM->>User: 请审批 PRD
+    User->>PM: "批准" / "通过"
+    PM->>PM: pm approve --repo demo --phase requirement
+    PM->>PM: pm check --repo demo --phase requirement
+    PM->>PM: pm promote --repo demo (需求立即归档)
+    PM-->>User: requirement 门禁已通过
+
+    PM->>SA: sessions_spawn(agentId: architect-agent)
+    SA->>SA: 设计方案 + REQ_ID 引证
+    SA->>PM: 提交 TDD 到 .staging/design/
+    PM->>PM: ReviewEngine.run_review(artifact_type=design)
+    PM->>PM: audit.py (设计→PRD ID 覆盖率)
+    PM->>User: 请审批设计
+    User->>PM: "批准"
+    PM->>PM: pm approve --repo demo --phase design
+    PM-->>User: design 门禁已通过
+
+    PM->>Coder: sessions_spawn(agentId: devops-agent)
+    Coder->>Coder: 编码 + traceability_manifest.json
+    Coder->>PM: 提交代码到 .staging/src/
+
+    PM->>SA: sessions_spawn(agentId: architect-agent) CR任务
+    SA->>SA: 代码评审 + [SA_APPROVED] 签章
+    SA->>PM: 提交 CR 报告到 .staging/reviews/
+    PM->>User: 请审批代码
+    User->>PM: "批准"
+    PM->>PM: pm approve --repo demo --phase dev
+    PM-->>User: dev 门禁已通过
+
+    PM->>QA: sessions_spawn(agentId: devops-agent) 测试任务
+    QA->>QA: 回归测试 + 功能测试
+    QA->>PM: 提交 QA 报告
+    PM->>User: 请审批测试
+    User->>PM: "批准"
+    PM->>PM: pm approve --repo demo --phase test
+    PM-->>User: test 门禁已通过
+
+    User->>PM: "部署" / "晋升"
+    PM->>PM: pm promote --repo demo --final
+    PM->>PM: 全家桶核对 + [SA_APPROVED] 验证
+    PM->>Git: git add + commit + push
+    PM->>PM: 清理 .staging/
+    PM-->>User: 晋升完成 - 已推送到远端
+```
+
+---
 **版本**: v3.9.1 (Smart-Core + Persona Injection)
 **签发人**: 老K经理 (Manager Old K)
 **签发时间**: 2026-04-02
