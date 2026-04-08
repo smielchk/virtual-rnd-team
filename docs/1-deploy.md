@@ -79,12 +79,15 @@ pip install requests python-dotenv
 
 要实现多 Agent 协同，必须在 `openclaw.json` 中配置正确的 Agent 列表及其协作关系。
 
+> **[兼容说明]**: `agents.defaults.llm.idleTimeoutSeconds: 0` 仅适用于 **OpenClaw 2026.3.31 及以上** 版本。若使用更低版本，请移除该字段，否则可能导致配置解析错误。
+
 ### 4.1 核心配置结构
 ```json
 {
   "agents": {
     "defaults": {
       "model": { "primary": "google/gemini-3-pro-preview" },
+      "llm": { "idleTimeoutSeconds": 0 },
       "subagents": { "maxConcurrent": 8 }
     },
     "list": [
