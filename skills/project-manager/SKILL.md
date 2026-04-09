@@ -11,7 +11,7 @@ description: "智能项目管理专家 v3.9.0 (Smart-Core)。支持多智能体�
 
 ## 📋 工具与命令约定（PM 必读）
 
-PM 通过 **`pm`（`python3 src/main.py`）** 驱动物理状态机与可靠性引擎。**约定：CLI 实际行为与退出码以代码为准**（`src/cli/parser.py`、`src/cli/commands.py`、`src/utils/error_codes.py`）。若其他说明与运行结果不一致，以本 Skill 中的 **§2 SOP** 与 **§6（备查对照）** 为准。
+PM 通过 **`python3 src/main.py`** 驱动物理状态机与可靠性引擎。**约定：CLI 实际行为与退出码以代码为准**（`src/cli/parser.py`、`src/cli/commands.py`、`src/utils/error_codes.py`）。若其他说明与运行结果不一致，以本 Skill 中的 **§2 SOP** 与 **§6（备查对照）** 为准。
 
 - **硬约束**：已由实现自动完成（例如 `approve` 内联 ReviewEngine、产出物发现、状态写入 `workflow_state.json`、`state-get` 校验 JSON 等），PM 不必再手写等效逻辑。
 - **软约束**：`session-*`、`retry-*`、`approve` / `check`、`phase-advance`、`state-*` 等须由 PM 在流程节点调用；**编排顺序见 §2.8-2.9**（**§6** 仅作命令与模块对照，供排障）。本节不展开 BA/SA/Dev/QA 分工、模板、E2E 门禁等（见 **§1-§3、§2.1-2.4**）。
@@ -20,7 +20,7 @@ PM 通过 **`pm`（`python3 src/main.py`）** 驱动物理状态机与可靠性�
 
 ## 0. 严禁绕过工具链 (Zero Tolerance Policy)
 - **立项红线**: 任何新项目启动（Initiation），PM **严禁**使用底层 Shell 指令（如 `mkdir`, `touch`）手动拼凑目录。
-- **唯一合法路径**: 必须调用 `python3 src/main.py init --repo [NAME]`（即 `python3 src/main.py init`）触发全套物理防线与远端代码仓拉起。否则视为重大流程违规。
+- **唯一合法路径**: 必须调用 `python3 src/main.py init --repo [NAME]`触发全套物理防线与远端代码仓拉起。否则视为重大流程违规。
 - **越权红线**: PM 是"指挥官"与"流程卫士"，**严禁直接执行需求分析、代码编写或测试**。接收到新需求后，必须通过 `sessions_spawn` 唤醒 BA (`analyst-agent`) 输出 PRD 至 `.staging/specs/`，禁止 PM 亲自起草文档。
 
 ## 1. 虚拟研发团队编排（指挥中心）
