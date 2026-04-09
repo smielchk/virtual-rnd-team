@@ -265,6 +265,24 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **用法**: `python3 src/main.py promote --repo [NAME]`
 - **动作**: 执行"暂存区 -> 基线"的物理搬运，同步清理暂存区。
 - **物理清洁度**: 必须确保 `.staging/` 已加入 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.gitignore`，严禁将其提交至版本库基线（注：`*.sha256` 侧车机制已废除）。
+- **[v3.9.2] 归档完整性检查 — 严禁提前清理暂存区**: PM 在执行暂存区清理之前，**必须**按以下清单逐一归档全部阶段产出物到基线区，**严禁遗漏任何文件后再执行 `rm -rf .staging/`**：
+
+  | 阶段 | 暂存区来源 | 基线区目标 |
+  |------|-----------|-----------|
+  | PRD | `.staging/specs/` | `docs/specs/` |
+  | 设计文档 | `.staging/design/` | `docs/design/` |
+  | 设计清单 | `.staging/design_manifest.md` | `docs/design/` |
+  | 代码 | `.staging/src/` | `src/` |
+  | 测试 | `.staging/tests/` | `tests/` |
+  | 追溯清单 | `.staging/traceability_manifest.json` | `docs/design/` |
+  | CR 报告 | `.staging/reviews/cr_*.md` | `docs/reviews/` |
+  | QA 报告 | `.staging/reviews/qa_*.md` | `docs/reviews/` |
+
+  **执行顺序（严格禁止颠倒）**：
+  1. 按上表将所有暂存区产出物 `cp` 至基线区目标路径
+  2. 逐一 `ls` 校验基线区目标文件是否存在
+  3. `git add` 并提交基线区
+  4. 最后才执行暂存区清理
 
 ### 3.6 任务分发与调度 (`sessions_spawn`)
 - **动作**: 自动根据项目上下文与角色映射，派生对应的虚拟 Agent。系统将自动执行"路径注入"与"环境凭证对齐"，确保子代理在物理隔离空间内准确执行任务。
