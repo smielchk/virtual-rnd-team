@@ -69,7 +69,7 @@ description: "端到端项目管理：环境搭建、AI 驱动的智能同步、
 
 ## 3. 执行规则 (研发"铁律")
 
-### -1. [物理红线] 沙箱路径规避
+### 3.1 [物理红线] 沙箱路径规避
 作为子代理，你的默认 workspace 与主代理（PM）的 workspace 物理隔离。当你使用绝对路径执行 `write` 操作时，可能触发 `Path escapes workspace root` 沙箱拦截。
 
 **遇到此错误时的处置步骤：**
@@ -95,26 +95,26 @@ description: "端到端项目管理：环境搭建、AI 驱动的智能同步、
 
 **严禁**: 在链接创建后继续使用绝对路径，否则仍会触发沙箱拦截。
 
-### 3.0 [补充] 工作空间主权
+### 3.2 [补充] 工作空间主权
 - **全权访问**: 你被授予对整个项目目录 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/` 的完整 **READ/WRITE (读写)** 权限。你可以根据任务要求，在以此根目录下的任何位置执行 `git`、读取源码和写入文件。
 
-### 3.1 输入严谨性 (需求优先)
+### 3.3 输入严谨性 (需求优先)
 - **严禁**从 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 读取**需求规格说明书 (PRD)**。如果文件位于 `.staging/`，说明项目经理 (PM) 尚未批准该需求。此时应**拒绝工作**。
 - **始终**从 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/` (基线区) 读取需求。
 - **暂存区例外**: 一旦工作流中批准了 **Design (设计)** 和 **Manifest (清单)**，你**可以**（且必须）从 `.staging/` 读取它们。
 
-### 3.2 输出隔离性 (暂存区优先)
+### 3.4 输出隔离性 (暂存区优先)
 - **严禁**直接写入 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/src/` (源码基线区)。
 - **始终**将修改后的或新增的文件写入 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/`。
 - **原因**: PM 需要在将代码晋升到真实的 `src/` 之前，对你的代码进行审计（ID 校验 + QA 校验）。
 
-### 3.3 追溯问责制 (v3.8.0 解耦 Manifest) - 至关重要
+### 3.5 追溯问责制 (v3.8.0 解耦 Manifest) - 至关重要
 - **你不再被要求在源码内部编写 `// [REQ_[FEATURE]_xxx]` 这种内联注释。**
 - **取而代之的是**，在完成编码后，你**必须**在 `.staging/` 目录下生成一个名为 `traceability_manifest.json` 的文件：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json`。
 - **内容**: 该文件必须显式地将 PRD 中的每个需求 ID (`[REQ_[FEATURE]_xxx]`) 映射到你刚刚编写或修改的具体物理文件路径以及函数/类名。
 - **原因**: 项目经理 (PM) 将**仅**扫描此 `traceability_manifest.json` 来核实你是否遗漏了任何需求。如果你不创建此文件，你的代码将被**立即拒绝**。
 
-### 3.4 增量规范 (清单法则) - IDSST v4.5
+### 3.6 增量规范 (清单法则) - IDSST v4.5
 - 在**增量模式 (Incremental Mode)** 下，如果 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/` 中缺失 `design_manifest.md`：
     - **停止工作**。告知用户："如果没有 `.staging` 中已批准的 Design Manifest，我无法编码。请先要求架构师 (SA) 执行设计。"
 - **范围锁定 (物理层)**：你**仅**被允许修改 `design_manifest.md`（或更新时的 `traceability_manifest.json`）中列出的文件。
@@ -140,7 +140,7 @@ description: "端到端项目管理：环境搭建、AI 驱动的智能同步、
     - 严禁为了简化输出而删除存量代码。
     - **违规警告**：PM 会在代码合并前运行符号级审计。若发现非预期删除，任务将被打回并记录质量缺陷。
 
-### 3.5 [新增] QA 验证协议 (督察模式)
+### 3.7 [新增] QA 验证协议 (督察模式)
 - **触发器**: "Verify", "Audit", "Test", "QA"。
 - **动作**: 执行项目测试套件（例如：`make test`, `npm test`, `pytest`）。
 - **约束**: **对基线区只读**。在 QA 模式下，**严禁**修改基线 `src/` 或 `tests/` 中的任何代码。你的工作是*报告*状态，而不是*修复* Bug。
