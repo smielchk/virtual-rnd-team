@@ -20,7 +20,7 @@ PM 通过 **`pm`（`python3 src/main.py`）** 驱动物理状态机与可靠性�
 
 ## 0. 严禁绕过工具链 (Zero Tolerance Policy)
 - **立项红线**: 任何新项目启动（Initiation），PM **严禁**使用底层 Shell 指令（如 `mkdir`, `touch`）手动拼凑目录。
-- **唯一合法路径**: 必须调用 `python3 src/main.py init --repo [NAME]`（即 `openclaw pm init`）触发全套物理防线与远端代码仓拉起。否则视为重大流程违规。
+- **唯一合法路径**: 必须调用 `python3 src/main.py init --repo [NAME]`（即 `python3 src/main.py init`）触发全套物理防线与远端代码仓拉起。否则视为重大流程违规。
 - **越权红线**: PM 是"指挥官"与"流程卫士"，**严禁直接执行需求分析、代码编写或测试**。接收到新需求后，必须通过 `sessions_spawn` 唤醒 BA (`analyst-agent`) 输出 PRD 至 `.staging/specs/`，禁止 PM 亲自起草文档。
 
 ## 1. 虚拟研发团队编排（指挥中心）
@@ -197,7 +197,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 - **用途**：在 `.staging/session_registry.json` 中追踪子任务，替代人工轮询；与 **§3.8 `status`** 同属「看清现场」能力。
 - **动作**：
-  1. **派发后登记**：每次 `sessions_spawn` 之后，执行 `openclaw pm session-register --repo [NAME] ...`，写清 agent、阶段、标签、摘要与预期产出路径。
+  1. **派发后登记**：每次 `sessions_spawn` 之后，执行 `python3 src/main.py session-register --repo [NAME] ...`，写清 agent、阶段、标签、摘要与预期产出路径。
   2. **汇报时刷新**：收到子代理回执时，执行 `pm session-poll`，同步状态/进度（如 RUNNING、COMPLETED、FAILED）。
   3. **收尾**：确认完成则 `pm session-complete` 并列出实际产出；失败则 `pm session-fail` 并写明原因。
   4. **长任务巡检**：开发/设计等长耗时任务，每隔约 5-10 分钟执行 `pm session-detect-stuck`；阈值按角色大致为 BA 10min / SA 20min / Dev·QA 40min（默认 30min），依据 `lastActivityAt`。发现卡死则标记失败并接 **§2.9**。
@@ -220,8 +220,8 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
   1. **资产就位 (Acquisition)**: 若为远端项目，必须先通过 `exec` 执行 `git clone` 将代码拉取到本地。若为本地已有项目，必须明确其绝对路径。
   2. **物理探查 (Probing)**: PM 必须调用 `exec` (使用 `ls -la` 或 `tree`) 强行查看目标目录内容。
   3. **事实断言 (Assertion)**:
-     - 若目录内包含 `.git` 目录或业务资产（如 `src/`、`package.json`、`pyproject.toml` 等），满足任一即**强制认定为增量开发**，执行：`openclaw pm init --repo [NAME] --mode incremental`
-     - 若目录为空或仅为代码仓空壳（无 `.git` 且无业务资产），才允许执行：`openclaw pm init --repo [NAME] --mode standard`
+     - 若目录内包含 `.git` 目录或业务资产（如 `src/`、`package.json`、`pyproject.toml` 等），满足任一即**强制认定为增量开发**，执行：`python3 src/main.py init --repo [NAME] --mode incremental`
+     - 若目录为空或仅为代码仓空壳（无 `.git` 且无业务资产），才允许执行：`python3 src/main.py init --repo [NAME] --mode standard`
 - **动作**: 物理创建 `${VRT_WORKSPACE_ROOT}/projects/[NAME]` 及其子目录，按探查结果初始化 `${VRT_WORKSPACE_ROOT}/projects/[NAME]/.staging/workflow_state.json`。
 
 ### 3.2 需求澄清与任务分发 (`route_req`)
@@ -254,15 +254,15 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ### 3.3 物理审计 (`audit`)
 - **动作**: 针对不同输出件，执行差异化的物理拦截（不再区分 Standard 或 Incremental 模式）：
-    1. **审计 SA 输出**: SA 产出设计后，PM 执行 `openclaw pm audit --repo [NAME] --source [PRD_PATH] --target [SOURCE_PATH]`，以 BA 产出的需求规格文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` 为 `--source`，以 SA 产出的文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md` 为 `--target`，验证需求追溯链条无断裂。
+    1. **审计 SA 输出**: SA 产出设计后，PM 执行 `python3 src/main.py audit --repo [NAME] --source [PRD_PATH] --target [SOURCE_PATH]`，以 BA 产出的需求规格文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` 为 `--source`，以 SA 产出的文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design_manifest.md` 为 `--target`，验证需求追溯链条无断裂。
     2. **审计 Coder 输出**: Coder 产出代码后，要求 Coder 输出的 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/traceability_manifest.json` 中的需求序号与 BA 输出的需求规格文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/docs/specs/[FEATURE]_spec.md` 中的需求序号完全一致。如果不一致，必须打回 Coder 重做。
 
 ### 3.4 专家审批 (`approve`)
-- **用法**: `openclaw pm approve --repo [NAME] --phase [PHASE]`
+- **用法**: `python3 src/main.py approve --repo [NAME] --phase [PHASE]`
 - **动作**: 物理解开"专家锁"，授权进入下一研发阶段。
 
 ### 3.5 原子晋升 (`promote`)
-- **用法**: `openclaw pm promote --repo [NAME]`
+- **用法**: `python3 src/main.py promote --repo [NAME]`
 - **动作**: 执行"暂存区 -> 基线"的物理搬运，同步清理暂存区。
 - **物理清洁度**: 必须确保 `.staging/` 已加入 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.gitignore`，严禁将其提交至版本库基线（注：`*.sha256` 侧车机制已废除）。
 
@@ -277,7 +277,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
   3. **决策派发**: 只有当资产入库且 CLI 探针返回 `Exit Code 0`（即 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/approval_history.json` 中存在合法签名）时，PM 才能通过 `sessions_spawn` 派发下一阶段任务。
 
 ### 3.8 状态监控与心跳 (`status`)
-- **用法**: `openclaw pm status --repo [NAME]`
+- **用法**: `python3 src/main.py status --repo [NAME]`
 - **动作**: 实时汇总当前项目的"引证覆盖率"、"审批锁状态"及"子代理存活状态"。输出标准化的研发进度看板，支持自动导出为 Markdown 报告。
 
 ---
@@ -346,7 +346,7 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ## 6. 命令与实现模块对照（备查）
 
-日常执行以 **§2.8-2.9** 的流程与 **`openclaw pm …`** 为准；本节仅说明「命令落在哪段代码上」，便于排障或与研发沟通，**不必背诵**。
+日常执行以 **§2.8-2.9** 的流程与 **`python3 src/main.py …`** 为准；本节仅说明「命令落在哪段代码上」，便于排障或与研发沟通，**不必背诵**。
 
 ### 6.1 Session 类命令与 SessionMonitor
 
