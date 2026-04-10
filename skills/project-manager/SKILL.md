@@ -451,18 +451,5 @@ PM 在调用 `sessions_spawn` 下发任务时，必须遵守以下协议：
 - **用法**：即 **§3.10** 所列 `python3 src/main.py retry-classify` / `retry-decide` / `retry-prepare` / `retry-notify`。
 - **动作**：实现为 `RetryDispatcher`，与 **§3.10** 步骤一一对应；以 CLI 为唯一操作面即可。
 
----
 
-## 5. 配置规范
-
-### 5.1 环境配置 (`.env`)
-- `VRT_WORKSPACE_ROOT`: 物理根路径（默认：`/home/rancle/.openclaw/workspace/virtual-rnd-team`）。
-- `VRT_SC_PROVIDER`: 指定托管商，支持 `github` 或 `gitcode`。
-- `VRT_SC_NAMESPACE`: 仓库命名空间（如 `edward-duan` 或 `panda-org`）。
-- `GITHUB_TOKEN`: GitHub 个人访问令牌。
-- `GITCODE_TOKEN`: GitCode OAuth2 访问令牌。
-
-### 5.2 环境自愈逻辑 (`healer.py`)
-1. **目录补全**: 自动修复缺失的 `docs/`, `src/`, `tests/` 等基线目录。
-2. **状态重建**: 若 `.staging/workflow_state.json` 损坏，通过扫描 `.staging/` 物理文件尝试重建元数据。
 
