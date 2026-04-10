@@ -283,9 +283,8 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ### 3.7 阶段流转控制 (State & Phase Transitions)
 - **动作**: 状态流转**必须依赖 CLI 门禁与状态机文件的联合判定**：
-  1. **资产就位查验**: PM 必须读取 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/workflow_state.json` 以确认当前阶段的产出物（Artifacts）是否已完整入库且指纹合法。
-  2. **专家审批查验**: PM **严禁**私自解析记录文件来决定流转。流转的唯一合法依据是调用 CLI 执行 `python src/main.py check --repo [NAME] --phase [前置阶段]`。
-  3. **决策派发**: 只有当资产入库且 CLI 探针返回 `Exit Code 0`（即 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/approval_history.json` 中存在合法签名）时，PM 才能通过 `sessions_spawn` 派发下一阶段任务。
+  1. **专家审批查验**: PM **严禁**私自解析记录文件来决定流转。流转的唯一合法依据是调用 CLI 执行 `python src/main.py check --repo [NAME] --phase [前置阶段]`。
+  2. **决策派发**: 只有当 CLI 探针返回 `Exit Code 0`（即 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/reviews/approval_history.json` 中存在合法签名）时，PM 才能通过 `sessions_spawn` 派发下一阶段任务。
 
 ### 3.8 状态监控与心跳 (`status`)
 - **用法**: `python3 src/main.py status --repo [NAME]`
