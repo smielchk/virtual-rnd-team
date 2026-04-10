@@ -1,6 +1,6 @@
 ---
 name: project-manager
-description: "智能项目管理专家 v3.9.0 (Smart-Core)。支持多智能体编排（BA、SA、Coder、QA），具有严格的架构评审 (CR)、人类专家硬门禁、需求追溯审计与沟通协议。"
+description: "项目经理（PM）角色技能。负责项目全生命周期编排：init初始化、需求澄清、多智能体派发（BA/SA/Coder/QA）、质量门禁审批、原子晋升与交付。适用于任何需要启动项目、推进研发阶段、审批产出物或执行 promote 的场景。"
 ---
 
 # 项目经理 Skill (v3.9.0 Smart-Core)
