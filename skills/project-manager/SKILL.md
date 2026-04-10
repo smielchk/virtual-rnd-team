@@ -290,6 +290,18 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **用法**: `python3 src/main.py status --repo [NAME]`
 - **动作**: 实时汇总当前项目的"引证覆盖率"、"审批锁状态"及"子代理存活状态"。输出标准化的研发进度看板，支持自动导出为 Markdown 报告。
 
+### 3.9 Session 类命令与 SessionMonitor
+- **用法**：即 **§2.8** 所列 `python3 src/main.py session-register` / `session-poll` / `session-complete` / `session-fail` / `session-detect-stuck`。
+- **动作**：读写 `.staging/session_registry.json`，实现为 `SessionMonitor`（`register_session`、`mark_completed`、`mark_failed`、`detect_stuck_sessions` 等）。PM 侧始终走 CLI，无需直接 import。
+
+### 3.10 审批与 ReviewEngine
+- **用法**：人类专家放行走 **§3.4** `python3 src/main.py approve`（或经 `openclaw` 包装的等价命令）。
+- **动作**：CLI 在 `approve` 路径内自动调用 `ReviewEngine.run_review` 按产出物类型做门禁；`passed=False` 且为阻断项时打回子代理，**不得**当作已过关送人类。PM 一般不直接调 Python API。
+
+### 3.11 Retry 类命令与 RetryDispatcher
+- **用法**：即 **§2.9** 所列 `python3 src/main.py retry-classify` / `retry-decide` / `retry-prepare` / `retry-notify`。
+- **动作**：实现为 `RetryDispatcher`（分类、退避、增强任务文案、人工通知等），与 **§2.9** 步骤一一对应；同样以 CLI 为唯一操作面即可。
+
 ---
 
 ## 4. 配置规范
@@ -352,23 +364,4 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **路径**：`${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/session_registry.json`
 - **规则**：**子代理会话的登记、卡死检测、重试链** 一律以本文件为准；**不要**用 `workflow_state.json` 里可能存在的 `sessions` 空对象推断现场任务。会话类 CLI 见 **§2.8** / **§6.1**。
 
----
 
-## 6. 命令与实现模块对照（备查）
-
-日常执行以 **§2.8-2.9** 的流程与 **`python3 src/main.py …`** 为准；本节仅说明「命令落在哪段代码上」，便于排障或与研发沟通，**不必背诵**。
-
-### 6.1 Session 类命令与 SessionMonitor
-
-- **用法**：即 **§2.8** 所列 `python3 src/main.py session-register` / `session-poll` / `session-complete` / `session-fail` / `session-detect-stuck`。
-- **动作**：读写 `.staging/session_registry.json`，实现为 `SessionMonitor`（`register_session`、`mark_completed`、`mark_failed`、`detect_stuck_sessions` 等）。PM 侧始终走 CLI，无需直接 import。
-
-### 6.2 审批与 ReviewEngine
-
-- **用法**：人类专家放行走 **§3.4** `python3 src/main.py approve`（或经 `openclaw` 包装的等价命令）。
-- **动作**：CLI 在 `approve` 路径内自动调用 `ReviewEngine.run_review` 按产出物类型做门禁；`passed=False` 且为阻断项时打回子代理，**不得**当作已过关送人类。PM 一般不直接调 Python API。
-
-### 6.3 Retry 类命令与 RetryDispatcher
-
-- **用法**：即 **§2.9** 所列 `python3 src/main.py retry-classify` / `retry-decide` / `retry-prepare` / `retry-notify`。
-- **动作**：实现为 `RetryDispatcher`（分类、退避、增强任务文案、人工通知等），与 **§2.9** 步骤一一对应；同样以 CLI 为唯一操作面即可。
