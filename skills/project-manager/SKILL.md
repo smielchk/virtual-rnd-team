@@ -198,18 +198,18 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 - **用途**：在 `.staging/session_registry.json` 中追踪子任务，替代人工轮询；与 **§3.8 `status`** 同属「看清现场」能力。
 - **动作**：
   1. **派发后登记**：每次 `sessions_spawn` 之后，执行 `python3 src/main.py session-register --repo [NAME] ...`，写清 agent、阶段、标签、摘要与预期产出路径。
-  2. **汇报时刷新**：收到子代理回执时，执行 `pm session-poll`，同步状态/进度（如 RUNNING、COMPLETED、FAILED）。
-  3. **收尾**：确认完成则 `pm session-complete` 并列出实际产出；失败则 `pm session-fail` 并写明原因。
-  4. **长任务巡检**：开发/设计等长耗时任务，每隔约 5-10 分钟执行 `pm session-detect-stuck`；阈值按角色大致为 BA 10min / SA 20min / Dev·QA 40min（默认 30min），依据 `lastActivityAt`。发现卡死则标记失败并接 **§2.9**。
+  2. **汇报时刷新**：收到子代理回执时，执行 `python3 src/main.py session-poll`，同步状态/进度（如 RUNNING、COMPLETED、FAILED）。
+  3. **收尾**：确认完成则 `python3 src/main.py session-complete` 并列出实际产出；失败则 `python3 src/main.py session-fail` 并写明原因。
+  4. **长任务巡检**：开发/设计等长耗时任务，每隔约 5-10 分钟执行 `python3 src/main.py session-detect-stuck`；阈值按角色大致为 BA 10min / SA 20min / Dev·QA 40min（默认 30min），依据 `lastActivityAt`。发现卡死则标记失败并接 **§2.9**。
 
 ### 2.9 失败与重试 (`retry-*`)
 
 - **用途**：子任务 FAILED 或判为卡死后，按固定顺序走「分类 → 是否可重试 → 重派或请人」，避免静默丢单。
 - **动作**（顺序执行）：
-  1. **分类**：`pm retry-classify`，得到原因类型（常见：`TIMEOUT`、`TRUNCATED`、`API_RATE_LIMIT`、`UNKNOWN`）。
-  2. **决策**：`pm retry-decide`，判断是否还能重试；超限则不得再自动重派。
-  3. **重派**：若允许重试，`pm retry-prepare` 生成带上下文的增强任务说明，再 `sessions_spawn` 原 `agentId` 重派；新会话会挂在原会话的重试链上。
-  4. **升级人工**：若不可再重试，`pm retry-notify` 生成通知（含失败历史与可选操作），**必须**让人类可见，不得静默结束。
+  1. **分类**：`python3 src/main.py retry-classify`，得到原因类型（常见：`TIMEOUT`、`TRUNCATED`、`API_RATE_LIMIT`、`UNKNOWN`）。
+  2. **决策**：`python3 src/main.py retry-decide`，判断是否还能重试；超限则不得再自动重派。
+  3. **重派**：若允许重试，`python3 src/main.py retry-prepare` 生成带上下文的增强任务说明，再 `sessions_spawn` 原 `agentId` 重派；新会话会挂在原会话的重试链上。
+  4. **升级人工**：若不可再重试，`python3 src/main.py retry-notify` 生成通知（含失败历史与可选操作），**必须**让人类可见，不得静默结束。
 
 ---
 
@@ -314,11 +314,11 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 ### 5.1 两套「阶段」用语（易错，须区分）
 
 - **`workflow_state.json` 里的 `current_phase`（工作流阶段）**
-  - 仅与 **`pm phase-advance --phase`** 及阶段推进一致，有序列为：
+  - 仅与 **`python3 src/main.py phase-advance --phase`** 及阶段推进一致，有序列为：
     `discovery` → `requirement` → `architect` → `code` → `review` → `approve` → `merge`（未推进前可为 `null`）。
   - **禁止**把下面「门禁阶段名」直接当作 `current_phase` 抄进状态机。
 
-- **`pm approve` / `pm check` 的 `--phase`（门禁阶段名）**
+- **`python3 src/main.py approve` / `python3 src/main.py check` 的 `--phase`（门禁阶段名）**
   - 只能是：`discovery` | `requirement` | `design` | `dev` | `test`。
   - 与上一套**不是同一组字符串**；人类放行后，由 CLI **映射**到下一个工作流阶段再推进（勿手改 JSON 冒充进度）。
 
@@ -360,15 +360,15 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
 
 ### 6.1 Session 类命令与 SessionMonitor
 
-- **用法**：即 **§2.8** 所列 `pm session-register` / `session-poll` / `session-complete` / `session-fail` / `session-detect-stuck`。
+- **用法**：即 **§2.8** 所列 `python3 src/main.py session-register` / `session-poll` / `session-complete` / `session-fail` / `session-detect-stuck`。
 - **动作**：读写 `.staging/session_registry.json`，实现为 `SessionMonitor`（`register_session`、`mark_completed`、`mark_failed`、`detect_stuck_sessions` 等）。PM 侧始终走 CLI，无需直接 import。
 
 ### 6.2 审批与 ReviewEngine
 
-- **用法**：人类专家放行走 **§3.4** `pm approve`（或经 `openclaw` 包装的等价命令）。
+- **用法**：人类专家放行走 **§3.4** `python3 src/main.py approve`（或经 `openclaw` 包装的等价命令）。
 - **动作**：CLI 在 `approve` 路径内自动调用 `ReviewEngine.run_review` 按产出物类型做门禁；`passed=False` 且为阻断项时打回子代理，**不得**当作已过关送人类。PM 一般不直接调 Python API。
 
 ### 6.3 Retry 类命令与 RetryDispatcher
 
-- **用法**：即 **§2.9** 所列 `pm retry-classify` / `retry-decide` / `retry-prepare` / `retry-notify`。
+- **用法**：即 **§2.9** 所列 `python3 src/main.py retry-classify` / `retry-decide` / `retry-prepare` / `retry-notify`。
 - **动作**：实现为 `RetryDispatcher`（分类、退避、增强任务文案、人工通知等），与 **§2.9** 步骤一一对应；同样以 CLI 为唯一操作面即可。
