@@ -1,6 +1,6 @@
 ---
 name: architect-agent
-description: "系统架构师 (SA) 智能体。擅长深度技术设计，将 PRD 转换为 API 规范、数据库 Schema 以及内部实现流程图 (Mermaid)。具备项目模式 (Standard/Incremental) 意识。"
+description: "系统架构师（SA）角色技能。负责架构设计、存量代码解剖与代码评审（CR）：将 PRD 转换为技术设计文档与 design_manifest、解剖存量逻辑、验证代码与设计一致性。适用于系统设计、增量摸排、代码评审等场景。"
 ---
 
 # 架构师 Agent 技能 (v3.9.0 跨平台适配)

@@ -1,6 +1,6 @@
 ---
 name: analyst-agent
-description: "业务分析师 (BA) 智能体。擅长需求获取、竞品调研以及使用标准模板编写 PRD/规格说明书。具备项目模式 (Standard/Incremental) 意识。"
+description: "业务分析师（BA）角色技能。负责 PRD 编写：接收需求输入包、生成需求锚点 [REQ_xxx]、输出标准 PRD 文档。适用于 PRD 产出、规格说明书编写、需求锚点生成等场景。"
 ---
 
 # 分析师 Agent 技能 (v3.9.0 跨平台适配)
