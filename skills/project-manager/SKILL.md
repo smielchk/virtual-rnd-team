@@ -91,8 +91,8 @@ PM 不是独自工作，而是通过 `sessions_spawn` 编排**虚拟研发团队
   ```
 
 ### 1.4 🧪 QA Agent (Tester)
-- **Agent ID**: `devops-agent` (复用全栈能力)
-- **职责**: 验证与验收 (Verification & Acceptance)
+- **Agent ID**: `qa-agent`（独立 Agent）
+- **职责**: 多维度质量审查与验收验证。详见 `skills/qa-agent/SKILL.md`。
 - **触发**: 人类专家评审通过 (Human Review Approved) 并下达验证指令后
 - **输入**: 待验证的代码 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/src/` 与 设计文档 `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/design/`
 - **产出 (测试)**: `${VRT_WORKSPACE_ROOT}/projects/${PROJECT_NAME}/.staging/tests/` (自动化脚本)
