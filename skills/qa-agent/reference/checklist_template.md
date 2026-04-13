@@ -25,7 +25,6 @@
 | F4 | 数据模型与 DB schema/migration 一致（字段类型、约束匹配） | MUST | CE | Schema 与 ORM 定义一致 | migration 文件 + 代码 |
 | F5 | 状态转换逻辑正确（如有状态机，状态图与实现匹配） | SHOULD | CE | 状态转换覆盖完整 | architecture.md + 代码逻辑 |
 | F6 | 默认值、初始化、空值处理符合 PRD 要求 | MUST | SP | 无未初始化访问 | 代码扫描 |
-| F7 | 测试因正确原因失败/通过（TDD 验证） | MUST | SP | 失败原因 = 功能缺失，非拼写错误 | 测试日志 |
 | F8 | 错误提示信息对用户友好且有指导意义 | SHOULD | CE | 错误消息非裸 Exception | 代码审查 |
 
 ## 维度 2：代码质量（Code Quality）— 来源: REQ-010
@@ -100,4 +99,3 @@
 | **缺项 = 报告不完整** | 未填写的检查项导致报告不完整，PM 不得放行 | REQ-015 |
 | **MUST FAIL = 阻断** | MUST 项 FAIL 时，Code Agent 必须修复才能继续 | REQ-016 |
 | **SHOULD FAIL = PM 裁定** | SHOULD 项 FAIL 时，由 PM 决定是否放行或要求修复 | REQ-016 |
-| **TDD 例外声明** | 支持例外（如抛弃型原型），需 PM 批准并在 checklist 中标注 | REQ-044 |

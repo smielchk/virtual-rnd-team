@@ -232,3 +232,65 @@ rm -f /tmp/qa-test-*.db
 | 进程僵尸 | `kill -9 $(lsof -t -i :8000)` 强制终止 |
 | venv 损坏 | `rm -rf /tmp/qa-venv-* && 重新创建` |
 | 数据库连接失败 | 检查配置文件中的连接参数，记录具体错误 |
+
+---
+
+## 9. 测试用例驱动验证流程
+
+> **关联**: SKILL.md §4.3, REQ-050~055
+> **核心理念**: 先设计测试用例（输入+预期输出），再逐条执行并记录结果
+
+### 9.1 测试用例设计原则
+
+1. **AC 驱动**：每条验收标准（AC）至少生成 1 正向 + 1 反向/边界用例
+2. **可执行**：输入构造必须是可直接执行的 curl 命令或 browser 操作步骤
+3. **预期明确**：状态码 + 响应体关键字段 + 副作用，不留模糊空间
+4. **环境完整**：前置条件明确（需要什么种子数据、需要什么配置）
+5. **隔离可复现**：每条用例独立，不依赖其他用例的执行顺序
+
+### 9.2 测试用例分类
+
+| 类型 | 说明 | 示例 |
+|------|------|------|
+| **正向用例** | 正常输入，验证正确功能 | 创建合法 item → 201 + 正确数据 |
+| **反向用例** | 非法输入，验证错误处理 | 缺少必填字段 → 422 + 错误信息 |
+| **边界用例** | 极端值/空值，验证边界处理 | name="" → 422; name=1000字符 → 验证截断或拒绝 |
+| **副作用用例** | 验证操作后的状态变化 | DELETE 后 GET → 404; 并发请求 → 数据一致性 |
+| **安全用例** | 注入/XSS/越权，验证安全防护 | SQL 注入 payload → 无数据泄露 |
+
+### 9.3 输入构造最佳实践
+
+```bash
+# API 测试：使用变量化方式构造请求
+BASE_URL="http://localhost:8000"
+TOKEN="Bearer $(curl -s -X POST $BASE_URL/api/auth/login -d '{"user":"test","pass":"test"}' | jq -r '.token')"
+
+# 创建测试数据
+ITEM_ID=$(curl -s -X POST $BASE_URL/api/items \
+  -H "Authorization: $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"qa-test-item"}' | jq -r '.id')
+
+# 验证创建结果
+curl -s $BASE_URL/api/items/$ITEM_ID -H "Authorization: $TOKEN"
+```
+
+```python
+# 前置数据准备（如需数据库种子）
+import sqlite3
+conn = sqlite3.connect("/tmp/qa-test.db")
+conn.execute("INSERT INTO users (name, email) VALUES (?, ?)", ("test_user", "test@example.com"))
+conn.commit()
+```
+
+### 9.4 验证执行检查清单
+
+每条测试用例执行时，按以下清单逐项确认：
+
+- [ ] 前置条件已满足（种子数据已准备、配置已设置）
+- [ ] 请求已发送（记录完整请求，含 headers/body）
+- [ ] 状态码已对比（实际 vs 预期）
+- [ ] 响应体关键字段已对比（逐字段验证）
+- [ ] 副作用已验证（数据库状态、日志、文件系统）
+- [ ] 验证结果已填写到 test_cases.md
+- [ ] 如有偏差，偏差原因已记录

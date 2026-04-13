@@ -1,6 +1,6 @@
 ---
 name: qa-agent
-description: "多维度代码质量审查与验收验证。当 PM 需要 Code Review、质量审查、安全审计、TDD 合规检查、运行时验证或对抗性审查时激活。支持 L/M/S 三级审查策略和红蓝对抗模式。"
+description: "多维度代码质量审查与验收验证。当 PM 需要 Code Review、质量审查、安全审计、运行时验证或对抗性审查时激活。支持 L/M/S 三级审查策略和红蓝对抗模式。"
 requires:
   - exec
   - read
@@ -22,9 +22,8 @@ QA Agent 是独立于 Code Agent 的质量保障 Agent，由 PM 通过 `sessions
 1. **多维度审查**：功能正确性（F）、代码质量（Q）、安全性（S）、架构合规（A）← REQ-010
 2. **运行时验证**：Python B/S 项目的 R1（服务验证）+ R2（日志/指标）← REQ-050
 3. **红蓝对抗**：信息隔离，独立审查，延迟可见 CR 报告 ← REQ-030, REQ-032
-4. **TDD 监督**：检测 TDD 流程违规并有权打回 ← REQ-040
-5. **知识沉淀**：审查发现沉淀至 `docs/solutions/` + `CLAUDE.md` 摘要 ← REQ-060
-6. **标准化报告**：输出 `.staging/reviews/qa_report.md` ← REQ-004
+4. **知识沉淀**：审查发现沉淀至 `docs/solutions/` + `VRT.md` 摘要 ← REQ-060
+5. **标准化报告**：输出 `.staging/reviews/qa_report.md` ← REQ-004
 
 **语言**：输出为**中文（简体）**，技术术语、代码片段、日志保留英文。
 
@@ -64,7 +63,6 @@ QA Agent 是独立于 Code Agent 的质量保障 Agent，由 PM 通过 `sessions
 **Step 2 — 白盒审查**（深挖源码）：
 - 阅读源码实现，验证逻辑正确性
 - 检查代码质量、安全性、架构合规
-- 嵌入 TDD 合规检查 ← REQ-040
 
 ---
 
@@ -161,7 +159,7 @@ git diff --stat baseline_branch...HEAD
     ▼
 Phase A: 静态审查（所有级别）
     ├── Step 1: 黑盒审查（PRD + 公开接口）
-    ├── Step 2: 白盒审查（源码 + TDD 检查）
+    ├── Step 2: 白盒审查（源码）
     └── 逐维度填写 checklist (F/Q/S/A)
     │
     ▼ (仅 S 级 + Python B/S)
@@ -188,13 +186,6 @@ Self-Reflection → 引用 reference/self_reflection_protocol.md
 3. 每个维度使用项目级 checklist（`.staging/reviews/checklist.md`）
 4. checklist 详细检查项参见 `reference/checklist_template.md`
 
-**TDD 检查嵌入白盒** ← REQ-040~044：
-- 检查测试文件是否先于实现文件（git log 或时间戳）
-- 检查测试是否覆盖反向/边界场景（非仅 happy path）
-- 检查是否存在 RED 阶段的失败记录
-- 三项任一不满足 → F7 FAIL → 阻断
-- 例外声明（如抛弃型原型）需 PM 批准，在 checklist 中标注 ← REQ-044
-
 **Checklist 填写规则** ← REQ-013, REQ-014, REQ-015：
 - 每项必须有 PASS/FAIL/WARN 结论，**不允许跳过**
 - 结论必须附带证据（文件:行号 / 测试用例名 / 工具输出）
@@ -204,13 +195,114 @@ Self-Reflection → 引用 reference/self_reflection_protocol.md
 
 **触发条件**：仅当 S 级 + `project_tech_stack` 为 Python B/S 时执行。
 
-维度范围：
-- **R1 运行时验证**：服务启动(R1.1) + API 状态码(R1.2) + 数据格式(R1.3) + 页面渲染(R1.4) + 核心交互(R1.5) + 错误页面(R1.6) + CRUD 完整(R1.7)
-- **R2 日志/指标**：无 ERROR 日志(R2.1) + 无未处理异常(R2.2) + 响应延迟(R2.3) + 内存泄漏信号(R2.4)
+#### 4.3.1 测试用例生成（验证前准备）
+
+QA 在启动环境前，基于以下输入生成结构化测试用例：
+- **PRD / AC（验收标准）**：每个 User Story 的验收条件
+- **architecture.md**：API 接口定义、数据模型
+- **源码**：实际的 API endpoint、输入校验逻辑、业务规则
+
+测试用例格式（输出到 `.staging/reviews/test_cases.md`）：
+
+```markdown
+## TC-XXX: [测试场景简述]
+
+| 字段 | 内容 |
+|------|------|
+| 关联 AC | [对应的验收标准编号或描述] |
+| 验证维度 | R1.1~R1.7 / R2.x |
+| 优先级 | P0（阻断） / P1（核心） / P2（边界） |
+
+### 输入构造
+
+```bash
+# 请求
+curl -X POST http://localhost:8000/api/items \
+  -H "Content-Type: application/json" \
+  -d '{"name": "测试用例名称", "description": "测试描述"}'
+
+# 前置条件
+- 数据库已存在 item id=1
+- 用户已登录（token=xxx）
+```
+
+### 预期输出
+
+```
+# 响应状态码
+201 Created
+
+# 响应体
+{
+  "id": 2,
+  "name": "测试用例名称",
+  "description": "测试描述",
+  "created_at": "<timestamp>"
+}
+
+# 副作用验证
+- 数据库新增 1 条记录
+- 日志无 ERROR
+```
+
+### 验证结果
+
+> ⬜ 待执行（QA 执行后填写）
+
+```
+# 实际状态码: [填写]
+# 实际响应体: [填写]
+# 副作用: [填写]
+# 结论: PASS / FAIL / BLOCKED
+# 备注: [如有偏差，说明偏差原因]
+```
+```
+
+**生成规则**：
+- 每条 AC 至少覆盖 1 个正向用例 + 1 个反向/边界用例
+- 输入构造必须具体到可执行的 curl/browser 命令
+- 预期输出必须明确到状态码 + 响应体关键字段 + 副作用
+- R1.1（服务启动）作为首个测试用例，阻断后续所有验证
+
+#### 4.3.2 环境搭建
+
+基于测试用例中的前置条件，搭建验证环境：
+
+1. **依赖安装**：根据 `pyproject.toml` 或 `requirements.txt` 创建隔离 venv
+2. **数据库初始化**：执行 migration 或初始化脚本，确保 schema 就绪
+3. **种子数据准备**：按测试用例前置条件，构造所需的基础数据
+4. **服务启动**：后台启动服务，端口探测确认就绪
+5. **环境健康检查**：调用 health endpoint，确认服务可响应
+
+详见 `reference/runtime_verification_guide.md`。
+
+#### 4.3.3 逐条验证执行
+
+按优先级顺序（P0 → P1 → P2）逐条执行测试用例：
+
+1. **执行输入构造**：按测试用例中的 curl/browser 命令发送请求
+2. **对比预期输出**：状态码、响应体字段、副作用逐一对比
+3. **填写验证结果**：在测试用例的「验证结果」段填入实际值和结论
+4. **异常处理**：
+   - BLOCKED（环境问题）→ 记录原因，跳过后续依赖用例
+   - FAIL → 记录偏差，继续执行其余用例（不阻断后续验证）
+   - **R1.1 服务启动失败 → 阻断，不执行后续任何用例** ← REQ-054
+
+#### 4.3.4 验证交付件
+
+验证完成后，QA 输出以下三个交付件（均供用户审核）：
+
+| 交付件 | 路径 | 内容 |
+|--------|------|------|
+| 测试用例（含输入+预期输出） | `.staging/reviews/test_cases.md` | 完整测试用例列表 |
+| 验证结果 | 填写在 `test_cases.md` 每条用例的「验证结果」段 | 实际状态码、响应体、结论 |
+| 验证总结 | 嵫入 QA 报告的 R1/R2 维度章节 | 覆盖率统计、失败汇总、风险评估 |
+
+**维度映射**：
+- **R1 运行时验证**：TC 覆盖 R1.1~R1.7（服务启动、API 状态码、数据格式、页面渲染、核心交互、错误页面、CRUD 完整性）
+- **R2 日志/指标**：TC 覆盖 R2.1~R2.4（ERROR 日志、未处理异常、响应延迟、内存泄漏信号）
 
 **R1.1 阻断规则**：服务启动失败 → 阻断，不执行后续 R1/R2 验证 ← REQ-054
-
-详见 `reference/runtime_verification_guide.md` 获取完整操作步骤。
 
 ### 4.4 Self-Reflection ← REQ-080~083
 
@@ -276,13 +368,6 @@ QA 复检（Critique）→ 引用 reference/self_reflection_protocol.md §2
 **打回条件**：
 - 修复引入新的 FAIL 项（回归）→ 打回
 - 原始问题未解决 → 打回
-
-### 5.4 TDD 例外声明 ← REQ-044
-
-如项目属于抛弃型原型或 PM 批准豁免 TDD：
-1. PM 在 spawn 上下文中注明 `"tdd_exempt": true`
-2. QA 跳过 F7（TDD 验证）检查项
-3. 在 checklist 中标注 `[TDD 豁免 - PM 批准]`
 
 ---
 
@@ -409,9 +494,9 @@ docs/solutions/
 └── architecture/    # 架构问题解决方案
 ```
 
-### 8.4 CLAUDE.md 摘要更新 ← REQ-063
+### 8.4 VRT.md 摘要更新 ← REQ-063
 
-在项目根目录 `CLAUDE.md` 追加精简摘要：
+在项目根目录 `VRT.md` 追加精简摘要：
 ```
 - QA Tip: [一句话规则，单行 ≤80 字符]
 ```

@@ -63,7 +63,7 @@ docs/solutions/
 - **修复建议**: 推荐的修复方式（带代码示例）
 - **适用范围**: Python / 全栈 / 特定框架
 - **来源**: [项目名] [YYYY-MM-DD]
-- **CLAUDE.md 摘要**: 一句话精炼（用于 CLAUDE.md）
+- **VRT.md 摘要**: 一句话精炼（用于 VRT.md）
 ```
 
 ### 命名规则
@@ -73,9 +73,9 @@ docs/solutions/
 
 ---
 
-## 5. CLAUDE.md 更新机制
+## 5. VRT.md 更新机制
 
-沉淀完成后，在项目根目录 `CLAUDE.md` 追加精简摘要（REQ-063）：
+沉淀完成后，在项目根目录 `VRT.md` 追加精简摘要（REQ-063）：
 
 ```markdown
 - QA Tip: [一句话规则，≤80 字符]
@@ -93,7 +93,7 @@ docs/solutions/
 
 - 每条沉淀最多生成一条 QA Tip
 - 单行 ≤80 字符
-- 追加到 CLAUDE.md 末尾，不修改已有内容
+- 追加到 VRT.md 末尾，不修改已有内容
 - 避免重复（如已存在相同 Tip 则跳过）
 
 ---
