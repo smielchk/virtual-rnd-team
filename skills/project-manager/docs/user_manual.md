@@ -1,8 +1,8 @@
-# Project Manager Skill v3.0 - User Manual (用户手册)
+# Project Manager Skill v3.8.0 - User Manual (用户手册)
 
 ## 1. 简介 (Introduction)
 
-Project Manager Skill v3.0 是一款基于 CLI (命令行) 和 AI (人工智能) 的智能研发项目管理助手。它通过自动化脚本、双向同步和智能化策略，帮助研发团队实现从立项到交付的全流程管理。
+Project Manager Skill v3.8.0 是一款基于 CLI (命令行) 和 AI (人工智能) 的智能研发项目管理助手。它通过自动化脚本、双向同步和智能化策略，帮助研发团队实现从立项到交付的全流程管理。
 
 本手册将指导您完成环境配置、项目初始化，并通过一个完整的 NLI (自然语言指令) 演示剧本，展示如何使用该技能高效管理项目。
 

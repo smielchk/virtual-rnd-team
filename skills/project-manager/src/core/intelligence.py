@@ -1,9 +1,6 @@
 import json
 import logging
 import os
-import requests
-from requests.adapters import HTTPAdapter
-from urllib3.util.retry import Retry
 
 class IntelligenceEngine:
     """
@@ -13,12 +10,6 @@ class IntelligenceEngine:
     def __init__(self, logger=None, config_path="skills/project-manager/data/config.json"):
         self.logger = logger or logging.getLogger(__name__)
         self.config = self._load_config(config_path)
-        
-        # Setup session with retry
-        self.session = requests.Session()
-        retries = Retry(total=3, backoff_factor=1, status_forcelist=[500, 502, 503, 504])
-        self.session.mount('https://', HTTPAdapter(max_retries=retries))
-        self.session.mount('http://', HTTPAdapter(max_retries=retries))
         
         # Domain Knowledge Base (Heuristic Fallback)
         self.domains = {
@@ -82,29 +73,9 @@ class IntelligenceEngine:
 
     def _call_llm(self, text):
         """
-        Calls OpenAI-compatible API to generate tasks.
-        Uses requests with retry logic.
+        Calls OpenClaw native agent capability to generate tasks.
+        Bypasses direct API calls to reuse the configured agent's intelligence.
         """
-        conf = self.config.get("intelligence", {})
-        
-        # 1. Check api_key_env from config (e.g. "LLM_API_KEY")
-        api_key = None
-        env_var_name = conf.get("api_key_env")
-        if env_var_name:
-            api_key = os.getenv(env_var_name)
-            
-        # 2. Fallback to direct api_key in config
-        if not api_key:
-            api_key = conf.get("api_key")
-
-        # 3. Fallback to standard OpenAI env var
-        if not api_key:
-            api_key = os.getenv("OPENAI_API_KEY")
-        
-        if not api_key:
-            self.logger.error("LLM Configured but API Key not found (checked config.api_key_env, config.api_key, and env.OPENAI_API_KEY).")
-            return None
-
         prompt = f"""
         You are a Senior Project Manager and Technical Architect.
         Analyze the following requirement deeply. Break it down into concrete, actionable technical tasks (5-10 tasks).
@@ -136,26 +107,29 @@ class IntelligenceEngine:
         ]
         """
         
-        payload = {
-            "model": conf.get("model", "gpt-3.5-turbo"),
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": conf.get("temperature", 0.7)
-        }
-        
-        url = f"{conf.get('api_base', 'https://api.openai.com/v1')}/chat/completions"
-        headers = {
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}"
-        }
-
+        import subprocess
         try:
-            response = self.session.post(url, json=payload, headers=headers, timeout=60)
-            response.raise_for_status()
+            # Using 'openclaw agent' to leverage native LLM capabilities without local config
+            # Defaulting to 'analyst-agent' as the specialized role for requirements
+            cmd = [
+                "openclaw", "agent", 
+                "--agent", "analyst-agent", 
+                "--message", prompt, 
+                "--json"
+            ]
+            self.logger.info(f"Invoking OpenClaw native agent: {' '.join(cmd[:4])}...")
             
-            result = response.json()
-            content = result['choices'][0]['message']['content']
+            result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+            data = json.loads(result.stdout)
             
-            # Try to parse JSON from content (it might have markdown blocks)
+            # Extract content from the first payload
+            content = data.get("result", {}).get("payloads", [{}])[0].get("text", "")
+            
+            if not content:
+                self.logger.error("OpenClaw agent returned an empty response.")
+                return None
+                
+            # Clean up potential markdown blocks
             if "```json" in content:
                 content = content.split("```json")[1].split("```")[0].strip()
             elif "```" in content:
@@ -163,19 +137,14 @@ class IntelligenceEngine:
             
             return json.loads(content)
                 
-        except requests.exceptions.Timeout:
-            self.logger.error("LLM Call Timeout: The request took too long.")
+        except subprocess.CalledProcessError as e:
+            self.logger.error(f"OpenClaw CLI call failed: {e.stderr}")
             return None
-        except requests.exceptions.RequestException as e:
-            self.logger.error(f"LLM Call Failed: {e}")
-            if hasattr(e, 'response') and e.response is not None:
-                self.logger.error(f"Response: {e.response.text}")
-            return None
-        except json.JSONDecodeError as e:
-            self.logger.error(f"Failed to parse LLM response as JSON: {e}. Content: {content[:100]}...")
+        except (json.JSONDecodeError, KeyError, IndexError) as e:
+            self.logger.error(f"Failed to parse OpenClaw agent response: {e}")
             return None
         except Exception as e:
-            self.logger.error(f"Unexpected error in LLM call: {e}")
+            self.logger.error(f"Unexpected error calling OpenClaw native capability: {e}")
             return None
 
     def _analyze_heuristic(self, text):

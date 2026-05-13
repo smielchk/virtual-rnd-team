@@ -1,5 +1,14 @@
-.env
-__pycache__/
+# Ignore project assets and archives
+projects/
+archive/
+
+# Ignore local config/data
+skills/project-manager/data/
+skills/project-manager/.env
+**/__pycache__/
 *.pyc
-.DS_Store
-reports/
+
+# Local-only: reliability / REQ 文档（不上库）
+docs/reliability-requirements/
+docs/reliability/
+docs/requirements/
